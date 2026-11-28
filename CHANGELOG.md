@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### S3 vault validated against real AWS S3 — 2026-11-28
+
+- **The S3 contract suite passes against AWS S3**: 21 tests against a throwaway `us-east-1` bucket with versioning on, virtual-hosted addressing (`path_style=0`) and an IAM user limited to that bucket. Cloudflare R2 is still pending; GCS stays unsupported.
+- **`jt test` forwards `JOTTER_TEST_S3_*`** to the test container by name, so the documented command in `docs/guia-conectar-s3.md` reaches a real bucket. Before, the variables stayed on the host and the suite skipped.
+
 ### Administration → Storage readable and answering — 2026-11-17
 
 - **Test connection shows its result** on the store itself ("Connection OK (time)" or GitHub's or the bucket's reason), and the button reads "Testing…" while it runs. Before, a test on a store that was already working changed nothing on screen. Each store is now a card with a coloured status, the time of the last check and its error.
