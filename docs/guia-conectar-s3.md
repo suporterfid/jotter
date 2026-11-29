@@ -98,11 +98,11 @@ Durante a cópia o workspace fica somente leitura. Cada arquivo copiado é confe
 | API S3 simulada em memória | Testada a cada execução da suíte (contrato completo, falhas, conflitos, backup, LGPD) |
 | Servidor S3 local (moto) | Contrato completo aprovado no ambiente de desenvolvimento em nuvem, com assinatura e protocolo reais |
 | MinIO | O `jt ci` roda o mesmo contrato contra o serviço MinIO do `compose.ci.yaml` |
-| AWS S3 | **Ainda não validado** com credenciais reais |
+| AWS S3 | Contrato completo aprovado em 2026-11-28 (21 testes, `us-east-1`, `path_style=0`, bucket descartável com versionamento) |
 | Cloudflare R2 | **Ainda não validado** com credenciais reais |
 | Google Cloud Storage | **Não suportado** até passar no contrato real (`If-Match`, chaves HMAC) |
 
-Para validar um provedor real, rode o contrato com as credenciais fora do repositório:
+Para validar um provedor real, rode o contrato com as credenciais fora do repositório. O `jt test` repassa ao container só as variáveis `JOTTER_TEST_S3_*` presentes no ambiente; use uma chave de acesso limitada ao bucket de teste e apague-a depois:
 
 ```sh
 JOTTER_TEST_S3_ENDPOINT=https://s3.sa-east-1.amazonaws.com \

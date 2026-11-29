@@ -92,7 +92,15 @@ cmd_up() {
 cmd_test() {
   bootstrap
   prepare_test_database
-  compose run --rm -e DB_DATABASE=jotter_testing app php artisan test "$@"
+  # Forward JOTTER_TEST_S3_* by name only (values stay in the caller's
+  # environment, never on the command line), so the S3 contract suite can run
+  # against a real bucket: JOTTER_TEST_S3_ENDPOINT=... jt test --filter=...
+  local -a s3_env=()
+  local name
+  for name in $(compgen -e | grep '^JOTTER_TEST_S3_' || true); do
+    s3_env+=(-e "$name")
+  done
+  compose run --rm -e DB_DATABASE=jotter_testing "${s3_env[@]}" app php artisan test "$@"
   # Arguments target Laravel's test runner. Frontend tests use their own
   # Vitest invocation through the `npm` verb and must not receive PHPUnit-only
   # flags such as `--filter`.

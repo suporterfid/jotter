@@ -55,7 +55,9 @@ Plans: `docs/20261113-jotter-pluggable-vault-stores-plan.md` (D1–D10, PRs A–
    3. ~~#448 — PR H (S3 part): guides and operations docs.~~ Validated against an in-memory S3 API and a local S3 server (moto); real providers still pending (below).
    4. **Owner action (P1, before offering S3 to tenants):**
       - run `jt ci` (it now starts MinIO and runs `S3VaultStoreMinioContractTest` against it) and `jt release` / `release:verify`, and note the release ZIP size (≈ +6.6 MB measured with `zip -r`);
-      - run `S3VaultStoreMinioContractTest` against real AWS S3 and Cloudflare R2 with throwaway buckets (`JOTTER_TEST_S3_*`, see `docs/guia-conectar-s3.md`), then update its *Provedores testados* table;
+      - ~~run `jt ci` with MinIO~~ **Done 2026-11-28** (`main` 0f6d810, MinIO contract green);
+      - ~~run `S3VaultStoreMinioContractTest` against real AWS S3~~ **Done 2026-11-28**: 21/21 against a throwaway `us-east-1` bucket (versioning on, IAM user scoped to the bucket; bucket, user and key deleted afterwards). `jt test` now forwards `JOTTER_TEST_S3_*` to the container, which it did not before;
+      - run the same contract against Cloudflare R2, then update the *Provedores testados* table in `docs/guia-conectar-s3.md`;
       - GCS stays unsupported until the same run passes against it with HMAC keys.
    5. Follow-ups (P3): a storage-screen hint for the bucket's versioning and lifecycle (the API already returns `settings.bucket_state`); a shorter reindex interval for S3 workspaces if the hourly `vault:reindex --all` is too slow for edits made directly in the bucket (an S3 event notification is the push equivalent of the GitHub webhook).
 4. **Later — #433 (on hold).** GitLab/Forgejo, monorepo, Git LFS, native GCS, mirror replica, 3-way merge, and the research ideas (backup destination, Drive export, SFTP, "Cofre BR", KMS crypto-shredding, Object Lock, attachment offload). Each needs its own decision record first.
