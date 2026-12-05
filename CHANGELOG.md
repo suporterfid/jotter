@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Laravel 12.75.0 for the December advisories — 2026-12-05
+
+- **`laravel/framework` v12.72.0 -> v12.75.0**, with its own dependencies (Symfony 7.4.x, Guzzle, Monolog, Carbon and others) inside their current majors. Closes the Laravel advisories published on 2026-12-03 and 2026-12-04, two of them high (GHSA-8h64-cpq2-9h2g, GHSA-c25c-x5r7-2v5m, fixed in 12.74.0), and the Symfony http-kernel, mailer and routing advisories. `symfony/http-client` (pulled in by `async-aws/core`) still has four open advisories and is left for a separate change.
+
 ### Frontend XSS advisories: vue-i18n and DOMPurify — 2026-12-05
 
 - **`vue-i18n` 11.4.18 → 11.4.25** (with `@intlify/core-base` and `@intlify/shared`) fixes GHSA-9qc3-h48f-7h96 (high, `sanitizeTranslatedHtml` bypass) and GHSA-786j-gfwp-vhm5 (medium, `escapeParameter` leaves elements open).
