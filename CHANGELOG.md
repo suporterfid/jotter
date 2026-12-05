@@ -8,6 +8,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 - **`laravel/framework` v12.72.0 -> v12.75.0**, with its own dependencies (Symfony 7.4.x, Guzzle, Monolog, Carbon and others) inside their current majors. Closes the Laravel advisories published on 2026-12-03 and 2026-12-04, two of them high (GHSA-8h64-cpq2-9h2g, GHSA-c25c-x5r7-2v5m, fixed in 12.74.0), and the Symfony http-kernel, mailer and routing advisories. `symfony/http-client` (pulled in by `async-aws/core`) still has four open advisories and is left for a separate change.
 
+### Frontend XSS advisories: vue-i18n and DOMPurify — 2026-12-05
+
+- **`vue-i18n` 11.4.18 → 11.4.25** (with `@intlify/core-base` and `@intlify/shared`) fixes GHSA-9qc3-h48f-7h96 (high, `sanitizeTranslatedHtml` bypass) and GHSA-786j-gfwp-vhm5 (medium, `escapeParameter` leaves elements open).
+- **`dompurify` 3.4.17 → 3.5.1** fixes GHSA-hrxw-jjj6-2g2j (high) and GHSA-qm7q-q8h9-jg8q (medium), both `SAFE_FOR_TEMPLATES` bypasses. No code changes.
+
 ### S3 vault validated against real AWS S3 — 2026-11-28
 
 - **The S3 contract suite passes against AWS S3**: 21 tests against a throwaway `us-east-1` bucket with versioning on, virtual-hosted addressing (`path_style=0`) and an IAM user limited to that bucket. Cloudflare R2 is still pending; GCS stays unsupported.
