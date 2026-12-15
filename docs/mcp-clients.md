@@ -123,6 +123,101 @@ In Hermes's end-of-task skill, call `append_to_note` on `diario/AAAA-MM-DD.md` w
 `heading: "Hermes"`. Hermes keeps its own memory (`MEMORY.md`, `USER.md`) local; what
 other agents must see goes into the brain.
 
+## 4a. Several brains (one workspace per repository)
+
+When each brain already lives in its own private GitHub repository (for example
+`acme/dev-vps-brain`, `acme/home-brain`, with `AGENTS.md`, `README.md` and folders such
+as `00-contexto/` … `70-testes/`), one instance can serve all of them (epic #469):
+
+1. **Adopt the repositories.** Administration → Storage → **Adopt repositories**: pick
+   the installation, tick the repositories, check the slug (the repository name
+   without `-brain` by default), confirm the LGPD controller box, and adopt. Each
+   repository becomes one workspace; the notes arrive on the next sync, within a
+   minute, and nothing is written to the repository. A repository the App cannot see
+   yet: add it on github.com (Settings → Applications → the App → Configure); GitHub
+   sends you back to the Storage tab. *Move a workspace* is only for empty
+   destinations.
+2. **One token per agent instance.** Repeat `--workspace` for every brain the agent may
+   reach, and give each instance its own `--name` and `--client`, so commits and the
+   audit log tell them apart:
+
+   ```sh
+   php artisan mcp:token owner@example.com --name="Hermes VPS" --client=hermes \
+     --workspace=dev-vps --workspace=home --scope=mcp:read --scope=mcp:write \
+     --write-path="00-contexto/**:create,append,update" \
+     --write-path="40-decisoes/**:create,append,update" \
+     --write-path="50-conhecimento/**:create,append,update" \
+     --write-path="inbox/**:create,append" --expires=180d
+   ```
+
+   The top-level folder of a write path must be literal (`**` alone is refused), so list
+   the brain's folders the agent may touch, one `--write-path` each; the same paths apply
+   to every workspace of the token. `update` always needs `expected_sha256` from
+   `read_note`. `_brain/`, `.trash/`, `_resources/`, `_templates/` and `.obsidian/` stay
+   unwritable whatever the paths say, and only `.md` files can be written, so
+   `.githooks/` and `.gitignore` are safe. Start with `inbox/**:create,append` alone
+   while you watch what an agent does.
+3. **How agents find their way.**
+   - `list_workspaces` returns a `description` per workspace (the first paragraph of the
+     README), so the agent can pick the right brain from the question.
+   - `get_brain_context` returns the brain's instructions from `_brain/instructions.md`,
+     or `AGENTS.md` when there is no `_brain/` folder (`instructions_path` says which),
+     the README, and `write_access`: what this token may write there. `initialize` sends
+     the same instructions for the token's first workspace.
+   - `read_note` carries the text in `structuredContent.content` too, for clients that
+     read only structured output.
+4. **Secrets stay out.** Every write is checked for plaintext credentials (GitHub, AWS,
+   Slack, Tailscale tokens, private keys, `*_SECRET=`/`*_PASSWORD=` values, credentials
+   in URLs, Jotter tokens) and refused with the rule and line, never the value. A
+   repository's own pre-commit hook does not run on these writes, because Jotter
+   commits through the GitHub API; this check replaces it. Edits pushed with git are not
+   blocked: keep the hook for those.
+5. **Who wrote what.** Commits read `jotter: 2 notas por Owner via Hermes VPS (via
+   Jotter)`: the user's display name and the token name (or the OAuth client name for
+   web clients). Never an e-mail address.
+
+Client snippets for two brains (same token as above, kept in `JOTTER_MCP_TOKEN`):
+
+Claude Code, `.mcp.json` (the agent passes `workspace_id` per call; with one server it
+sees every workspace the token reaches):
+
+```json
+{
+  "mcpServers": {
+    "brains": {
+      "type": "http",
+      "url": "https://brain.example.com/api/mcp",
+      "headers": { "Authorization": "Bearer ${JOTTER_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+Codex, `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.brains]
+url = "https://brain.example.com/api/mcp"
+bearer_token_env_var = "JOTTER_MCP_TOKEN"
+tool_timeout_sec = 60.0
+```
+
+Hermes, `~/.hermes/config.yaml`:
+
+```yaml
+mcp_servers:
+  brains:
+    url: "https://brain.example.com/api/mcp"
+    headers:
+      Authorization: "Bearer jt_mkt_…"
+    tools:
+      include: [list_workspaces, get_brain_context, search, fetch, read_note, search_notes, list_recent_changes, create_note, append_to_note, update_note]
+```
+
+Tell the agent once, in its own instructions: "Call `list_workspaces`, pick the brain
+whose description matches the task, then `get_brain_context` for it before reading or
+writing."
+
 ## 5. Claude web, Desktop, and mobile (OAuth)
 
 1. Settings → **Connectors** → **Add custom connector**.

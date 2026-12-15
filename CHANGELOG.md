@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Guide: several brains with Claude Code, Codex and Hermes — 2026-12-15
+
+- **`docs/mcp-clients.md` §4a** explains one instance serving several brain repositories: adopting them, one token per agent instance across several workspaces, write paths for a numbered-folder layout, how agents pick a brain (`list_workspaces.description`, `get_brain_context`), the secret check and commit attribution, with Claude Code, Codex and Hermes snippets. `STATUS.md` and `BACKLOG.md` track epic #469 (#476).
+
 ### Storage tab polish — 2026-12-15
 
 - **Administration → Storage**: the save confirmation also shows next to the Save button; each store shows where it points (`owner/repo · branch`, `bucket/prefix`) under its name; picking another repository no longer leaves a stale prefilled name, and never replaces a typed one; the admin tabs wrap instead of scrolling sideways; "organização" replaces "tenant" in the organization picker; the LGPD controller checkbox gets a one-line explanation; the GitHub App help text names the button as it is (#475, epic #469).

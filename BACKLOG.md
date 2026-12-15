@@ -25,6 +25,10 @@ All roadmap/spec decisions are resolved — see `docs/decisions.md`. New decisio
 
 The roadmap's historical Phase 1 gaps are already delivered in this repository: search filters (#52), Markdown/JSON import and round-trip backup (#77/#78), templates/daily notes (#56), and version history with restore (#51). Do not create duplicate issues from the roadmap's stale gap summary; select the next new feature from a refreshed issue or audit.
 
+## Several brains epic (#469, opened 2026-12-15)
+
+One instance serving several existing brain repositories (one workspace per GitHub repository), read and written over MCP by web AIs, CLI agents and Hermes instances. Owner decisions D-10 (`jotter-brain` stays out) and D-11 (adopt the others; agents write only through MCP). Slices: #470 `read_note` text in `structuredContent`; #471 commits name the writer; #472 instructions from `AGENTS.md` and `write_access`; #473 secret check on every write (class 2, `config/*`); #474 adopt repositories (UI + bulk) and the setup return without state; #475 Storage tab polish; #476 this guide (`docs/mcp-clients.md` §4a). **Next (owner):** deploy, adopt the remaining brains from the UI, issue one token per agent.
+
 ## Pluggable vault stores epic (#429, planned 2026-11-13)
 
 Plans: `docs/20261113-jotter-pluggable-vault-stores-plan.md` (D1–D10, PRs A–H), `docs/20261113-jotter-github-vault-implementation-plan.md` (GitHub phases 0–8, G1–G5, checks V1–V6) and `docs/20261113-jotter-tenant-vault-channels-research.md` (providers and costs). Order follows the owner's decision G4 (GitHub before S3). Each PR merged and green (`jt ci`) before the next. #434–#437 implemented 2026-11-13 in one PR (common base, epic #430); #438–#445 implemented 2026-11-13 in one PR (GitHub, epic #431); #446–#448 implemented 2026-11-13 in one PR (S3, epic #432). **Next:** the owner's live checks for GitHub and for S3 (below).
