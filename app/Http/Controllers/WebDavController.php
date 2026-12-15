@@ -170,6 +170,16 @@ final class WebDavController extends Controller
 
     private function handlePut(Workspace $workspace, string $relativePath, string $content, ?string $actorId = null): Response
     {
+        if (str_ends_with(strtolower($relativePath), '.md')) {
+            try {
+                app(\App\Domain\Security\SecretScanner::class)->assertClean($content, $relativePath);
+            } catch (\App\Domain\Security\SecretDetected $refusal) {
+                \App\Domain\Security\SecretScanner::audit($refusal, $workspace, $actorId, 'webdav');
+
+                return response($refusal->getMessage(), 422, ['Content-Type' => 'text/plain; charset=utf-8']);
+            }
+        }
+
         $this->storage->write($workspace, $relativePath, $content, $actorId);
 
         // 201 even on overwrite, as before #410: sync clients already rely on it.

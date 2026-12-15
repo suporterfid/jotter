@@ -198,6 +198,15 @@ pessoas/<nome>.md
 
 ### Write (`mcp:write`, only inside the token's write paths)
 
+Every write is checked for plaintext credentials first (#473): a `create_note`,
+`append_to_note` or `update_note` whose content matches a rule of
+`App\Domain\Security\SecretScanner` (GitHub/AWS/Slack/Tailscale tokens, private keys,
+`*_SECRET=`/`*_PASSWORD=` values, credentials in URLs, Jotter tokens) is refused with
+`isError` naming the rule and the line, never the value, and audited as
+`vault.secret_write_refused`. Placeholders (`<…>`, `...`, `${VAR}`) pass. The editor,
+WebDAV, templates and imports apply the same check. `JOTTER_SECRET_SCAN=false` disables
+it.
+
 | Tool | Arguments | Behaviour | Operation |
 | --- | --- | --- | --- |
 | `create_note` | `workspace_id?`, `path`, `content`, `if_exists: fail\|suffix` | Creates the note; with `suffix` an existing path becomes `name-2.md` … `name-50.md` | `create` |

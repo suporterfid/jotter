@@ -116,6 +116,13 @@ final class VaultExtractor
                 continue;
             }
 
+            if (str_ends_with(strtolower($relative), '.md') && ($refusal = $this->secretIn($workspace, $relative, (string) $content)) !== null) {
+                $errors[] = $refusal;
+                $skipped[] = $name;
+
+                continue;
+            }
+
             try {
                 $store->write($relative, (string) $content);
             } catch (\Throwable) {
@@ -295,9 +302,18 @@ final class VaultExtractor
             }
 
             try {
-                if ($entry['rewrite']) {
+                if ($entry['rewrite'] || str_ends_with(strtolower((string) $entry['destination']), '.md')) {
                     $markdown = (string) stream_get_contents($stream);
-                    $store->write($entry['destination'], $this->normalizer->rewriteNotionMarkdown($markdown));
+                    if ($entry['rewrite']) {
+                        $markdown = $this->normalizer->rewriteNotionMarkdown($markdown);
+                    }
+                    if (($refusal = $this->secretIn($workspace, (string) $entry['destination'], $markdown)) !== null) {
+                        $errors[] = $refusal;
+                        $skipped[] = $entry['name'];
+
+                        continue;
+                    }
+                    $store->write($entry['destination'], $markdown);
                 } else {
                     $store->writeStream($entry['destination'], $stream);
                 }
@@ -318,5 +334,19 @@ final class VaultExtractor
             'skipped' => $skipped,
             'errors' => $errors,
         ];
+    }
+
+    /** #473: the refusal message for an imported note that carries a credential, or null. */
+    private function secretIn(Workspace $workspace, string $path, string $markdown): ?string
+    {
+        try {
+            app(\App\Domain\Security\SecretScanner::class)->assertClean($markdown, $path);
+        } catch (\App\Domain\Security\SecretDetected $refusal) {
+            \App\Domain\Security\SecretScanner::audit($refusal, $workspace, request()->attributes->get('authenticated_subject')?->subjectId, 'import');
+
+            return $refusal->getMessage();
+        }
+
+        return null;
     }
 }

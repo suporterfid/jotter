@@ -11,6 +11,7 @@ enum AuditEvent: string
     case AUTH_FORBIDDEN = 'auth.forbidden';
 
     case VAULT_PATH_TRAVERSAL_REJECTED = 'vault.path_traversal_rejected';
+    case VAULT_SECRET_WRITE_REFUSED = 'vault.secret_write_refused';
     case VAULT_ROOT_REJECTED = 'vault.root_rejected';
     case WORKSPACE_ARCHIVED = 'workspace.archived';
 

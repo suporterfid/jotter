@@ -55,6 +55,8 @@ final class WorkspaceNoteController extends Controller
             'content' => ['present', 'string'],
         ]);
 
+        $this->assertNoSecret($workspace, $validated['path'], $validated['content'], $subject->subjectId);
+
         try {
             $note = $storage->write($workspace, $validated['path'], $validated['content'], $subject->subjectId);
         } catch (PathTraversalRejected $exception) {
@@ -122,6 +124,7 @@ final class WorkspaceNoteController extends Controller
         $note = $this->scopedNote($workspace, $note);
         $subject = $this->subject($request);
         $this->noteAccess->assertEdit($subject, $note);
+        $this->assertNoSecret($workspace, (string) $note->path, $validated['content'], $subject->subjectId);
         $baseSha256 = $validated['base_sha256'] ?? null;
 
         // Optimistic concurrency: with base_sha256 the write happens only when the
@@ -261,5 +264,16 @@ final class WorkspaceNoteController extends Controller
             ],
             'review' => $subject === null ? null : $this->reviewWorkflowService->get($note, $subject),
         ];
+    }
+
+    /** #473: 422 on the `content` field, naming the rule and line, never the value. */
+    private function assertNoSecret(Workspace $workspace, string $path, string $content, ?string $actorId): void
+    {
+        try {
+            app(\App\Domain\Security\SecretScanner::class)->assertClean($content, $path);
+        } catch (\App\Domain\Security\SecretDetected $refusal) {
+            \App\Domain\Security\SecretScanner::audit($refusal, $workspace, $actorId, 'editor');
+            throw ValidationException::withMessages(['content' => [$refusal->getMessage()]]);
+        }
     }
 }

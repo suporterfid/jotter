@@ -68,6 +68,7 @@ final class WorkspaceTemplateController extends Controller
             'workspace' => $workspace->name,
         ]);
 
+        $this->assertNoSecret($workspace, $targetPath, $renderedContent);
         $note = $this->vaultStorage->write($workspace, $targetPath, $renderedContent);
 
         return response()->json([
@@ -126,8 +127,20 @@ final class WorkspaceTemplateController extends Controller
             $content = "# Journal {$day}\n\nDaily notes for {$day}.";
         }
 
+        $this->assertNoSecret($workspace, $relativePath, $content);
         $note = $this->vaultStorage->write($workspace, $relativePath, $content);
 
         return response()->json(['data' => $note], 201);
+    }
+
+    /** #473: same check as the note editor. */
+    private function assertNoSecret(Workspace $workspace, string $path, string $content): void
+    {
+        try {
+            app(\App\Domain\Security\SecretScanner::class)->assertClean($content, $path);
+        } catch (\App\Domain\Security\SecretDetected $refusal) {
+            \App\Domain\Security\SecretScanner::audit($refusal, $workspace, request()->attributes->get('authenticated_subject')?->subjectId, 'template');
+            throw \Illuminate\Validation\ValidationException::withMessages(['content' => [$refusal->getMessage()]]);
+        }
     }
 }

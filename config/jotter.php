@@ -160,6 +160,17 @@ return [
      | `allowed_origins` lists extra browser origins accepted in the Origin
      | header besides APP_URL's (DNS-rebinding guard, MCP 2025-06-18+).
      */
+    /*
+     | Secret check on note writes (#473): MCP tools, the editor, WebDAV,
+     | templates and imports refuse Markdown that carries a plaintext
+     | credential. `patterns` adds rules (id => PCRE body, no delimiters) to
+     | App\Domain\Security\SecretScanner::DEFAULT_PATTERNS.
+     */
+    'secret_scan' => [
+        'enabled' => (bool) env('JOTTER_SECRET_SCAN', true),
+        'patterns' => [],
+    ],
+
     'mcp' => [
         'rate_limits' => [
             'calls_per_minute' => (int) env('JOTTER_MCP_CALLS_PER_MINUTE', 120),
