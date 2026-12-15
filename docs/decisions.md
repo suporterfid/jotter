@@ -387,3 +387,29 @@ Can a tenant keep a workspace's vault somewhere other than the local folder that
 - Implemented as epic #430: PR B (`VaultStore` + `LocalVaultStore`), PR C (`vault_stores`), PR E (`vault:move`); drivers follow in #431 (GitHub) and #432 (S3).
 - Direct repository/bucket access sees the whole workspace, the same as direct folder access today; the connection screen says so.
 - Git history keeps deleted content; the tenant is the controller of that history (general plan §6.1).
+
+---
+
+## Decision — Routed pages for settings, administration, history and import (modals to pages)
+
+**Decided 2026-12-15** by the product owner, answering M1–M3 of `docs/20261215-jotter-modals-to-pages.md` §12.
+
+### Question
+
+Should the SPA adopt a router so that the long modals become pages with their own URLs, and if so, how are those URLs served and which modals stay?
+
+### Selected contract
+
+1. **M1 — history-mode URLs.** The SPA uses `vue-router` with `createWebHistory()`. `routes/web.php` serves the shell through `SpaShellController` for a closed list of prefixes only (`admin`, `settings`, `workspaces`), never a global catch-all, so `/share`, `/oauth` and real 404s are unaffected. Existing query-string links (`?notification-preferences=1`, `?storage=github…`, `?workspace=&note=`, `?login=1&return_to=`) keep working; the first two are redirected on the client.
+2. **M2 — seven pages, three dialogs.** Administration, note history, profile, change password, connected apps, notification preferences and workspace import become pages. New note, cover image and the command palette stay as dialogs on a shared accessible `BaseDialog`. The editor's right-hand drawers (#262) and menus/popovers are out of scope.
+3. **M3 — tracking.** One GitHub epic with one issue per PR (PR 0–5 of the plan), sequenced in `BACKLOG.md`.
+
+### Options considered
+
+- **Hash URLs (`/#/admin`)**: rejected; no PHP change, but worse URLs.
+- **Zero modals**: rejected; new note and cover image are one- or two-field actions taken without leaving the note.
+
+### Consequences
+
+- The server now answers 200 with the SPA shell under the three prefixes; authorization still happens in the API, not in the route.
+- The editor stays mounted behind `v-show` while a page is open, so unsaved edits survive navigation; save-on-unmount must not fire when a remount means "discard" (plan §11 R1–R2).
