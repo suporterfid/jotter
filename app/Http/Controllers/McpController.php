@@ -250,6 +250,7 @@ final class McpController extends Controller
             // Hash of the bytes on disk (not the index), for update_note's expected_sha256.
             'structuredContent' => [
                 'path' => $note->path,
+                'content' => $content,
                 'sha256' => hash('sha256', $content),
                 'updated_at' => $note->updated_at?->toIso8601String(),
             ],

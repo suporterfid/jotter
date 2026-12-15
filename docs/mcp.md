@@ -126,8 +126,10 @@ below answers 404 while off).
 1. `list_workspaces`: Workspaces the token can read (`id`, `slug`, `name`).
 2. `list_notes`: List notes (`id`, `path`, `title`, `updated_at`) within a workspace (`limit` ≤ 100).
 3. `read_note`: Canonical Markdown of a note `path`. `structuredContent` carries
-   `{path, sha256, updated_at}`; `sha256` is computed from the file on disk, not the
-   index, and is what `update_note` expects.
+   `{path, content, sha256, updated_at}`: `content` repeats the Markdown because clients
+   that honour the tool's `outputSchema` (Claude Code among them) read only
+   `structuredContent`. `sha256` is computed from the file on disk, not the index, and
+   is what `update_note` expects.
 4. `search_notes`: Full-text title and content search with ranked snippets (`query`).
    `semantic_search {query, limit?}` searches by meaning in workspaces that opted in
    (#412). It returns `{mode, reason, results: [{id, path, title, snippet, score}]}` and
