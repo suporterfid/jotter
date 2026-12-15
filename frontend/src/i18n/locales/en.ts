@@ -524,6 +524,7 @@ export default {
     close: 'Close',
   },
   vaultStores: {
+    selectOrganization: 'Select an organization…',
     tab: 'Storage',
     title: 'Where workspace vaults live',
     help: 'By default every workspace keeps its notes in its own folder on this server. Register another storage location here and move a workspace to it; the notes keep the same Markdown files and folders.',
@@ -608,6 +609,7 @@ export default {
       chooseRepository: 'Choose the repository',
       public: 'public: not allowed',
       controller: 'The organization is the controller of this repository (LGPD): it decides who accesses it and how long it is kept.',
+      controllerHelp: 'By ticking this, the organization states that it decides who accesses this repository and how long the notes stay there; Jotter only reads and writes the notes on its behalf.',
       webhook: 'Webhook',
       webhookApp: 'The Jotter App already receives the pushes of this repository; nothing to set up.',
       webhookPat: 'To see edits made outside Jotter within seconds, create a webhook on GitHub (Settings → Webhooks → Add webhook) with:',

@@ -524,6 +524,7 @@ export default {
     close: 'Fechar',
   },
   vaultStores: {
+    selectOrganization: 'Selecione uma organização…',
     tab: 'Armazenamento',
     title: 'Onde ficam os vaults dos workspaces',
     help: 'Por padrão cada workspace guarda as notas na própria pasta neste servidor. Cadastre aqui outro local de armazenamento e mova um workspace para ele; as notas continuam os mesmos arquivos Markdown e pastas.',
@@ -590,7 +591,7 @@ export default {
       register: 'Registrar no GitHub',
       owner: 'dono: {owner}',
       source: { env: 'definido na configuração do servidor (.env)', database: 'registrado neste painel' },
-      next: 'Os administradores das organizações já podem escolher "Conectar GitHub (instalar o App)" ao adicionar um armazenamento GitHub abaixo.',
+      next: 'Os administradores das organizações já podem escolher "Conectar o GitHub (instalar o App)" ao adicionar um armazenamento GitHub abaixo.',
       forget: 'Esquecer este App',
       forgetConfirm: 'Esquecer este GitHub App? Os armazenamentos que o usam param de sincronizar até outro App ser registrado. O App continua no GitHub: apague-o lá se não precisar mais.',
       result: {
@@ -608,6 +609,7 @@ export default {
       chooseRepository: 'Escolha o repositório',
       public: 'público: não permitido',
       controller: 'A organização é a controladora deste repositório (LGPD): decide quem o acessa e por quanto tempo o guarda.',
+      controllerHelp: 'Ao marcar, a organização declara que é ela quem decide quem acessa este repositório e por quanto tempo as notas ficam nele; o Jotter só lê e grava as notas a pedido dela.',
       webhook: 'Webhook',
       webhookApp: 'O App do Jotter já recebe os pushes deste repositório; não há nada a configurar.',
       webhookPat: 'Para ver edições feitas fora do Jotter em segundos, crie no GitHub (Settings → Webhooks → Add webhook) um webhook com estes dados:',

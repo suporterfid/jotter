@@ -30,6 +30,7 @@
         <input v-model="controllerConfirmed" type="checkbox" required data-testid="github-adopt-controller" />
         {{ t('vaultStores.github.controller') }}
       </label>
+      <small class="admin-note">{{ t('vaultStores.github.controllerHelp') }}</small>
       <button type="submit" class="primary-btn" :disabled="busy || selected.length === 0" data-testid="github-adopt-submit">
         {{ t('vaultStores.adopt.submit', selected.length) }}
       </button>

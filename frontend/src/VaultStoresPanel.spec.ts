@@ -252,4 +252,87 @@ describe('Vault stores (Storage tab)', () => {
     await flushPromises()
     expect(member.find('[data-testid="github-app-panel"]').exists()).toBe(false)
   })
+
+  describe('Storage tab UX (#475)', () => {
+    function githubGets(stores: unknown[] = []) {
+      apiGet.mockImplementation((url: string) => {
+        if (url === '/admin/tenants/1/vault-stores') return Promise.resolve({ data: { data: stores } })
+        if (url === '/admin/tenants/1/github') {
+          return Promise.resolve({ data: { data: { app_configured: true, app_slug: 'jotter', webhook_url: 'https://j.test/webhooks/github', installations: [{ installation_id: 55, account_login: 'acme' }] } } })
+        }
+        if (url === '/admin/tenants/1/github/installations/55/repositories') {
+          return Promise.resolve({ data: { data: { account: 'acme', repositories: [
+            { owner: 'acme', repo: 'notes', full_name: 'acme/notes', private: true, default_branch: 'main' },
+            { owner: 'acme', repo: 'brain', full_name: 'acme/brain', private: true, default_branch: 'trunk' },
+          ] } } })
+        }
+        return Promise.resolve({ data: { data: [] } })
+      })
+    }
+
+    function mountGitHub() {
+      return mount(VaultStoresPanel, { props: { tenants: [{ id: 1, slug: 'acme', name: 'Acme' }], workspaces: [], drivers: ['local', 'github', 's3'] } })
+    }
+
+    it('shows where each store points, also with a custom name', async () => {
+      githubGets([
+        { id: 2, name: 'dev brain', driver: 'github', status: 'ok', last_error: null, workspaces: 1, settings: { owner: 'acme', repo: 'dev-vps-brain', branch: 'main' } },
+        { id: 3, name: 'Bucket', driver: 's3', status: 'ok', last_error: null, workspaces: 0, settings: { bucket: 'notes', prefix: 'team' } },
+      ])
+      const wrapper = mountGitHub()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="vault-store-location-2"]').text()).toBe('acme/dev-vps-brain · main')
+      expect(wrapper.find('[data-testid="vault-store-location-3"]').text()).toBe('notes/team')
+    })
+
+    it('keeps a typed name when the repository changes, and refreshes an untouched prefill', async () => {
+      githubGets()
+      const wrapper = mountGitHub()
+      await flushPromises()
+      await wrapper.find('[data-testid="github-installation"]').setValue('55')
+      await flushPromises()
+      const repository = wrapper.find('[data-testid="github-repository"]')
+      const name = wrapper.find('[data-testid="vault-store-name"]')
+
+      await repository.setValue('acme/notes')
+      expect((name.element as HTMLInputElement).value).toBe('acme/notes')
+      await repository.setValue('acme/brain')
+      expect((name.element as HTMLInputElement).value).toBe('acme/brain')
+
+      await name.setValue('My brain')
+      await repository.setValue('acme/notes')
+      expect((name.element as HTMLInputElement).value).toBe('My brain')
+    })
+
+    it('confirms the save next to the form', async () => {
+      githubGets()
+      apiPost.mockResolvedValue({ data: { data: { id: 9 } } })
+      const wrapper = mountGitHub()
+      await flushPromises()
+      await wrapper.find('[data-testid="github-installation"]').setValue('55')
+      await flushPromises()
+      await wrapper.find('[data-testid="github-repository"]').setValue('acme/notes')
+      await wrapper.find('[data-testid="github-controller"]').setValue(true)
+      await wrapper.find('[data-testid="vault-store-form"]').trigger('submit')
+      await flushPromises()
+
+      const formNotice = wrapper.find('[data-testid="vault-store-form"] [data-testid="vault-store-form-notice"]')
+      expect(formNotice.exists()).toBe(true)
+      expect(formNotice.text()).toContain('acme/notes')
+    })
+
+    it('says organization, not tenant, and explains the controller checkbox', async () => {
+      githubGets()
+      const wrapper = mount(VaultStoresPanel, { props: { tenants: [{ id: 1, slug: 'a', name: 'A' }, { id: 2, slug: 'b', name: 'B' }], workspaces: [], drivers: ['local', 'github'] } })
+      await flushPromises()
+
+      const picker = wrapper.find('[data-testid="vault-store-tenant"]').text()
+      expect(picker).toContain('organization')
+      expect(picker.toLowerCase()).not.toContain('tenant')
+      await wrapper.find('[data-testid="vault-store-tenant"]').setValue(1)
+      await flushPromises()
+      expect(wrapper.find('[data-testid="github-controller-help"]').text()).toContain('decides who accesses')
+    })
+  })
 })
