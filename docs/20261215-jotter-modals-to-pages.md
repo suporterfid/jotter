@@ -402,7 +402,7 @@ Conferido em `main` em `f851d60`, que é o mesmo commit auditado. Nenhum código
 - **R3. Dividir a tela.** Ligar ou desligar a tela dividida troca o ramo `v-if`/`v-else` de `App.vue:234-281` e remonta o editor principal. Nesse caso o salvamento ao desmontar **é** o desejado. Vale um teste.
 - **R4. Título.** `titleSaveTimer` também é cancelado no `watch` (`:1240`) e no `onUnmounted` (`:1741`). O salvamento do título no desmonte usa o id anterior, como o conteúdo.
 
-## 12. Decisões para o dono antes do PR 1
+## 12. Decisões do dono (M1 a M3)
 
 `docs/decisions.md` exige um registro datado antes de planejar uma mudança transversal. Adotar o roteador muda como a SPA é servida, então entra lá. O PR 0 não depende disso e pode começar já.
 
@@ -412,4 +412,4 @@ Conferido em `main` em `f851d60`, que é o mesmo commit auditado. Nenhum código
 | M2 | O que vira página | 7 páginas, 3 diálogos (Nova nota, Capa, Paleta) | Zero modais: Nova nota e Capa viram formulários na tela |
 | M3 | Acompanhamento | Um épico no GitHub com uma issue por PR (0 a 5) | Só o `BACKLOG.md` |
 
-Depois da resposta, o registro entra em `docs/decisions.md` e as issues são abertas.
+**Decidido em 2026-12-15:** o dono aprovou as três recomendações. Registro em `docs/decisions.md` ("Routed pages for settings, administration, history and import"). Épico #478, com as issues #479 (PR 0), #480 (PR 1), #481 (PR 2), #482 (PR 3), #483 (PR 4) e #484 (PR 5).
