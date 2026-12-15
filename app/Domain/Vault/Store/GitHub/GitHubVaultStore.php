@@ -161,8 +161,7 @@ final class GitHubVaultStore implements VaultStore
                 'size' => strlen($contents),
                 'sha256' => hash('sha256', $contents),
                 'git_sha' => $gitSha,
-                'actor_id' => $this->actor()['id'],
-                'actor_name' => $this->actor()['name'],
+                ...$this->actorColumns(),
             ];
 
             $open = $this->openRow($path);
@@ -224,8 +223,7 @@ final class GitHubVaultStore implements VaultStore
                 'size' => 0,
                 'sha256' => null,
                 'git_sha' => null,
-                'actor_id' => $this->actor()['id'],
-                'actor_name' => $this->actor()['name'],
+                ...$this->actorColumns(),
             ];
             if ($open !== null) {
                 $open->forceFill($attributes)->save();
@@ -518,17 +516,42 @@ final class GitHubVaultStore implements VaultStore
     }
 
     /**
-     * Who is writing, for the commit message (G2: display name only).
+     * Who is writing, for the commit message (G2: display name only). An MCP
+     * credential adds its label: "Ana via Hermes VPS" (token name) or
+     * "Ana via Claude" (OAuth client name), so agent writes are told apart (#471).
      *
-     * @return array{id: ?string, name: ?string}
+     * @return array{actor_id: ?string, actor_name: ?string}
      */
-    private function actor(): array
+    private function actorColumns(): array
     {
         $subject = request()->attributes->get('authenticated_subject');
-        if ($subject instanceof \App\Domain\Auth\AuthenticatedSubject) {
-            return ['id' => mb_substr($subject->subjectId, 0, 191), 'name' => mb_substr($subject->name, 0, 191)];
+        if (! $subject instanceof \App\Domain\Auth\AuthenticatedSubject) {
+            return ['actor_id' => null, 'actor_name' => null];
         }
 
-        return ['id' => null, 'name' => null];
+        $name = trim($subject->name);
+        $via = self::credentialLabel($subject->credential);
+        if ($via !== null) {
+            $name = $name === '' ? $via : $name.' via '.$via;
+        }
+
+        return ['actor_id' => mb_substr($subject->subjectId, 0, 191), 'actor_name' => $name === '' ? null : mb_substr($name, 0, 191)];
+    }
+
+    private static function credentialLabel(?\App\Domain\Auth\CredentialContext $credential): ?string
+    {
+        if ($credential === null) {
+            return null;
+        }
+        $label = $credential->kind === \App\Models\MachineToken::KIND_OAUTH && $credential->clientId !== null
+            ? \App\Models\OAuthClient::query()->whereKey($credential->clientId)->value('name')
+            : \App\Models\MachineToken::query()->whereKey($credential->tokenId)->value('name');
+        $label = trim(str_replace(["\n", "\r"], ' ', (string) ($label ?? $credential->clientSlug ?? '')));
+        // G2: never an e-mail address in git history, even if someone named a token after one.
+        if ($label === '' || str_contains($label, '@')) {
+            $label = trim((string) $credential->clientSlug);
+        }
+
+        return $label === '' || str_contains($label, '@') ? null : $label;
     }
 }

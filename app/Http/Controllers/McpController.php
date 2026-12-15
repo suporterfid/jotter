@@ -81,6 +81,8 @@ final class McpController extends Controller
             && ! in_array('kb:read', (array) ($subject->attributes['scopes'] ?? []), true)) {
             return $this->error($request->input('id'), -32003, 'Token does not have the required scope (kb:read)', 403);
         }
+        // Stores read the writer from here (GitHub commit messages, #471), as on the web routes.
+        $request->attributes->set('authenticated_subject', $subject);
 
         $method = (string) $request->input('method', '');
         $id = $request->input('id');
