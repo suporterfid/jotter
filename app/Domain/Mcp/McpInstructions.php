@@ -5,15 +5,12 @@ namespace App\Domain\Mcp;
 use App\Domain\Auth\AuthenticatedSubject;
 use App\Domain\Auth\Contracts\IdentityProvider;
 use App\Domain\Auth\NoteAccess;
-use App\Domain\Vault\VaultStorage;
-use App\Models\Note;
 use App\Models\Workspace;
-use Throwable;
 
 /**
  * Builds the `instructions` string returned by `initialize`: the fixed server
- * text, then the default workspace's `_brain/instructions.md` (when it exists
- * and the subject may read it), the whole thing cut at
+ * text, then the default workspace's instructions — `_brain/instructions.md`,
+ * else `AGENTS.md` (#472) — when one exists and the subject may read it, the whole thing cut at
  * `jotter.mcp.instructions_max_bytes` on a UTF-8 boundary.
  *
  * The default workspace is the first entry of the token's workspace list, or
@@ -36,33 +33,15 @@ final class McpInstructions
     {
         $text = self::SERVER_TEXT;
 
-        $brain = $this->brainInstructions($subject);
-        if ($brain !== null && trim($brain) !== '') {
-            $text .= "\n\n--- Workspace instructions (".self::BRAIN_INSTRUCTIONS_PATH.") ---\n".trim($brain);
+        $workspace = $this->defaultWorkspace($subject);
+        $brain = $workspace === null ? null : app(BrainTools::class)->instructions($subject, $workspace);
+        if ($brain !== null && trim($brain['text']) !== '') {
+            $text .= "\n\n--- Workspace instructions ({$brain['path']}) ---\n".trim($brain['text']);
         }
 
         $max = max(256, (int) config('jotter.mcp.instructions_max_bytes', 4096));
 
         return strlen($text) > $max ? mb_strcut($text, 0, $max, 'UTF-8') : $text;
-    }
-
-    private function brainInstructions(AuthenticatedSubject $subject): ?string
-    {
-        $workspace = $this->defaultWorkspace($subject);
-        if ($workspace === null) {
-            return null;
-        }
-
-        $note = Note::query()->where('workspace_id', $workspace->id)->where('path', self::BRAIN_INSTRUCTIONS_PATH)->first();
-        if ($note === null || ! $this->noteAccess->canView($subject, $note)) {
-            return null;
-        }
-
-        try {
-            return (new VaultStorage)->readContents($workspace, self::BRAIN_INSTRUCTIONS_PATH);
-        } catch (Throwable) {
-            return null;
-        }
     }
 
     private function defaultWorkspace(AuthenticatedSubject $subject): ?Workspace
