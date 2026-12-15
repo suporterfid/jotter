@@ -105,5 +105,9 @@ class McpReadOnlyToolsTest extends TestCase
             ]);
         $readRes->assertOk();
         $readRes->assertJsonPath('result.content.0.text', "# MCP Read Note\nActual content.");
+        // Clients that honour outputSchema read only structuredContent (#470).
+        $readRes->assertJsonPath('result.structuredContent.content', "# MCP Read Note\nActual content.");
+        $readRes->assertJsonPath('result.structuredContent.path', 'mcp-read-note.md');
+        $readRes->assertJsonPath('result.structuredContent.sha256', hash('sha256', "# MCP Read Note\nActual content."));
     }
 }

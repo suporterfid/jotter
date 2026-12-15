@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### MCP `read_note` returns the text in `structuredContent` — 2026-12-15
+
+- **`read_note`** now puts the note's Markdown in `structuredContent.content` too, and its `outputSchema` requires it. Clients that honour `outputSchema` read only `structuredContent` (Claude Code 2.1.346 did, in the multi-brain run of 2026-12-15) and saw just `{path, sha256, updated_at}`, so agents re-read every note with `fetch`. `content[0].text` is unchanged (#470, epic #469).
+
 ### symfony/http-client 7.4.25 for the November advisories — 2026-12-07
 
 - **`symfony/http-client` v7.4.23 -> v7.4.25** (pulled in by `async-aws/core`), no other package changed. Closes CVE-2026-133750, CVE-2026-133757, CVE-2026-133758 and CVE-2026-134792 (fixed in 7.4.24). `composer audit` now reports no advisories. No code changes.

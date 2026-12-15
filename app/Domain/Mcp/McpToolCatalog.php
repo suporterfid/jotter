@@ -142,10 +142,12 @@ final class McpToolCatalog
                     'type' => 'object',
                     'properties' => [
                         'path' => ['type' => 'string'],
+                        // Clients that honour outputSchema read structuredContent only, so it carries the text too.
+                        'content' => ['type' => 'string', 'description' => 'Canonical Markdown of the note (same as the text content).'],
                         'sha256' => ['type' => 'string', 'description' => 'SHA-256 of the file on disk; pass it to update_note as expected_sha256.'],
                         'updated_at' => ['type' => ['string', 'null']],
                     ],
-                    'required' => ['path', 'sha256'],
+                    'required' => ['path', 'content', 'sha256'],
                 ],
                 'annotations' => self::READ_ANNOTATIONS,
             ],
