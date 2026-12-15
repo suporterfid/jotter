@@ -153,10 +153,14 @@ final class McpController extends Controller
         $args = (array) ($params['arguments'] ?? []);
 
         if ($name === 'list_workspaces') {
+            $brain = app(BrainTools::class);
+
             return $this->toolText($id, $this->accessibleWorkspaces($subject)->map(static fn (Workspace $workspace): array => [
                 'id' => $workspace->id,
                 'slug' => $workspace->slug,
                 'name' => $workspace->name,
+                // First paragraph of the README, so an agent can pick the right brain (#472).
+                'description' => $brain->description($subject, $workspace),
             ])->values()->all());
         }
 

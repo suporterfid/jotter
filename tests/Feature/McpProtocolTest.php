@@ -98,7 +98,7 @@ final class McpProtocolTest extends TestCase
         Workspace::create(['tenant_id' => $this->tenant->id, 'slug' => 'foreign', 'name' => 'Foreign', 'vault_path' => storage_path('app/vaults/mcp_foreign_'.uniqid())]);
 
         $list = $this->rpc(['id' => 6, 'method' => 'tools/call', 'params' => ['name' => 'list_workspaces', 'arguments' => []]])->assertOk();
-        $this->assertSame([['id' => $workspace->id, 'slug' => 'only', 'name' => 'Only']], json_decode($list->json('result.content.0.text'), true));
+        $this->assertSame([['id' => $workspace->id, 'slug' => 'only', 'name' => 'Only', 'description' => null]], json_decode($list->json('result.content.0.text'), true));
 
         $this->rpc(['id' => 7, 'method' => 'tools/call', 'params' => ['name' => 'search_notes', 'arguments' => ['query' => 'anything']]])
             ->assertOk()

@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Brain instructions from `AGENTS.md`, and write paths up front — 2026-12-15
+
+- **`get_brain_context` and `initialize`** fall back to `AGENTS.md` (instructions) and `README.md` when the workspace has no `_brain/` folder, as in brains adopted from existing repositories, and say which file they used (`instructions_path`, `readme_path`). `_brain/` still wins when present.
+- **`get_brain_context.write_access`** lists what the calling credential may write (`can_write`, scopes, write paths with `{client}` resolved, protected folders), so agents stop discovering it from refused writes.
+- **`list_workspaces`** adds a `description` per workspace (first README paragraph, at most 200 characters) to help an agent pick the right brain (#472, epic #469).
+
 ### GitHub commits name the agent that wrote — 2026-12-15
 
 - **MCP writes to a GitHub-backed workspace** now record the acting user in the vault journal and name the credential in the commit message: `jotter: 1 nota por Alex via Hermes VPS (via Jotter)` (machine token name) or `… via Claude` (OAuth client name). Before, the MCP route never set the request's `authenticated_subject`, so every agent write was committed as `por Jotter` with a null actor. A token label that looks like an e-mail address falls back to the client slug, so G2 (display names only) still holds (#471, epic #469).

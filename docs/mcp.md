@@ -123,7 +123,9 @@ below answers 404 while off).
 
 ### Read (`mcp:read`)
 
-1. `list_workspaces`: Workspaces the token can read (`id`, `slug`, `name`).
+1. `list_workspaces`: Workspaces the token can read (`id`, `slug`, `name`, and a
+   `description`: the first paragraph of the README, at most 200 characters, to pick the
+   right brain).
 2. `list_notes`: List notes (`id`, `path`, `title`, `updated_at`) within a workspace (`limit` ≤ 100).
 3. `read_note`: Canonical Markdown of a note `path`. `structuredContent` carries
    `{path, content, sha256, updated_at}`: `content` repeats the Markdown because clients
@@ -136,8 +138,12 @@ below answers 404 while off).
    falls back to full text (`mode: "fulltext"`) when semantic search is unavailable. See
    *Semantic search* below.
 5. `get_backlinks`: Incoming wikilinks to a `target` note (path or title).
-6. `get_brain_context`: **start here.** One call returns `_brain/README.md`,
-   `_brain/instructions.md`, the front matter of every `projetos/<slug>/estado.md`
+6. `get_brain_context`: **start here.** One call returns the README (`_brain/README.md`,
+   else `README.md`) and the instructions (`_brain/instructions.md`, else `AGENTS.md`,
+   for brains adopted from existing repositories), each with its `*_path`; a
+   `write_access` block (`can_write`, `scopes`, the token's `write_paths` with `{client}`
+   resolved, `protected_folders`) so an agent knows where it may write before trying;
+   the front matter of every `projetos/<slug>/estado.md`
    (`status`, `proximo_passo`, `atualizado`, `dono`) and the 10 latest changes, trimmed
    to 24 KB (recent changes first, then projects, then the texts; `truncated: true`).
 7. `list_recent_changes`: Latest revisions (`path`, `updated_at`, `actor`, and `client`
