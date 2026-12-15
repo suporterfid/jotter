@@ -2,6 +2,8 @@
 
 namespace App\Domain\Mcp;
 
+use App\Domain\Security\SecretDetected;
+use App\Domain\Security\SecretScanner;
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
 use App\Domain\Auth\AuthenticatedSubject;
@@ -201,6 +203,15 @@ final class McpNoteWriter
 
         if (strlen($content) > self::MAX_BYTES) {
             return McpWriteResult::error('Content exceeds 256 KB per call; split it into several appends.');
+        }
+
+        // #473: the bytes of this call only (an append does not re-scan the note).
+        try {
+            app(SecretScanner::class)->assertClean($content, $relative);
+        } catch (SecretDetected $refusal) {
+            SecretScanner::audit($refusal, $workspace, $subject->subjectId, 'mcp:'.($credential->clientSlug ?? 'token'));
+
+            return McpWriteResult::error($refusal->getMessage(), ['path' => $relative, 'rule' => $refusal->rule, 'line' => $refusal->lineNumber]);
         }
 
         $retryAfter = $this->rateLimiter->hitWrite($subject);

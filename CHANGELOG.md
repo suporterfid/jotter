@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Secret check on every note write — 2026-12-15
+
+- **Markdown writes that carry a plaintext credential are refused**: MCP `create_note`, `append_to_note` and `update_note`, the editor API, WebDAV `PUT`, templates and ZIP/JSON imports (the note is skipped, the rest imported). The rules are the brains' pre-commit set (GitHub, AWS, OpenAI-style, Tailscale, Slack, private keys, Laravel `APP_KEY`, `*_SECRET=`/`*_PASSWORD=` values, credentials in URLs) plus Jotter's own token prefixes. The error and the audit event (`vault.secret_write_refused`) name the rule and line, never the value; placeholders such as `<…>`, `...` and `${VAR}` pass. Jotter commits to GitHub through the API, so a repository's pre-commit hook never ran on these writes. Pulls of external edits are not blocked. `JOTTER_SECRET_SCAN=false` turns it off; `jotter.secret_scan.patterns` adds rules (#473, epic #469).
+
 ### Brain instructions from `AGENTS.md`, and write paths up front — 2026-12-15
 
 - **`get_brain_context` and `initialize`** fall back to `AGENTS.md` (instructions) and `README.md` when the workspace has no `_brain/` folder, as in brains adopted from existing repositories, and say which file they used (`instructions_path`, `readme_path`). `_brain/` still wins when present.
