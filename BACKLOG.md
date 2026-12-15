@@ -62,6 +62,17 @@ Plans: `docs/20261113-jotter-pluggable-vault-stores-plan.md` (D1–D10, PRs A–
    5. Follow-ups (P3): a storage-screen hint for the bucket's versioning and lifecycle (the API already returns `settings.bucket_state`); a shorter reindex interval for S3 workspaces if the hourly `vault:reindex --all` is too slow for edits made directly in the bucket (an S3 event notification is the push equivalent of the GitHub webhook).
 4. **Later — #433 (on hold).** GitLab/Forgejo, monorepo, Git LFS, native GCS, mirror replica, 3-way merge, and the research ideas (backup destination, Drive export, SFTP, "Cofre BR", KMS crypto-shredding, Object Lock, attachment offload). Each needs its own decision record first.
 
+## Modals to pages (audit 2026-12-15)
+
+Plan: `docs/20261215-jotter-modals-to-pages.md` (audit of the 10 modals, verified against `f851d60` in its §11). Seven modals become routed pages (Settings, Administration, note history, workspace import); three stay as dialogs on a shared `BaseDialog`. PR 0 fixes defects that exist today and needs no decision. PR 1 onwards adopts `vue-router` and widens the SPA routes in `routes/web.php`, so the owner's answers to M1–M3 (plan §12) go into `docs/decisions.md` first. Each PR merged and green (`jt ci`) before the next.
+
+0. **PR 0 — fix what is broken today.** Sidebar footer controls overflow the 280 px sidebar and are not clickable with a mouse on desktop; replace them with a user menu. The editor drops edits made in the last second when it unmounts or switches note; flush them in `onBeforeUnmount` and in the note watch, except when the remount means "discard" (conflict reload, restore, delete — plan §11 R1–R4).
+1. **PR 1 — router and page layout.** `router/index.ts`, `PageLayout.vue`, closed list of SPA prefixes in `web.php` with a PHPUnit test, editor kept mounted behind `v-show`, redirects from the old `?notification-preferences=1` and `?storage=github…` links. Needs M1.
+2. **PR 2 — Settings pages** (profile, security, connected apps, notifications). Also fixes the unstyled notification preferences panel.
+3. **PR 3 — Administration pages** (one page per tab; replaces `window.prompt()` for password reset).
+4. **PR 4 — note history and workspace import pages.**
+5. **PR 5 — remaining dialogs and cleanup** (`BaseDialog`, `ConfirmDialog` for the 17 `confirm()` calls, remove duplicated `.modal-*` CSS). Needs M2.
+
 ## Brain multi-agent epic (spec 2026-11-03)
 
 Spec: `docs/superpowers/specs/2026-11-03-jotter-brain-multiagent-design.md`. Plan: `docs/superpowers/plans/2026-11-03-jotter-brain-multiagent.md` (verifies the spec against `d53653a` and adds 13 corrections, G1–G13). Reopens the "write tools deferred" stance of `docs/mcp.md`; per this file's rule, PR 1 records the dated decision (D1–D8) in `docs/decisions.md` before any code. Sequence (each PR merged and green before the next):
