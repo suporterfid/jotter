@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### GitHub commits name the agent that wrote — 2026-12-15
+
+- **MCP writes to a GitHub-backed workspace** now record the acting user in the vault journal and name the credential in the commit message: `jotter: 1 nota por Alex via Hermes VPS (via Jotter)` (machine token name) or `… via Claude` (OAuth client name). Before, the MCP route never set the request's `authenticated_subject`, so every agent write was committed as `por Jotter` with a null actor. A token label that looks like an e-mail address falls back to the client slug, so G2 (display names only) still holds (#471, epic #469).
+
 ### MCP `read_note` returns the text in `structuredContent` — 2026-12-15
 
 - **`read_note`** now puts the note's Markdown in `structuredContent.content` too, and its `outputSchema` requires it. Clients that honour `outputSchema` read only `structuredContent` (Claude Code 2.1.346 did, in the multi-brain run of 2026-12-15) and saw just `{path, sha256, updated_at}`, so agents re-read every note with `fetch`. `content[0].text` is unchanged (#470, epic #469).
