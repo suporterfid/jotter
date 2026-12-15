@@ -167,6 +167,14 @@
         <button type="submit" class="primary-btn" :disabled="loading" data-testid="vault-store-submit">{{ t('vaultStores.save') }}</button>
       </form>
 
+      <GitHubAdoptPanel
+        v-if="github && github.installations.length > 0"
+        :tenant-id="tenantId"
+        :installations="github.installations"
+        :used-repositories="adoptedRepositories"
+        @adopted="onAdopted"
+      />
+
       <h4>{{ t('vaultStores.moveTitle') }}</h4>
       <p class="admin-note">{{ t('vaultStores.moveHelp') }}</p>
       <form class="admin-form move-form" data-testid="vault-move-form" @submit.prevent="startMove">
@@ -209,6 +217,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../services/api'
 import type { Tenant } from '../services/types'
 import GitHubAppPanel from './GitHubAppPanel.vue'
+import GitHubAdoptPanel from './GitHubAdoptPanel.vue'
 
 interface VaultStoreRow {
   id: number
@@ -218,7 +227,7 @@ interface VaultStoreRow {
   last_error: string | null
   last_checked_at?: string | null
   workspaces: number
-  settings?: { bucket_state?: { versioning: 'Enabled' | 'Suspended' | 'Off' | null } }
+  settings?: { bucket_state?: { versioning: 'Enabled' | 'Suspended' | 'Off' | null }; owner?: string; repo?: string; branch?: string; bucket?: string; prefix?: string }
 }
 
 interface GitHubConfig {
@@ -253,6 +262,7 @@ interface VaultMoveRow {
 }
 
 const props = defineProps<{ tenants: Tenant[]; workspaces: Array<{ id: number; name: string; tenant_id: number }>; drivers: string[] }>()
+const emit = defineEmits<{ workspacesChanged: [] }>()
 const { t, locale } = useI18n()
 
 const tenantId = ref<number | null>(props.tenants.length === 1 ? props.tenants[0].id : null)
@@ -282,6 +292,20 @@ if (returning.get('storage') === 'github') {
   window.history.replaceState(null, '', window.location.pathname)
 }
 const returnedInstallation = returning.get('storage') === 'github' ? (returning.get('installation') ?? '') : ''
+// Repository access changed on github.com: GitHub came back without our state (#474).
+if (returning.get('storage') === 'github' && returning.get('notice') === 'github_access_updated') {
+  notice.value = t('vaultStores.github.accessUpdated')
+}
+
+// GitHub repositories already bound to a workspace: not offered for adoption again.
+const adoptedRepositories = computed(() => stores.value
+  .filter((store) => store.driver === 'github' && store.workspaces > 0 && store.settings?.owner && store.settings?.repo)
+  .map((store) => `${store.settings?.owner}/${store.settings?.repo}`))
+
+async function onAdopted(results: Array<{ status: string }>) {
+  await refresh()
+  if (results.some((result) => result.status === 'created')) emit('workspacesChanged')
+}
 
 const emptyForm = () => ({
   name: '',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
+use App\Domain\Vault\Store\GitHub\GitHubAdopter;
 use App\Domain\Vault\Store\GitHub\GitHubApiError;
 use App\Domain\Vault\Store\GitHub\GitHubAppAuth;
 use App\Domain\Vault\Store\GitHub\GitHubAppRegistry;
@@ -87,6 +88,12 @@ final class GitHubConnectController extends Controller
         $nonce = (string) $request->query('state', '');
         $installationId = (int) $request->query('installation_id', 0);
 
+        // Repository access changed on github.com (Settings -> Applications -> Configure):
+        // GitHub comes back without our state. Nothing to bind; say so instead of 403 (#474).
+        if ($nonce === '' && in_array((string) $request->query('setup_action', ''), ['update', 'install'], true)) {
+            return redirect('/?storage=github&notice=github_access_updated');
+        }
+
         $state = $nonce === '' ? null : DB::table('github_install_states')->where('nonce_hash', hash('sha256', $nonce))->first();
         if ($state === null || $state->used_at !== null || now()->greaterThan($state->expires_at) || $installationId <= 0) {
             return response()->json(['message' => __('messages.github_state_invalid')], 403);
@@ -139,6 +146,37 @@ final class GitHubConnectController extends Controller
         }
 
         return response()->json(['data' => $listing]);
+    }
+
+    /**
+     * Adopt existing repositories of a bound installation as workspaces (#474):
+     * one store and one workspace each, imported by the next pull. Per-row
+     * results; a repository already adopted is reported, never duplicated.
+     */
+    public function adopt(Request $request, Tenant $tenant, int $installation, GitHubAdopter $adopter): JsonResponse
+    {
+        $this->authorizeGitHub($request, $tenant);
+        $bound = GitHubInstallation::query()->where('tenant_id', $tenant->id)->where('installation_id', $installation)->whereNull('suspended_at')->exists();
+        if (! $bound) {
+            return response()->json(['message' => __('messages.github_installation_unknown')], 404);
+        }
+
+        $validated = $request->validate([
+            'controller_confirmed' => ['accepted'],
+            'repositories' => ['required', 'array', 'min:1', 'max:20'],
+            'repositories.*.full_name' => ['required', 'string', 'max:255', 'distinct:ignore_case'],
+            'repositories.*.branch' => ['nullable', 'string', 'max:255'],
+            'repositories.*.slug' => ['nullable', 'string', 'max:63'],
+            'repositories.*.name' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        try {
+            $results = $adopter->adopt($tenant, $installation, array_values($validated['repositories']), $this->actorId($request));
+        } catch (GitHubApiError $error) {
+            return response()->json(['message' => $error->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $results]);
     }
 
     /**
