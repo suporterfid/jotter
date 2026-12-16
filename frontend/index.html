@@ -15,7 +15,11 @@
           : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
         var themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#191919' : '#FFFFFF');
+        // Canvas colors per brand theme; keep in step with src/pwa/theme.ts.
+        var canvas = document.documentElement.getAttribute('data-brand') === 'ttai'
+          ? { light: '#FAFAF8', dark: '#1C1C1A' }
+          : { light: '#FFFFFF', dark: '#191919' };
+        if (themeColor) themeColor.setAttribute('content', canvas[theme]);
       })();
     </script>
     <meta name="description" content="A fast, local-first Markdown knowledge base and note-taking application." />

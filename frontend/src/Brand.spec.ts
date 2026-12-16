@@ -21,6 +21,7 @@ const CADERNIA = {
   privacy_url: 'https://cadernia.example.com/privacy',
   powered_by: true,
   powered_by_url: 'https://github.com/suporterfid/jotter',
+  theme: 'jotter' as const,
 }
 
 function mountSidebar() {
@@ -31,8 +32,38 @@ function mountSidebar() {
 
 describe('Branding', () => {
   beforeEach(() => {
+    document.documentElement.removeAttribute('data-brand')
     resetBrand()
     vi.mocked(getAuthConfig).mockReset()
+  })
+
+  it('marks <html> with the stock theme preset by default', () => {
+    expect(document.documentElement.getAttribute('data-brand')).toBe('jotter')
+  })
+
+  it('applies the TTAI theme preset and its browser chrome color', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="#FFFFFF">'
+    document.documentElement.setAttribute('data-theme', 'light')
+
+    setBrand({ ...CADERNIA, theme: 'ttai' })
+
+    expect(document.documentElement.getAttribute('data-brand')).toBe('ttai')
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#FAFAF8')
+    document.documentElement.removeAttribute('data-theme')
+  })
+
+  it('keeps the theme the shell rendered when the config carries none', () => {
+    document.documentElement.setAttribute('data-brand', 'ttai')
+
+    setBrand(null)
+
+    expect(document.documentElement.getAttribute('data-brand')).toBe('ttai')
+  })
+
+  it('falls back to the stock theme for an unknown preset', () => {
+    setBrand({ ...CADERNIA, theme: 'neon' as never })
+
+    expect(document.documentElement.getAttribute('data-brand')).toBe('jotter')
   })
 
   it('renders the stock Jotter identity by default', () => {

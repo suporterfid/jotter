@@ -147,7 +147,7 @@ watch(() => [route.fullPath, props.title], announce)
 }
 
 .page-title:focus {
-  outline: none;
+  outline: none; /* a11y-ok: the heading takes programmatic focus on navigation (tabindex="-1"); it is not a keyboard stop */
 }
 
 .page-body {

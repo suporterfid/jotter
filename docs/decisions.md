@@ -390,6 +390,34 @@ Can a tenant keep a workspace's vault somewhere other than the local folder that
 
 ---
 
+## Decision — Optional brand theme presets (`JOTTER_BRAND_THEME`, first preset `ttai`)
+
+**Decided 2026-12-16** by the product owner. Extends "Single engine; hosting is configuration, not a fork" (2026-08-31); it does not supersede it.
+
+### Question
+
+The owner wants the app to look like the TTAI dashboard (`suporterfid/ttai-platform`) without changing Jotter's frontend stack. Should that replace Jotter's stock identity, or be something an operator turns on?
+
+### Selected contract
+
+1. **Opt-in preset, stock identity unchanged.** `JOTTER_BRAND_THEME` (default `jotter`) selects a visual preset. `ttai` is the first; unknown values fall back to `jotter`. It travels like the rest of the branding: `config('jotter.brand.theme')` → `App\Support\Branding` → `GET /api/auth/config` `data.brand.theme`.
+2. **Tokens, not components.** A preset is a stylesheet that overrides the canonical tokens of `frontend/src/styles/tokens.css` under `<html data-brand="<name>">`. No React, MUI Joy or Tailwind is brought in; components keep consuming `--color-*` tokens.
+3. **First paint.** The Laravel shell renders `data-brand` and the preset's `theme-color`, so the page never flashes the stock palette.
+4. **Accessibility first.** A preset ships with a contrast test; where a source color falls below WCAG AA, the preset uses an adjusted value rather than the original.
+
+### Options considered
+
+- **Replace the stock identity with TTAI's**: rejected; it would change every self-hosted installation and contradict the 2026-08-31 decision that defaults reproduce the stock identity.
+- **Port TTAI's React/MUI Joy components**: rejected; it changes the frontend stack.
+- **Tokens-only opt-in preset**: selected.
+
+### Consequences
+
+- Static published pages, the offline page, OAuth consent pages, e-mails, PDF export and the PWA manifest keep the stock identity until follow-ups extend presets to them (`BACKLOG.md`).
+- Open Sans is bundled again, as a self-hosted package loaded only when the preset is active; public pages still must not use it.
+
+---
+
 ## Decision — Routed pages for settings, administration, history and import (modals to pages)
 
 **Decided 2026-12-15** by the product owner, answering M1–M3 of `docs/20261215-jotter-modals-to-pages.md` §12.

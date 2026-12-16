@@ -1,4 +1,5 @@
 import { reactive, readonly } from 'vue'
+import { applyThemeColor, DEFAULT_BRAND_THEME, isBrandTheme, type BrandTheme } from '../pwa/theme'
 
 /**
  * Operator branding delivered by GET /api/auth/config. Defaults reproduce the
@@ -13,6 +14,8 @@ export interface BrandConfig {
   privacy_url: string | null
   powered_by: boolean
   powered_by_url: string
+  /** Visual theme preset, rendered as `data-brand` on `<html>`. */
+  theme: BrandTheme
 }
 
 export const DEFAULT_BRAND: BrandConfig = {
@@ -23,6 +26,7 @@ export const DEFAULT_BRAND: BrandConfig = {
   privacy_url: null,
   powered_by: true,
   powered_by_url: 'https://github.com/suporterfid/jotter',
+  theme: DEFAULT_BRAND_THEME,
 }
 
 const state = reactive<BrandConfig>({ ...DEFAULT_BRAND })
@@ -32,6 +36,29 @@ export const brand = readonly(state)
 export function setBrand(config: Partial<BrandConfig> | null | undefined): void {
   Object.assign(state, DEFAULT_BRAND, config ?? {})
   if (!state.name || !state.name.trim()) state.name = DEFAULT_BRAND.name
+  // No theme in the config (request failed, or an older backend): keep the one
+  // the production shell rendered, which comes from the same configuration.
+  const theme = config?.theme
+  state.theme = isBrandTheme(theme) ? theme : shellBrandTheme()
+  applyBrandTheme(state.theme)
+}
+
+function shellBrandTheme(): BrandTheme {
+  if (typeof document === 'undefined') return DEFAULT_BRAND_THEME
+  const value = document.documentElement.getAttribute('data-brand')
+  return isBrandTheme(value) ? value : DEFAULT_BRAND_THEME
+}
+
+/**
+ * Puts the theme preset on `<html>` so `styles/themes/*.css` apply. The
+ * production shell already renders it before first paint; this keeps the dev
+ * shell and later config changes in step, and refreshes the browser chrome.
+ */
+function applyBrandTheme(theme: BrandTheme): void {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  if (root.getAttribute('data-brand') !== theme) root.setAttribute('data-brand', theme)
+  applyThemeColor(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
 }
 
 export function resetBrand(): void {

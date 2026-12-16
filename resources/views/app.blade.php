@@ -21,16 +21,17 @@
     $brandDescription = $brand->name === 'Jotter'
         ? 'A fast, local-first Markdown knowledge base and note-taking application.'
         : $brand->name.' — Markdown knowledge base and notes.';
+    $themeColors = $brand->themeColors();
 @endphp
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-brand="{{ $brand->theme }}">
 <!-- Production HTML Shell. Keep synchronized with frontend/index.html (dev shell). -->
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#FFFFFF">
+    <meta name="theme-color" content="{{ $themeColors['light'] }}">
     <script>
       (function () {
         var stored = localStorage.getItem('jotter-theme');
@@ -40,7 +41,11 @@
           : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
         var themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#191919' : '#FFFFFF');
+        // Canvas colors per brand theme; keep in step with frontend/src/pwa/theme.ts.
+        var canvas = document.documentElement.getAttribute('data-brand') === 'ttai'
+          ? { light: '#FAFAF8', dark: '#1C1C1A' }
+          : { light: '#FFFFFF', dark: '#191919' };
+        if (themeColor) themeColor.setAttribute('content', canvas[theme]);
       })();
     </script>
     <meta name="description" content="{{ $brandDescription }}">

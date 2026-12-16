@@ -13,6 +13,9 @@ return [
         'terms_url' => env('JOTTER_BRAND_TERMS_URL') ?: null,
         'privacy_url' => env('JOTTER_BRAND_PRIVACY_URL') ?: null,
         'powered_by' => (bool) env('JOTTER_BRAND_POWERED_BY', true),
+        // Optional visual theme preset: `jotter` (default) or `ttai`. Unknown
+        // values fall back to `jotter`; see docs/visual-identity.md.
+        'theme' => env('JOTTER_BRAND_THEME') ?: 'jotter',
     ],
 
     // Legal texts (LGPD). `terms_version` labels the published Terms/Privacy
