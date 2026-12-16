@@ -1,6 +1,7 @@
 import { config, enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach } from 'vitest'
 import i18n from './i18n'
+import { resetTestRouter, testRouterPlugin } from './testing/router'
 
 // Reuse the app's actual i18n singleton (not a separate instance) so tests that
 // import `i18n` directly observe the same locale ref that mounted components
@@ -9,6 +10,8 @@ import i18n from './i18n'
 i18n.global.locale.value = 'en'
 
 config.global.plugins.push(i18n)
+// Every mount gets its own router on the jsdom URL (#480).
+config.global.plugins.push(testRouterPlugin)
 enableAutoUnmount(afterEach)
 
 function removeRightDrawerTarget() {
@@ -33,4 +36,5 @@ beforeEach(() => {
 
 afterEach(() => {
   removeRightDrawerTarget()
+  resetTestRouter()
 })

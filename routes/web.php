@@ -36,3 +36,8 @@ Route::get('/share/{token}', [PublicNoteShareController::class, 'show'])
     ->name('public.note-share');
 
 Route::get('/', SpaShellController::class);
+// Client-routed pages (modals-to-pages, #480). A closed prefix list, never a
+// global catch-all: unknown paths keep their 404 and /share, /oauth and the
+// API are never shadowed. Authorization stays in the API.
+Route::get('/{page}', SpaShellController::class)
+    ->where('page', '(admin|settings|workspaces)(/.*)?');

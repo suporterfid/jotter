@@ -46,6 +46,8 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { replaceQueryWithout } from '../router'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../services/api'
@@ -70,13 +72,15 @@ const organization = ref('')
 const loading = ref(false)
 const error = ref('')
 // Back from GitHub's "Create GitHub App" screen: /?storage=github-app&result=…
+const router = useRouter()
 const returning = new URLSearchParams(window.location.search)
 const notice = ref<(typeof RESULTS)[number] | null>(null)
 const noticeDetail = (returning.get('detail') ?? '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20)
 if (returning.get('storage') === 'github-app') {
   const result = returning.get('result') as (typeof RESULTS)[number] | null
   notice.value = result && RESULTS.includes(result) ? result : null
-  window.history.replaceState(null, '', window.location.pathname)
+  // Drop the return query without wiping vue-router's history state (#480).
+  void replaceQueryWithout(router, 'all')
 }
 
 function message(e: unknown): string {

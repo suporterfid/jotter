@@ -1,0 +1,251 @@
+<template>
+  <section class="page-layout" data-testid="page-layout" :aria-labelledby="headingId">
+    <header class="page-header">
+      <button type="button" class="page-back" data-testid="page-back" @click="goBack">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span>{{ t('page.back') }}</span>
+      </button>
+      <h1 :id="headingId" ref="headingRef" class="page-title" tabindex="-1" data-testid="page-title">{{ title }}</h1>
+    </header>
+
+    <div class="page-body" :class="{ 'has-sections': sections.length > 0 }">
+      <nav v-if="sections.length > 0" class="page-sections" :aria-label="t('page.sections')">
+        <ul class="page-section-links">
+          <li v-for="section in sections" :key="section.name">
+            <RouterLink
+              :to="{ name: section.name }"
+              class="page-section-link"
+              :data-testid="`page-section-${section.name}`"
+            >{{ section.label }}</RouterLink>
+          </li>
+        </ul>
+        <label class="page-section-select-label">
+          <span class="visually-hidden">{{ t('page.sections') }}</span>
+          <select
+            class="page-section-select"
+            data-testid="page-section-select"
+            :value="activeSection"
+            @change="onSelectSection"
+          >
+            <option v-for="section in sections" :key="section.name" :value="section.name">{{ section.label }}</option>
+          </select>
+        </label>
+      </nav>
+
+      <div class="page-content" data-testid="page-content">
+        <slot />
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { brand } from '../services/brand'
+
+/**
+ * Shared shell for routed pages (modals-to-pages, #480): back button, a
+ * focusable h1, optional section navigation, and the page's own scroll area.
+ * On every navigation it moves focus to the h1 and updates document.title.
+ */
+export interface PageSection {
+  /** Route name of the section. */
+  name: string
+  label: string
+}
+
+const props = withDefaults(defineProps<{
+  title: string
+  sections?: PageSection[]
+}>(), {
+  sections: () => [],
+})
+
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const headingId = `page-title-${useId()}`
+const headingRef = ref<HTMLHeadingElement | null>(null)
+
+const activeSection = computed(() => {
+  const matched = props.sections.find(section => route.matched.some(record => record.name === section.name))
+  return matched?.name ?? props.sections[0]?.name ?? ''
+})
+
+function onSelectSection(event: Event) {
+  const name = (event.target as HTMLSelectElement).value
+  if (name && name !== activeSection.value) void router.push({ name })
+}
+
+function goBack() {
+  void router.push({ name: 'workspace' })
+}
+
+function announce() {
+  const section = props.sections.find(s => s.name === activeSection.value)
+  const parts = [section && section.label !== props.title ? section.label : null, props.title, brand.name].filter(Boolean)
+  document.title = parts.join(' · ')
+  void nextTick(() => headingRef.value?.focus())
+}
+
+onMounted(announce)
+watch(() => [route.fullPath, props.title], announce)
+</script>
+
+<style scoped>
+.page-layout {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+
+.page-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-8) var(--space-4);
+}
+
+.page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-back:hover {
+  background: var(--color-bg-hover);
+}
+
+.page-back:focus-visible,
+.page-section-link:focus-visible,
+.page-section-select:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: var(--text-h1);
+  line-height: var(--leading-title);
+}
+
+.page-title:focus {
+  outline: none;
+}
+
+.page-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: 0 var(--space-8) var(--space-8);
+}
+
+.page-body.has-sections {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.page-content {
+  max-width: 960px;
+  min-width: 0;
+}
+
+.page-section-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.page-section-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+.page-section-link:hover {
+  background: var(--color-bg-hover);
+}
+
+.page-section-link.router-link-active {
+  background: var(--color-bg-selected);
+  font-weight: 600;
+}
+
+.page-section-select-label {
+  display: none;
+}
+
+.page-section-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 1023px) {
+  .page-body.has-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-section-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Room for the fixed 44 px menu button in the top-left corner. */
+  .page-header {
+    padding: var(--space-4) var(--space-4) var(--space-3) calc(44px + var(--space-6));
+  }
+
+  .page-body {
+    padding: 0 var(--space-4) var(--space-6);
+  }
+
+  .page-section-links {
+    display: none;
+  }
+
+  .page-section-select-label {
+    display: block;
+  }
+}
+</style>

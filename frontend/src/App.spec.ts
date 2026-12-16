@@ -1,6 +1,8 @@
 import { config, mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
+import PageLayout from './components/PageLayout.vue'
+import { currentTestRouter, withTestPageRoutes } from './testing/router'
 import { createNote, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
 
 vi.mock('./services/api', () => ({
@@ -708,5 +710,122 @@ describe('App before sign-in', () => {
 
     expect(wrapper.find('[data-testid="login-heading"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="app-shell"]').attributes('inert')).toBeDefined()
+  })
+})
+
+describe('App page routes (#480)', () => {
+  const TestPage = {
+    components: { PageLayout },
+    template: '<PageLayout title="Test page"><p data-testid="test-page-body">Page body</p></PageLayout>',
+  }
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/')
+    withTestPageRoutes([{ path: '/settings/test', name: 'test-page', component: TestPage, meta: { page: true } }])
+    vi.mocked(updateNote).mockReset()
+  })
+
+  async function mountWithOpenNote() {
+    const wrapper = mount(App, { attachTo: document.body })
+    await flushPromises()
+    await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('select-note', 10)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('hides the workspace and the pane drawers under a page and keeps the editor mounted', async () => {
+    const wrapper = await mountWithOpenNote()
+    await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Typed before the page')
+
+    await currentTestRouter().push('/settings/test')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="test-page-body"]').exists()).toBe(true)
+    expect((wrapper.find('[data-testid="workspace-view"]').element as HTMLElement).style.display).toBe('none')
+    expect(document.getElementById('app-right-drawer-primary')?.hidden).toBe(true)
+    expect(document.getElementById('app-right-drawer-secondary')?.hidden).toBe(true)
+    const textarea = wrapper.find('[data-testid="markdown-textarea"]')
+    expect(textarea.exists()).toBe(true)
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('# Typed before the page')
+    wrapper.unmount()
+  })
+
+  it('keeps the typed text across browser back and forward', async () => {
+    const wrapper = await mountWithOpenNote()
+    await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Still here')
+    const router = currentTestRouter()
+
+    await router.push('/settings/test')
+    await flushPromises()
+    router.back()
+    await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }))
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('workspace')
+    expect((wrapper.find('[data-testid="workspace-view"]').element as HTMLElement).style.display).toBe('')
+    expect(document.getElementById('app-right-drawer-primary')?.hidden).toBe(false)
+    expect((wrapper.find('[data-testid="markdown-textarea"]').element as HTMLTextAreaElement).value).toBe('# Still here')
+    expect(wrapper.find('[data-testid="test-page-body"]').exists()).toBe(false)
+
+    router.forward()
+    await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('test-page')
+    wrapper.unmount()
+  })
+
+  it('returns to the workspace when a note is picked in the sidebar while a page is open', async () => {
+    const wrapper = await mountWithOpenNote()
+    await currentTestRouter().push('/settings/test')
+    await flushPromises()
+
+    await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('select-note', 10)
+    await flushPromises()
+
+    expect(currentTestRouter().currentRoute.value.name).toBe('workspace')
+    expect(wrapper.find('[data-testid="test-page-body"]').exists()).toBe(false)
+    expect(wrapper.find('[data-pane-id="primary"]').attributes('data-active-note-id')).toBe('10')
+    wrapper.unmount()
+  })
+
+  it('shows an already-active view instead of toggling it off when coming back from a page', async () => {
+    const wrapper = await mountWithOpenNote()
+    const sidebar = wrapper.findComponent({ name: 'Sidebar' })
+    await sidebar.vm.$emit('toggle-trash')
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'TrashPanel' }).exists()).toBe(true)
+
+    await currentTestRouter().push('/settings/test')
+    await flushPromises()
+    await sidebar.vm.$emit('toggle-trash')
+    await flushPromises()
+
+    expect(currentTestRouter().currentRoute.value.name).toBe('workspace')
+    expect(wrapper.findComponent({ name: 'TrashPanel' }).exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('ignores the split-screen shortcut under a page', async () => {
+    const wrapper = await mountWithOpenNote()
+    await currentTestRouter().push('/settings/test')
+    await flushPromises()
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, altKey: true }))
+    await flushPromises()
+    await currentTestRouter().push('/')
+    await flushPromises()
+
+    expect(wrapper.find('[data-pane-id="secondary"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('sends unknown client paths back to the workspace, keeping the query', async () => {
+    window.history.replaceState({}, '', '/admin/storage?storage=github&tenant=1')
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(currentTestRouter().currentRoute.value.path).toBe('/')
+    expect(window.location.search).toBe('?storage=github&tenant=1')
+    wrapper.unmount()
   })
 })
