@@ -379,7 +379,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, provide } from 'vue'
+import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
 import { useI18n } from 'vue-i18n'
 import i18n from './i18n'
 import Sidebar from './components/Sidebar.vue'
@@ -656,6 +657,21 @@ const errorMessage = ref<string | null>(null)
 const noteBaseHashes = new Map<number, string>()
 const noteConflict = ref<{ noteId: number; content: string } | null>(null)
 const editorReloadNonce = ref(0)
+// Notes whose pending editor edits must be dropped instead of flushed on
+// unmount or note switch: a conflict reload or a delete (#479).
+const discardPendingEditsFor = new Set<number>()
+provide(DISCARD_PENDING_EDITS_KEY, (noteId: number) => discardPendingEditsFor.has(noteId))
+
+async function withPendingEditsDiscarded(noteId: number, action: () => Promise<void>): Promise<void> {
+  discardPendingEditsFor.add(noteId)
+  try {
+    await action()
+    // Let the remount or note switch run while the id is still marked.
+    await nextTick()
+  } finally {
+    discardPendingEditsFor.delete(noteId)
+  }
+}
 const successMessage = ref<string | null>(null)
 const successLink = ref<string | null>(null)
 const paneNoteRequestIds: Record<PaneId, number> = { primary: 0, secondary: 0 }
@@ -1599,6 +1615,7 @@ async function handleDailyNote() {
 
 async function handleUpdateNote(noteId: number, content: string) {
   if (!activeWorkspaceId.value) return
+  if (discardPendingEditsFor.has(noteId)) return
   // While a conflict is open, keep the newest local text and stop autosaving it.
   if (noteConflict.value?.noteId === noteId) {
     noteConflict.value = { noteId, content }
@@ -1623,9 +1640,12 @@ async function resolveNoteConflictReload() {
   noteConflict.value = null
   noteBaseHashes.delete(conflict.noteId)
   // Remount the editors so they take the server's content for the same note id.
-  editorReloadNonce.value++
-  if (activeNoteId.value === conflict.noteId) await loadNoteInPane('primary', conflict.noteId)
-  if (secondaryActiveNoteId.value === conflict.noteId) await loadNoteInPane('secondary', conflict.noteId)
+  // The remount must not save the local text: there is no base hash any more.
+  await withPendingEditsDiscarded(conflict.noteId, async () => {
+    editorReloadNonce.value++
+    if (activeNoteId.value === conflict.noteId) await loadNoteInPane('primary', conflict.noteId)
+    if (secondaryActiveNoteId.value === conflict.noteId) await loadNoteInPane('secondary', conflict.noteId)
+  })
 }
 
 async function resolveNoteConflictOverwrite() {
@@ -1646,10 +1666,13 @@ async function resolveNoteConflictOverwrite() {
 async function handleDeleteNote(noteId: number) {
   if (!activeWorkspaceId.value) return
   if (!confirm(t('app.confirmDeleteNote'))) return
+  const workspaceId = activeWorkspaceId.value
   try {
-    await deleteNote(activeWorkspaceId.value, noteId)
-    await handleCloseTabInPane('primary', noteId)
-    await refreshNotesList()
+    await withPendingEditsDiscarded(noteId, async () => {
+      await deleteNote(workspaceId, noteId)
+      await handleCloseTabInPane('primary', noteId)
+      await refreshNotesList()
+    })
   } catch (err) {
     console.error('Failed to delete note:', err)
   }

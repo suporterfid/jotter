@@ -339,7 +339,7 @@ describe('Sidebar trash entry', () => {
 })
 
 describe('Sidebar change password entry', () => {
-  it('hides the Change Password button for a non-local auth provider', () => {
+  it('hides the Change Password button for a non-local auth provider', async () => {
     const wrapper = mount(Sidebar, {
       props: {
         notes: [], selectedNoteId: null, workspaceId: 1, folderPositions: [], workspaces: [], frontendVersion: 'dev',
@@ -347,6 +347,8 @@ describe('Sidebar change password entry', () => {
         authProvider: 'grandpasson',
       },
     })
+    await wrapper.find('[data-testid="user-menu-btn"]').trigger('click')
+    expect(wrapper.find('[data-testid="user-menu"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="change-password-btn"]').exists()).toBe(false)
   })
 
@@ -358,6 +360,7 @@ describe('Sidebar change password entry', () => {
         authProvider: 'local',
       },
     })
+    await wrapper.find('[data-testid="user-menu-btn"]').trigger('click')
     await wrapper.find('[data-testid="change-password-btn"]').trigger('click')
     expect(wrapper.emitted('open-change-password')).toBeTruthy()
   })

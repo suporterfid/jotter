@@ -692,7 +692,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed, nextTick, onUnmounted, onMounted, useId } from 'vue'
+import { ref, reactive, watch, computed, nextTick, onBeforeUnmount, onUnmounted, onMounted, useId, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteDetail, NoteMeta, NoteRevisionMeta, NoteRevisionComparison, NoteComment, NoteChecklistItem, NoteActivityEntry, UnlinkedMention, OutgoingLink, NoteShareState } from '../services/types'
 
@@ -730,6 +730,7 @@ import WikilinkPreviewPopup from './WikilinkPreviewPopup.vue'
 import { resolveWikilinkTarget, parseEmbedTargets } from '../services/wikilinks'
 import { renderMarkdown, type EmbedResolution } from '../services/markdown'
 import type { BlockDefinition } from '../services/blockRegistry'
+import { DISCARD_PENDING_EDITS_KEY } from '../composables/pendingEdits'
 
 const props = withDefaults(defineProps<{
   note: NoteDetail
@@ -872,16 +873,22 @@ async function saveTitle() {
     clearTimeout(titleSaveTimer)
     titleSaveTimer = null
   }
+  await persistTitle(props.note.id, props.note.title, titleDraft.value, true)
+}
+
+// Saves a title draft for `noteId`. `reselect` reloads the note afterwards;
+// a flush for a note the editor is leaving must not reselect it.
+async function persistTitle(noteId: number, savedTitle: string, draft: string, reselect: boolean) {
   if (!props.workspaceId) return
-  const trimmed = titleDraft.value.trim()
-  if (trimmed === props.note.title) return
+  const trimmed = draft.trim()
+  if (trimmed === savedTitle) return
   try {
     if (trimmed === '') {
-      await deleteNoteProperty(props.workspaceId, props.note.id, 'title')
+      await deleteNoteProperty(props.workspaceId, noteId, 'title')
     } else {
-      await setNoteProperty(props.workspaceId, props.note.id, 'title', trimmed)
+      await setNoteProperty(props.workspaceId, noteId, 'title', trimmed)
     }
-    emit('select-note', props.note.id)
+    if (reselect) emit('select-note', noteId)
   } catch (err) {
     console.error('Failed to update note title:', err)
   }
@@ -1223,9 +1230,18 @@ function handleWysiwygSlashQuery(state: { query: string; top: number; left: numb
 // after every autosave, and could clobber newer unsaved edits typed
 // during the round-trip.
 let currentNoteId: number | null = null
+// Title of the note `currentNoteId` points at, kept so a title flush for the
+// note being left compares against its own saved title, not the new note's.
+let currentNoteTitle = props.note.title
 watch(() => props.note, (newNote) => {
-  if (newNote.id === currentNoteId) return
+  if (newNote.id === currentNoteId) {
+    currentNoteTitle = newNote.title
+    return
+  }
+  // props.note already holds the new note here, so flush with the previous id.
+  if (currentNoteId !== null) flushPendingEdits(currentNoteId, currentNoteTitle)
   currentNoteId = newNote.id
+  currentNoteTitle = newNote.title
   if (autosaveTimer) {
     clearTimeout(autosaveTimer)
     autosaveTimer = null
@@ -1681,6 +1697,8 @@ async function handleCompareRevisions(fromRevisionId: number, toRevisionId: numb
 async function handleRestoreRevision(revisionId: number) {
   if (!props.workspaceId) return
   if (!confirm(t('noteEditor.restoreVersionConfirm'))) return
+  // The restored revision replaces whatever is still waiting to be saved.
+  discardPendingEdits()
   try {
     await restoreNoteRevision(props.workspaceId, props.note.id, revisionId)
     showHistory.value = false
@@ -1734,6 +1752,46 @@ async function handleSave() {
     isSaving.value = false
   }
 }
+
+// Whether the App asked to drop, not save, pending edits for a note (conflict
+// reload, delete). Defaults to "never" when no App provides it (unit tests).
+const shouldDiscardPendingEdits = inject(DISCARD_PENDING_EDITS_KEY, () => false)
+
+function hasPendingTitle(savedTitle: string): boolean {
+  return titleSaveTimer !== null && titleDraft.value.trim() !== savedTitle
+}
+
+function discardPendingEdits() {
+  if (autosaveTimer) {
+    clearTimeout(autosaveTimer)
+    autosaveTimer = null
+  }
+  if (titleSaveTimer) {
+    clearTimeout(titleSaveTimer)
+    titleSaveTimer = null
+  }
+  isDirty.value = false
+}
+
+// Sends edits still waiting on a debounce for `noteId` right away, instead of
+// dropping them when the editor switches note or unmounts (#479).
+function flushPendingEdits(noteId: number, savedTitle: string) {
+  if (shouldDiscardPendingEdits(noteId)) {
+    discardPendingEdits()
+    return
+  }
+  const contentPending = autosaveTimer !== null || isDirty.value
+  const titlePending = hasPendingTitle(savedTitle)
+  const draft = titleDraft.value
+  discardPendingEdits()
+  if (contentPending) emit('update-note', noteId, editableContent.value)
+  if (titlePending) void persistTitle(noteId, savedTitle, draft, false)
+}
+
+// onBeforeUnmount, not onUnmounted: emit no longer reaches the parent there.
+onBeforeUnmount(() => {
+  if (currentNoteId !== null) flushPendingEdits(currentNoteId, currentNoteTitle)
+})
 
 onUnmounted(() => {
   if (autosaveTimer) clearTimeout(autosaveTimer)

@@ -20,6 +20,7 @@ test.describe('Password management (#280)', () => {
     }
     await expect(page.locator('.brand-title')).toHaveText('Jotter', { timeout: 10000 })
 
+    await page.click('[data-testid="user-menu-btn"]')
     await page.click('[data-testid="change-password-btn"]')
     const modal = page.locator('[data-testid="change-password-modal"]')
     await expect(modal).toBeVisible()
