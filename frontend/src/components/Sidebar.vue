@@ -450,6 +450,20 @@
       </form>
     </div>
 
+    <!-- Administration shortcut: its own row, so the header and footer keep their width -->
+    <button
+      v-if="currentUser?.is_admin"
+      type="button"
+      class="sidebar-admin-link"
+      data-testid="admin-panel-shortcut"
+      @click="$emit('toggle-admin-panel')"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"></path>
+      </svg>
+      <span>{{ t('sidebar.adminPanel') }}</span>
+    </button>
+
     <!-- User Profile Footer -->
     <div v-if="currentUser" class="sidebar-footer">
       <div class="user-badge" data-testid="user-profile">
@@ -1520,6 +1534,36 @@ function handleImportSubmit() {
 .btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.sidebar-admin-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard),
+              background-color var(--duration-fast) var(--ease-standard);
+}
+
+.sidebar-admin-link:hover,
+.sidebar-admin-link:focus-visible {
+  color: var(--color-text);
+  background: var(--color-surface-emphasis);
+}
+
+.sidebar-admin-link span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebar-footer {
