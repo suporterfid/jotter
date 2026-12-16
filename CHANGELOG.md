@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Storage tab polish — 2026-12-15
+
+- **Administration → Storage**: the save confirmation also shows next to the Save button; each store shows where it points (`owner/repo · branch`, `bucket/prefix`) under its name; picking another repository no longer leaves a stale prefilled name, and never replaces a typed one; the admin tabs wrap instead of scrolling sideways; "organização" replaces "tenant" in the organization picker; the LGPD controller checkbox gets a one-line explanation; the GitHub App help text names the button as it is (#475, epic #469).
+
 ### Adopt existing GitHub repositories as workspaces — 2026-12-15
 
 - **Administration → Storage → Adopt repositories** turns repositories that already hold notes (existing brains) into workspaces, several at once: one GitHub vault store and one workspace per repository (slug defaults to the name without `-brain`), imported by the next `vault:pull --pending`. Nothing is written to the repository. `POST /api/admin/tenants/{tenant}/github/installations/{installation}/adopt` returns a result per repository (`created`, or `skipped`/`failed` with a reason such as `already_adopted` or `slug_taken`); a store registered earlier without a workspace is reused. *Move a workspace* still refuses a non-empty destination.

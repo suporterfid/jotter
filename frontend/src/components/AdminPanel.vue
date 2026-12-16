@@ -791,10 +791,10 @@ watch(() => props.isOpen, (val) => {
 }
 .admin-tabs {
   display: flex;
+  flex-wrap: wrap; /* every tab stays reachable without sideways scrolling (#475) */
   gap: var(--space-2);
   margin: var(--space-4) 0;
   border-bottom: 1px solid var(--color-border);
-  overflow-x: auto;
 }
 .tab-btn {
   background: none;

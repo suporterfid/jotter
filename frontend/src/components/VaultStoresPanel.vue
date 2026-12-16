@@ -11,7 +11,7 @@
     <label class="store-field tenant-picker">
       <span>{{ t('vaultStores.organization') }}</span>
       <select v-model.number="tenantId" data-testid="vault-store-tenant" @change="refresh">
-        <option :value="null" disabled>{{ t('adminPanel.selectTenant') }}</option>
+        <option :value="null" disabled>{{ t('vaultStores.selectOrganization') }}</option>
         <option v-for="tenant in tenants" :key="tenant.id" :value="tenant.id">{{ tenant.name }}</option>
       </select>
     </label>
@@ -37,6 +37,7 @@
             · {{ t('vaultStores.workspaceCount', { count: store.workspaces }) }}
             <template v-if="store.last_checked_at"> · {{ t('vaultStores.lastChecked', { date: formatDate(store.last_checked_at) }) }}</template>
           </div>
+          <div v-if="storeLocation(store)" class="store-meta store-location" :data-testid="`vault-store-location-${store.id}`">{{ storeLocation(store) }}</div>
           <small v-if="store.driver === 's3' && store.settings?.bucket_state" class="admin-note" :data-testid="`vault-store-versioning-${store.id}`">
             {{ t(`vaultStores.s3.versioning.${store.settings.bucket_state.versioning ?? 'unknown'}`) }}
           </small>
@@ -159,12 +160,14 @@
             <input v-model="controllerConfirmed" type="checkbox" required data-testid="github-controller" />
             {{ t('vaultStores.github.controller') }}
           </label>
+          <small class="admin-note" data-testid="github-controller-help">{{ t('vaultStores.github.controllerHelp') }}</small>
         </template>
         <label class="store-field">
           <span>{{ t('vaultStores.name') }}</span>
           <input v-model="form.name" :placeholder="t('vaultStores.namePlaceholder')" data-testid="vault-store-name" required />
         </label>
         <button type="submit" class="primary-btn" :disabled="loading" data-testid="vault-store-submit">{{ t('vaultStores.save') }}</button>
+        <p v-if="formNotice" class="store-notice" role="status" data-testid="vault-store-form-notice">{{ formNotice }}</p>
       </form>
 
       <GitHubAdoptPanel
@@ -274,6 +277,10 @@ const error = ref('')
 const loading = ref(false)
 // Feedback the admin can see: what was just saved or tested, row by row.
 const notice = ref('')
+// Same confirmation next to the Save button: the list notice is above, often off screen (#475).
+const formNotice = ref('')
+// Last name prefilled from a repository: replaced on the next pick, a typed name never is.
+const prefilledName = ref('')
 const highlightId = ref<number | null>(null)
 const testingId = ref<number | null>(null)
 const testResults = ref<Record<number, { ok: boolean; message: string }>>({})
@@ -396,7 +403,18 @@ function pickRepository() {
   form.value.settings.owner = repository.owner
   form.value.settings.repo = repository.repo
   form.value.settings.branch = repository.default_branch
-  if (!form.value.name) form.value.name = repository.full_name
+  if (!form.value.name || form.value.name === prefilledName.value) {
+    form.value.name = repository.full_name
+    prefilledName.value = repository.full_name
+  }
+}
+
+/** Where a store points, shown under its name even when the name is custom (#475). */
+function storeLocation(store: VaultStoreRow): string {
+  const settings = store.settings ?? {}
+  if (store.driver === 'github' && settings.owner && settings.repo) return `${settings.owner}/${settings.repo} · ${settings.branch || 'main'}`
+  if (store.driver === 's3' && settings.bucket) return settings.prefix ? `${settings.bucket}/${settings.prefix}` : settings.bucket
+  return ''
 }
 
 async function showWebhook(store: VaultStoreRow) {
@@ -427,6 +445,8 @@ async function createStore() {
     // A PAT store needs its repository webhook: show the URL and secret right away.
     const created = response.data?.data
     notice.value = t('vaultStores.saved', { name: form.value.name })
+    formNotice.value = notice.value
+    prefilledName.value = ''
     highlightId.value = created?.id ?? null
     if (form.value.driver === 'github' && !form.value.settings.installation_id && created?.id) {
       await showWebhook({ id: created.id } as VaultStoreRow)
