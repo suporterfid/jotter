@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Visible Administration entry for admins — 2026-12-16
+
+- **Sidebar**: administrators get an "Admin Panel" row just above the user footer, so Administration opens without the three-dots menu. It sits on its own row so the sidebar header and footer keep their width; the menu item stays (#492, #475 item 5, epic #469).
+
 ### Guide: several brains with Claude Code, Codex and Hermes — 2026-12-15
 
 - **`docs/mcp-clients.md` §4a** explains one instance serving several brain repositories: adopting them, one token per agent instance across several workspaces, write paths for a numbered-folder layout, how agents pick a brain (`list_workspaces.description`, `get_brain_context`), the secret check and commit attribution, with Claude Code, Codex and Hermes snippets. `STATUS.md` and `BACKLOG.md` track epic #469 (#476).

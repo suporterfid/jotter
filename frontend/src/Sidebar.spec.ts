@@ -295,6 +295,21 @@ describe('Sidebar admin panel entry', () => {
     })
     await wrapper.find('[data-testid="more-actions-btn"]').trigger('click')
     expect(wrapper.find('[data-testid="admin-panel-btn"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="admin-panel-shortcut"]').exists()).toBe(false)
+  })
+
+  it('shows a visible Administration shortcut for an admin without opening the menu', async () => {
+    const wrapper = mount(Sidebar, {
+      props: {
+        notes: [], selectedNoteId: null, workspaceId: 1, folderPositions: [], workspaces: [], frontendVersion: 'dev',
+        currentUser: { subject_id: '1', email: 'a@b.com', name: 'A', is_admin: true, locale: 'pt-BR' },
+      },
+    })
+    const shortcut = wrapper.find('[data-testid="admin-panel-shortcut"]')
+    expect(shortcut.exists()).toBe(true)
+    expect(shortcut.text()).toContain('Admin Panel')
+    await shortcut.trigger('click')
+    expect(wrapper.emitted('toggle-admin-panel')).toHaveLength(1)
   })
 
   it('shows the Admin Panel menu item and emits toggle-admin-panel for an admin user', async () => {

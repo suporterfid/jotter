@@ -27,7 +27,7 @@ The roadmap's historical Phase 1 gaps are already delivered in this repository: 
 
 ## Several brains epic (#469, opened 2026-12-15)
 
-One instance serving several existing brain repositories (one workspace per GitHub repository), read and written over MCP by web AIs, CLI agents and Hermes instances. Owner decisions D-10 (`jotter-brain` stays out) and D-11 (adopt the others; agents write only through MCP). Slices: #470 `read_note` text in `structuredContent`; #471 commits name the writer; #472 instructions from `AGENTS.md` and `write_access`; #473 secret check on every write (class 2, `config/*`); #474 adopt repositories (UI + bulk) and the setup return without state; #475 Storage tab polish; #476 this guide (`docs/mcp-clients.md` §4a). **Next (owner):** deploy, adopt the remaining brains from the UI, issue one token per agent.
+One instance serving several existing brain repositories (one workspace per GitHub repository), read and written over MCP by web AIs, CLI agents and Hermes instances. Owner decisions D-10 (`jotter-brain` stays out) and D-11 (adopt the others; agents write only through MCP). Slices: #470 `read_note` text in `structuredContent`; #471 commits name the writer; #472 instructions from `AGENTS.md` and `write_access`; #473 secret check on every write (class 2, `config/*`); #474 adopt repositories (UI + bulk) and the setup return without state; #475 Storage tab polish; #476 this guide (`docs/mcp-clients.md` §4a); #492 visible Administration entry for admins (#475 item 5). Deployed 2026-12-16 (`0.0.0-2c066d2`, #470–#476). **Next (owner):** adopt the remaining brains from the UI, issue one token per agent.
 
 ## Pluggable vault stores epic (#429, planned 2026-11-13)
 
