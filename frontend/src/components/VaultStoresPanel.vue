@@ -28,9 +28,11 @@
         >
           <div class="store-card-head">
             <strong class="store-name">{{ store.name }}</strong>
-            <span :class="['store-status', `store-status-${store.status}`]" :data-testid="`vault-store-status-${store.id}`">
-              {{ t(`vaultStores.status.${store.status}`) }}
-            </span>
+            <StatusBadge
+              :status="storeBadge(store.status)"
+              :class="`store-status-${store.status}`"
+              :data-testid="`vault-store-status-${store.id}`"
+            >{{ t(`vaultStores.status.${store.status}`) }}</StatusBadge>
           </div>
           <div class="store-meta">
             {{ driverLabel(store.driver) }}
@@ -223,6 +225,7 @@ import { api } from '../services/api'
 import type { Tenant } from '../services/types'
 import GitHubAppPanel from './GitHubAppPanel.vue'
 import GitHubAdoptPanel from './GitHubAdoptPanel.vue'
+import StatusBadge, { type StatusBadgeStatus } from './ds/StatusBadge.vue'
 
 interface VaultStoreRow {
   id: number
@@ -269,6 +272,12 @@ interface VaultMoveRow {
 const props = defineProps<{ tenants: Tenant[]; workspaces: Array<{ id: number; name: string; tenant_id: number }>; drivers: string[] }>()
 const emit = defineEmits<{ workspacesChanged: [] }>()
 const { t, locale } = useI18n()
+
+const STORE_BADGES: Record<VaultStoreRow['status'], StatusBadgeStatus> = { ok: 'success', failed: 'danger', untested: 'neutral' }
+
+function storeBadge(status: VaultStoreRow['status']): StatusBadgeStatus {
+  return STORE_BADGES[status] ?? 'neutral'
+}
 
 const tenantId = ref<number | null>(props.tenants.length === 1 ? props.tenants[0].id : null)
 const stores = ref<VaultStoreRow[]>([])
@@ -662,23 +671,6 @@ onBeforeUnmount(() => {
 .store-meta {
   color: var(--color-text-muted);
   font-size: 0.875rem;
-}
-.store-status {
-  font-size: 0.75rem;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  white-space: nowrap;
-}
-.store-status-ok {
-  color: var(--color-success-fg);
-  background: var(--color-success-bg);
-  border-color: var(--color-success-border);
-}
-.store-status-failed {
-  color: var(--color-danger-fg);
-  background: var(--color-danger-bg);
-  border-color: var(--color-danger-border);
 }
 .store-test-result {
   margin: 0;

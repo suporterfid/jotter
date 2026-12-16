@@ -30,7 +30,7 @@ The roadmap's historical Phase 1 gaps are already delivered in this repository: 
 The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tokens, type and shape. Not yet covered, in suggested order:
 
 1. ~~**Other surfaces.**~~ **Delivered 2026-12-16** (see CHANGELOG): published pages and shared notes, OAuth pages, e-mails, the offline page and the PWA manifest follow the preset. PDF export stays black on white (print output). Published pages keep Inter; using Open Sans there would need a new decision.
-2. **TTAI layout patterns** as Vue components on the existing tokens: page header with breadcrumbs, stat cards, status badges, a soft background for the active sidebar item.
+2. ~~**TTAI layout patterns**~~ **Delivered 2026-12-16** (see CHANGELOG): `--color-nav-active-*` tokens for the active sidebar item, `components/ds/` `StatusBadge`, `StatCard` and `PageBreadcrumbs`, and `PageLayout` breadcrumbs, description and actions. Adopted in Storage and analytics; other badges and summary numbers can move to them when those screens are touched. `FilterToolbar`, `ActionMenu` and `ExpandableAlert` are not reproduced.
 3. **An accent token** (`--color-accent-*`) only if a surface needs one; TTAI's amber `#C47A00` reaches 3.43:1 on white, so it can be a fill or highlight, never text.
 4. **Live check** by the owner: set `JOTTER_BRAND_THEME=ttai` on an instance and compare it with the TTAI dashboard side by side.
 

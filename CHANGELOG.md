@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### TTAI layout patterns — 2026-12-16
+
+- **Active sidebar item**: new `--color-nav-active-bg` / `--color-nav-active-fg` tokens replace the hardcoded tint in the note list and note tree. The stock look is unchanged; the `ttai` preset uses its soft navy background (contrast checked at 4.5:1).
+- **New `frontend/src/components/ds/`**: `StatusBadge` (success, warning, danger, info, neutral pill on the status tokens), `StatCard` (label, value, hint; a missing value shows `—`) and `PageBreadcrumbs` (last crumb marked `aria-current="page"`).
+- **`PageLayout`** takes optional `breadcrumbs`, `description` and an `actions` slot; without them it renders as before.
+- Adopted in Administration → Storage (store status) and the workspace analytics summary, which now has `role="group"` for its label. "Not tested" stores show a neutral grey pill.
+
 ### TTAI theme preset beyond the app — 2026-12-16
 
 - **Published pages and shared notes** render `<html data-brand>` and the preset's `theme-color`; `publish.css` gains a `ttai` color block, the preset's radii and sans headings. They keep Inter: public pages do not use Open Sans (decision "Optional brand theme presets").

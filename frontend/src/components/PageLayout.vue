@@ -7,7 +7,16 @@
         </svg>
         <span>{{ t('page.back') }}</span>
       </button>
-      <h1 :id="headingId" ref="headingRef" class="page-title" tabindex="-1" data-testid="page-title">{{ title }}</h1>
+      <PageBreadcrumbs :items="breadcrumbs" />
+      <div class="page-title-row">
+        <div class="page-title-text">
+          <h1 :id="headingId" ref="headingRef" class="page-title" tabindex="-1" data-testid="page-title">{{ title }}</h1>
+          <p v-if="description" class="page-description" data-testid="page-description">{{ description }}</p>
+        </div>
+        <div v-if="$slots.actions" class="page-actions" data-testid="page-actions">
+          <slot name="actions" />
+        </div>
+      </div>
     </header>
 
     <div class="page-body" :class="{ 'has-sections': sections.length > 0 }">
@@ -46,10 +55,13 @@ import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { brand } from '../services/brand'
+import PageBreadcrumbs, { type Breadcrumb } from './ds/PageBreadcrumbs.vue'
 
 /**
  * Shared shell for routed pages (modals-to-pages, #480): back button, a
  * focusable h1, optional section navigation, and the page's own scroll area.
+ * Breadcrumbs, a description and an actions slot are optional; without them
+ * the header is just the back button and the title.
  * On every navigation it moves focus to the h1 and updates document.title.
  */
 export interface PageSection {
@@ -61,8 +73,12 @@ export interface PageSection {
 const props = withDefaults(defineProps<{
   title: string
   sections?: PageSection[]
+  breadcrumbs?: Breadcrumb[]
+  description?: string
 }>(), {
   sections: () => [],
+  breadcrumbs: () => [],
+  description: '',
 })
 
 const { t } = useI18n()
@@ -138,6 +154,34 @@ watch(() => [route.fullPath, props.title], announce)
 .page-section-select:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+.page-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  width: 100%;
+}
+
+.page-title-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.page-description {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--color-text-secondary);
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .page-title {

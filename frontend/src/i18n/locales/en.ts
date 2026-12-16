@@ -815,6 +815,7 @@ export default {
   page: {
     back: 'Back to notes',
     sections: 'Sections',
+    breadcrumbs: 'Breadcrumb',
   },
   app: {
     toggleSidebar: 'Toggle sidebar',

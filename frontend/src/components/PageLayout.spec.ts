@@ -53,4 +53,32 @@ describe('PageLayout (#480)', () => {
     expect(currentTestRouter().currentRoute.value.name).toBe('section-two')
     expect((wrapper.get('[data-testid="page-section-select"]').element as HTMLSelectElement).value).toBe('section-two')
   })
+
+  it('keeps the plain header when no breadcrumbs, description or actions are given', async () => {
+    setup()
+    const wrapper = mount(PageLayout, { props: { title: 'Settings' } })
+    await currentTestRouter().isReady()
+
+    expect(wrapper.find('[data-testid="page-breadcrumbs"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-description"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="page-actions"]').exists()).toBe(false)
+  })
+
+  it('shows breadcrumbs, a description and actions when given', async () => {
+    setup()
+    const wrapper = mount(PageLayout, {
+      props: {
+        title: 'Profile',
+        description: 'Your name and avatar.',
+        breadcrumbs: [{ label: 'Notes', to: { name: 'workspace' } }, { label: 'Profile' }],
+      },
+      slots: { actions: '<button type="button">Save</button>' },
+    })
+    await currentTestRouter().isReady()
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="page-breadcrumb"]').map((crumb) => crumb.text())).toEqual(['Notes', 'Profile'])
+    expect(wrapper.get('[data-testid="page-description"]').text()).toBe('Your name and avatar.')
+    expect(wrapper.get('[data-testid="page-actions"]').text()).toBe('Save')
+  })
 })
