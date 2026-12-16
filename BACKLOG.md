@@ -31,7 +31,7 @@ The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tok
 
 1. ~~**Other surfaces.**~~ **Delivered 2026-12-16** (see CHANGELOG): published pages and shared notes, OAuth pages, e-mails, the offline page and the PWA manifest follow the preset. PDF export stays black on white (print output). Published pages keep Inter; using Open Sans there would need a new decision.
 2. ~~**TTAI layout patterns**~~ **Delivered 2026-12-16** (see CHANGELOG): `--color-nav-active-*` tokens for the active sidebar item, `components/ds/` `StatusBadge`, `StatCard` and `PageBreadcrumbs`, and `PageLayout` breadcrumbs, description and actions. Adopted in Storage and analytics; other badges and summary numbers can move to them when those screens are touched. `FilterToolbar`, `ActionMenu` and `ExpandableAlert` are not reproduced.
-3. **An accent token** (`--color-accent-*`) only if a surface needs one; TTAI's amber `#C47A00` reaches 3.43:1 on white, so it can be a fill or highlight, never text.
+3. ~~**An accent token**~~ **Closed 2026-12-16, not needed.** No surface needs one: the TTAI dashboard defines the amber (`--color-accent: #c47a00`) and maps it into Tailwind, but no component applies it; its highlights (`<mark>`, warning chips, the warning rail status) use the warning palette, which Jotter already has (`--color-warning-*`). Jotter has no highlight surface either (search snippets carry no `<mark>`). Reopen only for a concrete surface; the amber reaches 3.43:1 on white, so it could be a fill or highlight, never text.
 4. **Live check** by the owner: set `JOTTER_BRAND_THEME=ttai` on an instance and compare it with the TTAI dashboard side by side.
 
 ## MCP integration guide alignment (audit 2026-12-16)
