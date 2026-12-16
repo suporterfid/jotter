@@ -60,6 +60,14 @@ describe('Branding', () => {
     expect(document.documentElement.getAttribute('data-brand')).toBe('ttai')
   })
 
+  it('remembers a non-default preset for the static offline page', () => {
+    setBrand({ ...CADERNIA, theme: 'ttai' })
+    expect(localStorage.getItem('jotter-brand-theme')).toBe('ttai')
+
+    setBrand({ ...CADERNIA, theme: 'jotter' })
+    expect(localStorage.getItem('jotter-brand-theme')).toBeNull()
+  })
+
   it('falls back to the stock theme for an unknown preset', () => {
     setBrand({ ...CADERNIA, theme: 'neon' as never })
 

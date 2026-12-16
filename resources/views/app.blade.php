@@ -52,7 +52,7 @@
 
     <title>{{ $brand->name }}</title>
 
-    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="manifest" href="{{ $brand->manifestPath() }}">
     <link rel="icon" href="/favicon.ico" sizes="32x32">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">

@@ -6,6 +6,16 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#FFFFFF" />
     <title>Jotter is offline</title>
+    <script>
+      // The SPA remembers the operator's theme preset (JOTTER_BRAND_THEME)
+      // under this key; this page is static and cached, so it cannot ask.
+      try {
+        if (localStorage.getItem('jotter-brand-theme') === 'ttai') {
+          document.documentElement.setAttribute('data-brand', 'ttai');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAFAF8');
+        }
+      } catch (_) {}
+    </script>
     <style>
       :root {
         color-scheme: light;
@@ -19,6 +29,18 @@
           color-scheme: dark;
           background: #191919;
           color: #F1F1EF;
+        }
+      }
+
+      :root[data-brand="ttai"] {
+        background: #FAFAF8;
+        color: #1A1A18;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root[data-brand="ttai"] {
+          background: #1C1C1A;
+          color: #E8E8E5;
         }
       }
 

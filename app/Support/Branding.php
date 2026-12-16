@@ -26,6 +26,59 @@ final class Branding
         'ttai' => ['light' => '#FAFAF8', 'dark' => '#1C1C1A'],
     ];
 
+    /**
+     * E-mail colors per theme. E-mail clients ignore stylesheets and web fonts,
+     * so the templates inline these. `jotter` is the stock look, unchanged.
+     */
+    public const EMAIL_PALETTES = [
+        'jotter' => [
+            'page' => '#f4f4f2',
+            'card' => '#ffffff',
+            'border' => '#d9d7d3',
+            'divider' => '#eeecea',
+            'text' => '#252525',
+            'muted' => '#5f5f5f',
+            'action' => '#1a6dc1',
+            'action_content' => '#ffffff',
+            'card_radius' => '8px',
+            'button_radius' => '6px',
+            'font' => '-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif',
+        ],
+        'ttai' => [
+            'page' => '#f5f5f3',
+            'card' => '#ffffff',
+            'border' => '#d3d3cf',
+            'divider' => '#ededeb',
+            'text' => '#1a1a18',
+            'muted' => '#5f5f5c',
+            'action' => '#3d5a80',
+            'action_content' => '#ffffff',
+            'card_radius' => '14px',
+            'button_radius' => '6px',
+            'font' => 'Open Sans,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif',
+        ],
+    ];
+
+    /**
+     * OAuth consent and error page colors for non-default themes, as the
+     * CSS variables of `resources/views/oauth/_layout.blade.php`. The stock
+     * theme keeps the values written in that layout.
+     */
+    public const OAUTH_PALETTES = [
+        'ttai' => [
+            'light' => [
+                'bg' => '#f5f5f3', 'card' => '#ffffff', 'text' => '#1a1a18', 'muted' => '#5f5f5c',
+                'border' => '#d3d3cf', 'accent' => '#3d5a80', 'accent-content' => '#ffffff',
+                'warn-bg' => '#f8ebdd', 'warn' => '#8a4d12', 'err' => '#a02828',
+            ],
+            'dark' => [
+                'bg' => '#161615', 'card' => '#212120', 'text' => '#e8e8e5', 'muted' => '#a8a8a4',
+                'border' => '#353533', 'accent' => '#6b8fbe', 'accent-content' => '#111111',
+                'warn-bg' => '#3d2810', 'warn' => '#d9a066', 'err' => '#e07a7a',
+            ],
+        ],
+    ];
+
     public function __construct(
         public readonly string $name,
         public readonly ?string $logoUrl,
@@ -57,6 +110,30 @@ final class Branding
     public function themeColors(): array
     {
         return self::THEME_COLORS[$this->theme];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function emailPalette(): array
+    {
+        return self::EMAIL_PALETTES[$this->theme];
+    }
+
+    /**
+     * @return array{light: array<string, string>, dark: array<string, string>}|null
+     */
+    public function oauthPalette(): ?array
+    {
+        return self::OAUTH_PALETTES[$this->theme] ?? null;
+    }
+
+    /** The PWA manifest the shell links: one static file per theme. */
+    public function manifestPath(): string
+    {
+        return $this->theme === self::DEFAULT_THEME
+            ? '/manifest.webmanifest'
+            : '/manifest-'.$this->theme.'.webmanifest';
     }
 
     /**

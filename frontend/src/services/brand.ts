@@ -29,6 +29,9 @@ export const DEFAULT_BRAND: BrandConfig = {
   theme: DEFAULT_BRAND_THEME,
 }
 
+/** localStorage key read by the static offline page. */
+export const BRAND_THEME_STORAGE_KEY = 'jotter-brand-theme'
+
 const state = reactive<BrandConfig>({ ...DEFAULT_BRAND })
 
 export const brand = readonly(state)
@@ -58,6 +61,13 @@ function applyBrandTheme(theme: BrandTheme): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   if (root.getAttribute('data-brand') !== theme) root.setAttribute('data-brand', theme)
+  // The cached offline page (public/offline.html) reads this to match the app.
+  try {
+    if (theme === DEFAULT_BRAND_THEME) localStorage.removeItem(BRAND_THEME_STORAGE_KEY)
+    else localStorage.setItem(BRAND_THEME_STORAGE_KEY, theme)
+  } catch {
+    // Storage may be unavailable (private mode); the offline page then uses the stock look.
+  }
   applyThemeColor(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light')
 }
 

@@ -48,7 +48,7 @@ final class WorkspacePublishTest extends TestCase
         $this->assertFileExists($publishedFile);
 
         $html = file_get_contents($publishedFile);
-        $this->assertStringContainsString('<html lang="en" dir="ltr">', $html);
+        $this->assertStringContainsString('<html lang="en" dir="ltr" data-brand="jotter">', $html);
         $this->assertStringContainsString('<meta charset="utf-8">', $html);
         $this->assertStringContainsString('<meta name="viewport" content="width=device-width, initial-scale=1">', $html);
         $this->assertStringContainsString('<meta name="theme-color" content="#FFFFFF">', $html);

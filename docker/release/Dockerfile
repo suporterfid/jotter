@@ -60,6 +60,7 @@ WORKDIR /release
 COPY --from=vendor /app /release/app
 COPY --from=frontend /app/public/build /release/app/public/build
 COPY --from=frontend /app/public/manifest.webmanifest /release/app/public/manifest.webmanifest
+COPY --from=frontend /app/public/manifest-ttai.webmanifest /release/app/public/manifest-ttai.webmanifest
 COPY --from=frontend /app/public/offline.html /release/app/public/offline.html
 COPY --from=frontend /app/public/service-worker.js /release/app/public/service-worker.js
 
