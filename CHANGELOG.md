@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Theme "System" follows the OS live — 2026-12-16
+
+- **Theme**: with "System" selected, the app now switches between light and dark when the OS does, without a reload (the resolved theme was computed once and never recomputed). An explicit Light or Dark choice still wins (#507).
+
 ### TTAI layout patterns — 2026-12-16
 
 - **Active sidebar item**: new `--color-nav-active-bg` / `--color-nav-active-fg` tokens replace the hardcoded tint in the note list and note tree. The stock look is unchanged; the `ttai` preset uses its soft navy background (contrast checked at 4.5:1).
