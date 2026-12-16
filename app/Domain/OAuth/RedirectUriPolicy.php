@@ -16,23 +16,31 @@ final class RedirectUriPolicy
     private const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 
     /**
+     * Used when JOTTER_OAUTH_REDIRECT_ALLOWLIST is unset; setting the variable
+     * replaces this list (#497). Meta Muse stays opt-in (docs/mcp-clients.md).
+     */
+    public const DEFAULT_ALLOWLIST = [
+        'https://claude.ai/api/mcp/auth_callback',
+        'https://claude.com/api/mcp/auth_callback',
+        'https://chatgpt.com/connector_platform_oauth_redirect',
+        'http://localhost:*/*',
+        'http://127.0.0.1:*/*',
+    ];
+
+    /**
      * @param list<string>|null $allowlist
      */
     public function __construct(private readonly ?array $allowlist = null) {}
 
     public function allowedForRegistration(string $uri): bool
     {
+        if (! $this->isWellFormed($uri)) {
+            return false;
+        }
         $parts = $this->parse($uri);
-        if ($parts === null) {
-            return false;
-        }
-
-        if ($parts['scheme'] !== 'https' && ! ($parts['scheme'] === 'http' && $this->isLoopback($parts['host']))) {
-            return false;
-        }
 
         foreach ($this->allowlist ?? (array) config('jotter.oauth.redirect_allowlist', []) as $pattern) {
-            if ($this->matchesPattern($parts, (string) $pattern)) {
+            if ($parts !== null && $this->matchesPattern($parts, (string) $pattern)) {
                 return true;
             }
         }
@@ -66,6 +74,19 @@ final class RedirectUriPolicy
         }
 
         return false;
+    }
+
+    /**
+     * https, or http on a loopback host; no fragment, userinfo or whitespace;
+     * at most 2000 characters. Operator-created clients (`oauth:client`) only
+     * need this, without the DCR allowlist.
+     */
+    public function isWellFormed(string $uri): bool
+    {
+        $parts = $this->parse($uri);
+
+        return $parts !== null
+            && ($parts['scheme'] === 'https' || ($parts['scheme'] === 'http' && $this->isLoopback($parts['host'])));
     }
 
     public function isLoopback(string $host): bool

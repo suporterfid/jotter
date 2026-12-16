@@ -3,6 +3,15 @@
 @section('content')
     <h1>{{ __('oauth.title', ['client' => $client->name]) }}</h1>
     <p>{!! __('oauth.intro', ['client' => '<strong>'.e($client->name).'</strong>', 'host' => '<strong>'.e($redirectHost).'</strong>', 'user' => e($subject->email)]) !!}</p>
+    @unless ($isLoopback)
+        <p class="muted" data-testid="oauth-vendor">
+            @if ($vendor)
+                {!! __('oauth.vendor_notice', ['vendor' => '<strong>'.e($vendor).'</strong>', 'host' => e($redirectHost), 'app' => e($brand->name)]) !!}
+            @else
+                {!! __('oauth.vendor_notice_unknown', ['host' => '<strong>'.e($redirectHost).'</strong>', 'app' => e($brand->name)]) !!}
+            @endif
+        </p>
+    @endunless
     @if ($clientHost)
         <p class="muted" data-testid="oauth-client-host">{!! __('oauth.client_host', ['host' => '<strong>'.e($clientHost).'</strong>']) !!}</p>
     @endif

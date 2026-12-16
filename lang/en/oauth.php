@@ -25,4 +25,9 @@ return [
     'error_request_expired' => 'This request expired or was already used. Start the connection again from the app.',
     'error_pick_workspace' => 'Choose at least one workspace.',
     'error_one_tenant' => 'All workspaces must belong to the same organisation.',
+    'vendor_notice' => 'Notes this app reads leave :app and are processed by :vendor (:host) under its own terms.',
+    'vendor_notice_unknown' => 'Notes this app reads leave :app and are processed by the owner of :host under their own terms.',
+    'handback_title' => 'Returning to the app',
+    'handback_body' => 'Returning to :host…',
+    'handback_link' => 'Back to :host',
 ];

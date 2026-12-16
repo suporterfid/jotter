@@ -117,6 +117,12 @@ final class OAuthServer
             throw new OAuthError('invalid_client', 'Unknown client.', 401);
         }
 
+        if ($client->auth_method === 'none' && $secret !== null && $secret !== '') {
+            // A public client must not send a secret: refusing it tells an
+            // operator who pasted one (Gemini's form) what to change (#499).
+            throw new OAuthError('invalid_client', 'This server uses no client secret for this client; leave the client secret blank and use PKCE.', 401);
+        }
+
         if ($client->auth_method !== 'none') {
             if ($secret === null || $client->secret_hash === null || ! hash_equals($client->secret_hash, self::hash($secret))) {
                 throw new OAuthError('invalid_client', 'Client authentication failed.', 401);

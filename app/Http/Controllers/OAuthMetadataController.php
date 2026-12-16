@@ -50,6 +50,8 @@ final class OAuthMetadataController extends Controller
      */
     private function json(array $payload): JsonResponse
     {
-        return response()->json($payload, 200, ['Cache-Control' => 'public, max-age=300'], JSON_UNESCAPED_SLASHES);
+        // no-store: a CDN caching discovery breaks connections after a config
+        // change (guide §3.3, #500).
+        return response()->json($payload, 200, ['Cache-Control' => 'no-store'], JSON_UNESCAPED_SLASHES);
     }
 }

@@ -75,4 +75,21 @@ final class McpToolCatalogTest extends TestCase
             static fn (string $name): bool => in_array($name, McpToolCatalog::WRITE_TOOLS, true),
         )));
     }
+
+    /**
+     * Contract from the MCP integration guide §4.3 / §7.1 (#500): every tool
+     * has a description and a strict input schema, and docs/mcp.md lists it.
+     */
+    public function test_every_tool_has_a_strict_schema_and_is_documented(): void
+    {
+        $docs = (string) file_get_contents(dirname(__DIR__, 2).'/docs/mcp.md');
+
+        foreach (McpToolCatalog::definitions() as $tool) {
+            $this->assertMatchesRegularExpression('/^[a-z][a-z_]{1,62}$/', $tool['name']);
+            $this->assertNotSame('', trim((string) ($tool['description'] ?? '')), $tool['name']);
+            $this->assertSame('object', $tool['inputSchema']['type'] ?? null, $tool['name']);
+            $this->assertFalse($tool['inputSchema']['additionalProperties'] ?? true, $tool['name'].' must set additionalProperties: false');
+            $this->assertMatchesRegularExpression('/`'.$tool['name'].'[` ]/', $docs, $tool['name'].' is missing from docs/mcp.md');
+        }
+    }
 }

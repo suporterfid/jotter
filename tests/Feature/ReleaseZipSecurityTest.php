@@ -55,6 +55,14 @@ class ReleaseZipSecurityTest extends TestCase
             }
         }
 
+        // The front-controller config routes /.well-known/oauth-* and /oauth/*
+        // to Laravel; a release without it breaks MCP discovery (guide §3.1, #500).
+        foreach (['app/public/.htaccess', 'app/public/index.php'] as $required) {
+            if ($zip->locateName($required) === false) {
+                $violations[] = "missing required file: {$required}";
+            }
+        }
+
         $zip->close();
 
         $this->assertSame([], $violations, implode(PHP_EOL, $violations));

@@ -73,6 +73,16 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Refused OAuth client registrations (#498): metadata only, never IPs
+        // or tokens. The only way to find an assistant's undocumented callback.
+        'oauth' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/oauth-refused.log'),
+            'level' => 'info',
+            'days' => 30,
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

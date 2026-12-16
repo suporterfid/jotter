@@ -59,10 +59,10 @@ function authorizePath(clientId: string, challenge: string, resource: string, st
 }
 
 /**
- * Records the redirect back to the client. page.route() cannot do this: when a
- * response is a redirect, Playwright routes only the first URL, so the 302 from
- * POST /oauth/authorize never reaches a route handler. The request event does
- * fire for the redirected request.
+ * Records the navigation back to the client. POST /oauth/authorize answers
+ * with a hand-back page whose meta refresh navigates to the callback (#496);
+ * the request event fires for that navigation even though the loopback
+ * callback itself fails to load.
  */
 async function captureCallback(page: Page): Promise<() => URL | null> {
   let captured: URL | null = null

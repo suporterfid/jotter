@@ -226,18 +226,24 @@ writing."
    whether to allow writing (paths pre-filled with `inbox/{client}/**` and
    `diario/**`), keep the client slug (`claude`), choose a validity → **Allow**.
 
-Claude's callback `https://claude.ai/api/mcp/auth_callback` is in the default
-redirect allowlist. Revoke under the sidebar's link icon → **Connected apps**;
-administrators can revoke anyone's connection under Administration → **Connected apps**.
+Claude's callbacks `https://claude.ai/api/mcp/auth_callback` and
+`https://claude.com/api/mcp/auth_callback` are in the default redirect allowlist. Revoke
+under the sidebar's link icon → **Connected apps**; administrators can revoke anyone's
+connection under Administration → **Connected apps**. A revoked connection shows up in
+Claude as an auth error on the next call, and Claude offers to reconnect.
 
-## 6. ChatGPT (Developer Mode)
+## 6. ChatGPT
 
-1. Turn on **Developer Mode**, then Apps & Connectors → **Create**.
+1. Plus: **Plugins → Add custom MCP server** (older docs call it Developer Mode → Apps &
+   Connectors → Create; Business and Enterprise have admin controls). The menu moves
+   often; check the current UI.
 2. URL `https://brain.example.com/api/mcp`, authentication **OAuth**.
-3. Copy the callback URL ChatGPT shows and append it to
-   `JOTTER_OAUTH_REDIRECT_ALLOWLIST` (comma-separated), then reload the server
-   configuration.
-4. Connect, sign in, consent to **only `brain`**.
+3. Connect, sign in, consent to **only `brain`**.
+
+ChatGPT's callback `https://chatgpt.com/connector_platform_oauth_redirect` is in the
+default allowlist; Jotter returns `iss` on every authorization response, which keeps
+ChatGPT on that single callback. If you set `JOTTER_OAUTH_REDIRECT_ALLOWLIST`, keep it in
+the list: the variable replaces the default.
 
 Every read tool is marked `readOnlyHint`, so ChatGPT does not ask for confirmation
 on reads; writes still ask. Deep Research uses the `search` and `fetch` tools.
@@ -276,7 +282,59 @@ on reads; writes still ask. Deep Research uses the `search` and `fetch` tools.
 The `Authorization:${JOTTER_AUTH}` form (no space after the colon, value in `env`)
 avoids Claude Desktop mangling spaces in `args` on Windows.
 
-## 8. Smoke test (every client)
+## 8. Gemini Enterprise (Google Cloud)
+
+Gemini Enterprise does not register itself, so create its client once on the server:
+
+```sh
+php artisan oauth:client "Gemini Enterprise" https://vertexaisearch.cloud.google.com/oauth-redirect
+```
+
+Then in the Google Cloud console → Gemini Enterprise → your app → Connectors → custom MCP
+server, fill in what the command printed:
+
+| Field | Value |
+| --- | --- |
+| MCP Server URL | `https://brain.example.com/api/mcp` |
+| Authorization URL | `https://brain.example.com/oauth/authorize` |
+| Token URL | `https://brain.example.com/oauth/token` |
+| Client ID | the `jtc_…` id printed by the command |
+| Client Secret | **leave empty** (public client) |
+| Scopes | `mcp:read offline_access` (add `mcp:write` only if it should write) |
+| Enable PKCE | **turn it on** (off by default) |
+| Use HTTP Basic Authentication | on (default) or off; both work |
+
+- A pasted secret gets `invalid_client` ("This server uses no client secret…"); clear it.
+- "Operation denied by org policy … custom MCP server" comes from the Google Cloud org
+  policy `constraints/discoveryengine.managed.disableCustomMcpServerConnector`. Only an
+  org policy administrator can lift it (ideally for one project); it is not a Jotter
+  error. The egress policy may also need your domain in `allowedEgressFqdns`.
+- A warning "You don't have permission to list workforce pools" on the identity screen
+  did not block saving the Google Identity provider.
+- `php artisan oauth:client --list` shows these clients; `--delete=<client_id>` removes
+  one and revokes its connections. `oauth:prune` never deletes them.
+
+## 9. Meta Muse
+
+Muse registers itself, but its callback is not documented and **it is not in the
+default allowlist**. Before connecting, Muse warns that data used in tasks may be used
+to improve Meta's AI and that Meta does not review custom connectors. Enable it only for
+workspaces whose content you may share on those terms (LGPD/GDPR).
+
+To allow it, set the allowlist to the default plus Muse's callback:
+
+```dotenv
+JOTTER_OAUTH_REDIRECT_ALLOWLIST=https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect,http://localhost:*/*,http://127.0.0.1:*/*,https://agent.meta.ai/api/hatch/oauth/callback
+```
+
+After Allow, `agent.meta.ai` immediately redirects to `muse.ai`. Jotter hands back
+through a page (not a redirect from the form), so the consent page's CSP `form-action`
+does not stop that second hop.
+
+If any assistant reports a generic "registration rejected" error, read
+`storage/logs/oauth-refused-<date>.log`: it lists the redirect URIs the client asked for.
+
+## 10. Smoke test (every client)
 
 Ask, in this order:
 
@@ -320,7 +378,7 @@ allowlist, HTTPS `APP_URL`).
 | `429` with `Retry-After` | 120 calls/min, or 30 writes/min / 500 writes/day per token | Wait the given seconds; tune `JOTTER_MCP_*` if needed |
 | Tool result "`workspace_id is required: this token can reach N workspaces`" | The token reaches several workspaces | Call `list_workspaces` first, or pass `workspace_id` |
 | Claude web / ChatGPT: "couldn't connect" | OAuth off, `APP_URL` not the public HTTPS origin, callback not in the allowlist, or a WAF blocking `/.well-known` / `/oauth` | Run `jotter:doctor`; see [deployment.md](deployment.md#oauth-for-mcp-web-clients-claude-web-chatgpt) |
-| Consent screen says the redirect is not registered | The client's callback is not in `JOTTER_OAUTH_REDIRECT_ALLOWLIST` | Append the exact callback URL |
+| Consent screen says the redirect is not registered, or the assistant says the registration was rejected | The client's callback is not in `JOTTER_OAUTH_REDIRECT_ALLOWLIST` | Find the exact URI in `storage/logs/oauth-refused-<date>.log` and add it; the variable replaces the default list, so keep the other entries |
 | `403 … Origin not allowed` | A browser-based client sent a foreign `Origin` | Add it to `JOTTER_MCP_ALLOWED_ORIGINS` |
 | Notes missing from results | ACLs hide them from the token's user | Grant view access to that user |
 

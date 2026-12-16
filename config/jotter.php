@@ -192,12 +192,14 @@ return [
     'oauth' => [
         'enabled' => (bool) env('JOTTER_OAUTH_ENABLED', false),
         // Comma-separated redirect URIs a client may register. `*` matches any
-        // port (`http://localhost:*/*`) or any path. Claude web's callback and
-        // loopback clients (Claude Code, Codex, Hermes) are allowed by default;
-        // add ChatGPT's callback as shown on its connector screen.
+        // port (`http://localhost:*/*`) or any path. Default: Claude (both
+        // callbacks), ChatGPT and loopback clients (Claude Code, Codex, Hermes).
+        // Setting the variable REPLACES this list, so repeat every entry you
+        // still need. Meta Muse (https://agent.meta.ai/api/hatch/oauth/callback)
+        // is opt-in because of its data-use terms (docs/mcp-clients.md, #497).
         'redirect_allowlist' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'JOTTER_OAUTH_REDIRECT_ALLOWLIST',
-            'https://claude.ai/api/mcp/auth_callback,http://localhost:*/*,http://127.0.0.1:*/*',
+            implode(',', \App\Domain\OAuth\RedirectUriPolicy::DEFAULT_ALLOWLIST),
         ))))),
         'code_ttl_seconds' => 60,
         'access_ttl_seconds' => (int) env('JOTTER_OAUTH_ACCESS_TTL', 3600),

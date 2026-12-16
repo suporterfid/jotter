@@ -4,6 +4,16 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### MCP connections for ChatGPT, Gemini Enterprise and Meta Muse — 2026-12-16
+
+- **Consent hand-back**: Allow and Deny on the OAuth consent screen now answer with a short page that returns to the assistant (meta refresh plus a link) instead of a redirect, and the consent pages send CSP `form-action 'self'`. Clients whose callback redirects again (Meta Muse) no longer stop silently after Allow (#496).
+- **Default redirect allowlist** adds `https://claude.com/api/mcp/auth_callback` and ChatGPT's `https://chatgpt.com/connector_platform_oauth_redirect`. Setting `JOTTER_OAUTH_REDIRECT_ALLOWLIST` replaces the default list; Meta Muse stays opt-in because of its data-use terms (#497).
+- **Refused registrations are logged** to `storage/logs/oauth-refused-<date>.log` (client name, redirect URIs, auth method, grant types; never IPs or tokens), so an assistant's undocumented callback can be found (#498).
+- **Gemini Enterprise**: `php artisan oauth:client "<name>" <redirect_uri>...` creates a public client for platforms without dynamic registration (`--list`, `--delete`); `oauth:prune` keeps these clients. The token endpoint accepts HTTP Basic with the client id and an empty password, refuses a secret sent by a public client with a readable `invalid_client`, and refuses a body `client_id` that differs from the Basic user (#499).
+- **No caching**: the OAuth discovery documents and every `/api/mcp` answer send `Cache-Control: no-store`. New tests check that `public/.htaccess` never denies `/.well-known/`, that the release ZIP ships it, and that every MCP tool has a strict schema and appears in `docs/mcp.md` (#500).
+- **Consent defaults**: write access starts unticked even when the client asks for it, and a line names the company that receives the data, from the redirect host (Anthropic, OpenAI, Google, Meta, otherwise the host's owner) (#501).
+- **Docs**: `docs/mcp-clients.md` gains Gemini Enterprise and Meta Muse sections and the current ChatGPT path; `docs/deployment.md` and `.env.example` explain that the allowlist replaces the default.
+
 ### Router and page layout for the modals-to-pages work — 2026-12-16
 
 - **`vue-router`** is now installed with history-mode URLs (#480, decision "Routed pages…" in `docs/decisions.md`). `/` is the workspace; any other client path falls back to it and keeps its query. No page ships in this change, so nothing visible changes yet; Settings (#481), Administration (#482), and history and import (#483) add their routes.
