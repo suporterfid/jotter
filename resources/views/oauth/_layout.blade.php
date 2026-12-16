@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    @stack('head')
     <title>{{ $title }} — {{ $brand->name }}</title>
     <style>
         :root { color-scheme: light dark; --bg: #f7f7f8; --card: #fff; --text: #1d1d22; --muted: #5d5d69; --border: #d9d9e0; --accent: #6d4aff; --warn-bg: #fff4e5; --warn: #8a4b00; --err: #b42318; }

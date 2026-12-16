@@ -12,7 +12,8 @@ use Illuminate\Console\Command;
 /**
  * Daily OAuth housekeeping (brain plan PR 5): expired or used authorization
  * codes, expired or rotated refresh tokens, expired OAuth access tokens, and
- * clients registered through DCR that have no active grant and have not been
+ * clients registered through DCR or a metadata document that have no active
+ * grant (never operator-created `manual` clients) and have not been
  * used for `jotter.oauth.client_idle_days` days. Bounded and idempotent.
  */
 final class OAuthPruneCommand extends Command
@@ -40,6 +41,8 @@ final class OAuthPruneCommand extends Command
 
         $idleBefore = now()->subDays(max(1, (int) config('jotter.oauth.client_idle_days', 30)));
         $idle = OAuthClient::query()
+            // Operator-created clients (Gemini Enterprise) are never removed (#499).
+            ->where('kind', '!=', OAuthClient::KIND_MANUAL)
             ->where(static function ($query) use ($idleBefore): void {
                 $query->where('last_used_at', '<', $idleBefore)
                     ->orWhere(static fn ($never) => $never->whereNull('last_used_at')->where('created_at', '<', $idleBefore));

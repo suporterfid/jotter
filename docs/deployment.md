@@ -500,13 +500,27 @@ ordinary links, so publishing never creates an external iframe.
 
 ## OAuth for MCP web clients (Claude web, ChatGPT)
 
-Off by default. To let Claude web/Desktop/mobile and ChatGPT connect by URL:
+Off by default. To let Claude web/Desktop/mobile, ChatGPT, Gemini Enterprise and Meta
+Muse connect by URL:
 
 ```dotenv
 JOTTER_OAUTH_ENABLED=true
-# Claude web + loopback clients by default; append ChatGPT's callback from its connector screen.
-JOTTER_OAUTH_REDIRECT_ALLOWLIST=https://claude.ai/api/mcp/auth_callback,http://localhost:*/*,http://127.0.0.1:*/*
+# Optional. Setting it REPLACES the default list below, so repeat every entry you keep.
+JOTTER_OAUTH_REDIRECT_ALLOWLIST=https://claude.ai/api/mcp/auth_callback,https://claude.com/api/mcp/auth_callback,https://chatgpt.com/connector_platform_oauth_redirect,http://localhost:*/*,http://127.0.0.1:*/*
 ```
+
+- **The allowlist variable replaces the default; it does not extend it.** Leave it unset
+  to get Claude (both callbacks), ChatGPT and loopback clients. To add Meta Muse, set
+  it to the default plus `https://agent.meta.ai/api/hatch/oauth/callback` (read the
+  privacy note in [mcp-clients.md](mcp-clients.md#9-meta-muse) first).
+- Gemini Enterprise does not register itself: create its client once with
+  `php artisan oauth:client "Gemini Enterprise" https://vertexaisearch.cloud.google.com/oauth-redirect`
+  and paste the printed values into Google Cloud ([mcp-clients.md](mcp-clients.md#8-gemini-enterprise-google-cloud)).
+- Refused registrations are written to `storage/logs/oauth-refused-<date>.log`
+  (client name, redirect URIs, auth method; never IPs or tokens). When an assistant
+  says "the provider rejected the registration", the exact callback to allow is there.
+- Discovery, `/oauth/*` and `/api/mcp` answer with `Cache-Control: no-store`. If a CDN
+  sits in front, also add bypass rules for those paths.
 
 - `APP_URL` must be the public HTTPS origin: it becomes the OAuth issuer and the MCP
   resource (`<APP_URL>/api/mcp`).

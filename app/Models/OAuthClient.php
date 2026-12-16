@@ -11,6 +11,8 @@ class OAuthClient extends Model
 
     public const KIND_DCR = 'dcr';
     public const KIND_CIMD = 'cimd';
+    /** Created by an operator (`oauth:client`) for clients without DCR, such as Gemini Enterprise; never pruned. */
+    public const KIND_MANUAL = 'manual';
 
     protected $fillable = ['client_id', 'kind', 'name', 'redirect_uris', 'auth_method', 'secret_hash', 'registered_ip', 'metadata_expires_at', 'last_used_at'];
 

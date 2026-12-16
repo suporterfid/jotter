@@ -70,12 +70,29 @@ trait OAuthFlow
             'client_slug' => 'claude',
             'expires' => '90d',
         ]);
-        $response->assertRedirect();
-        $location = (string) $response->headers->get('Location');
+        $location = $this->handBackTarget($response);
         $this->assertStringStartsWith($this->redirectUri.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
 
         return $query;
+    }
+
+    /**
+     * Where the consent POST sends the browser: the hand-back page's link
+     * (#496), or a Location header should a 3xx ever come back.
+     */
+    protected function handBackTarget(TestResponse $response): string
+    {
+        if ($response->isRedirection()) {
+            return (string) $response->headers->get('Location');
+        }
+
+        $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertNull($response->headers->get('Location'), 'the consent POST must not redirect');
+        preg_match('/data-redirect="([^"]+)"/', (string) $response->getContent(), $matches);
+        $this->assertNotEmpty($matches[1] ?? null, 'hand-back page carries data-redirect');
+
+        return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5);
     }
 
     protected function exchange(string $clientId, string $code, ?string $verifier = null): TestResponse

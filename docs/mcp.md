@@ -81,15 +81,17 @@ below answers 404 while off).
 | --- | --- |
 | `GET /.well-known/oauth-protected-resource[/api/mcp]` | RFC 9728: `resource` = `<APP_URL>/api/mcp`, `authorization_servers` = `[<APP_URL>]` |
 | `GET /.well-known/oauth-authorization-server` | RFC 8414 metadata: code flow, PKCE `S256`, `none` / `client_secret_post` / `client_secret_basic` |
-| `POST /oauth/register` | RFC 7591 dynamic registration (not needed by clients using a metadata document URL); every `redirect_uri` must match `JOTTER_OAUTH_REDIRECT_ALLOWLIST`; 10 per hour per IP |
-| `GET/POST /oauth/authorize` | Requires a browser session (local, OIDC, or GrandpaSSOn); PKCE `S256` mandatory; exact `redirect_uri` (loopback on any port); `resource` must be the MCP URL; consent screen |
-| `POST /oauth/token` | `authorization_code` (single use, 60 s) and `refresh_token` (rotating); RFC 6749 errors |
+| `POST /oauth/register` | RFC 7591 dynamic registration (not needed by clients using a metadata document URL); every `redirect_uri` must match `JOTTER_OAUTH_REDIRECT_ALLOWLIST` (which replaces the default list); 10 per hour per IP; refusals logged to `storage/logs/oauth-refused-*.log` without IPs |
+| `GET/POST /oauth/authorize` | Requires a browser session (local, OIDC, or GrandpaSSOn); PKCE `S256` mandatory; exact `redirect_uri` (loopback on any port); `resource` must be the MCP URL; consent screen (write unticked by default, vendor named from the redirect host, CSP `form-action 'self'`). Allow and Deny answer with a 200 hand-back page (meta refresh plus link) instead of a 3xx, because CSP `form-action` follows every redirect after a form POST and would stop clients whose callback redirects again (Meta Muse) |
+| `POST /oauth/token` | `authorization_code` (single use, 60 s) and `refresh_token` (rotating); RFC 6749 errors. Public clients may authenticate with HTTP Basic and an empty password (Gemini Enterprise); a secret sent by a public client gets `invalid_client`, and a body `client_id` that differs from the Basic user gets `invalid_request` |
 | `POST /oauth/revoke` | RFC 7009; revoking a refresh token revokes its grant |
 
 - **Consent**: nothing pre-selected; the person picks workspaces (one organisation), read
-  is always on, write is optional with write paths pre-filled as
+  is always on, write is optional and starts unticked even when the client asks for it, with write paths pre-filled as
   `inbox/{client}/**:create,append,update` and `diario/**:append`, a client slug, and a
-  validity (30 days … until revoked). Loopback redirects get an extra warning. Without a
+  validity (30 days … until revoked). A line names the company that receives the data,
+  derived from the redirect host (Anthropic, OpenAI, Google, Meta, otherwise "the owner
+  of `<host>`"). Loopback redirects get an extra warning. Without a
   session the request waits while the person signs in (SPA login or OIDC) and resumes.
 - **Tokens**: access `jt_oat_…` (1 hour, stored in `machine_tokens` with `kind=oauth`) and
   refresh `jt_ort_…` (30 days, rotated on every use). OAuth grants only `mcp:read`,
@@ -98,8 +100,12 @@ below answers 404 while off).
 - **Connected apps**: everyone sees their grants in the sidebar (link icon → *Connected
   apps*) with workspaces, scopes, last use and expiry, and can revoke them;
   administrators list and revoke all grants through `GET/DELETE /api/admin/oauth-grants`.
-- `oauth:prune` (daily 02:45) deletes expired codes and tokens and idle DCR clients
-  without an active grant. Audit events: `oauth.client_registered`,
+- **Operator-created clients** for platforms without DCR (Gemini Enterprise):
+  `php artisan oauth:client "<name>" <redirect_uri>...` creates a public client
+  (`kind=manual`, PKCE only, no secret) and prints the form values; `--list` and
+  `--delete=<client_id>` manage them.
+- `oauth:prune` (daily 02:45) deletes expired codes and tokens and idle DCR/CIMD clients
+  without an active grant; it never deletes `manual` clients. Audit events: `oauth.client_registered`,
   `oauth.grant_created`, `oauth.token_issued`, `oauth.grant_revoked`.
 - **Client ID Metadata Documents (CIMD)**: metadata announces
   `client_id_metadata_document_supported`. A client may skip registration and send an

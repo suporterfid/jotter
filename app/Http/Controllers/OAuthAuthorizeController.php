@@ -39,6 +39,30 @@ final class OAuthAuthorizeController extends Controller
     private const PENDING_TTL_SECONDS = 600;
     private const EXPIRY_OPTIONS = ['30d', '90d', '180d', '1y', 'never'];
 
+    /**
+     * Headers for every page this controller renders. `form-action 'self'`
+     * keeps the consent form on this origin; the hand-back page then leaves
+     * by navigation, which form-action does not follow (guide §6.3, #496).
+     */
+    private const PAGE_HEADERS = [
+        'Cache-Control' => 'no-store',
+        'X-Frame-Options' => 'DENY',
+        'Referrer-Policy' => 'no-referrer',
+        'Content-Security-Policy' => "form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+    ];
+
+    /** Redirect host suffix → company that receives the data (guide §3.3, #501). */
+    private const VENDORS = [
+        'claude.ai' => 'Anthropic',
+        'claude.com' => 'Anthropic',
+        'anthropic.com' => 'Anthropic',
+        'chatgpt.com' => 'OpenAI',
+        'openai.com' => 'OpenAI',
+        'google.com' => 'Google',
+        'meta.ai' => 'Meta',
+        'meta.com' => 'Meta',
+    ];
+
     public function __construct(
         private readonly IdentityProvider $identityProvider,
         private readonly OAuthServer $server,
@@ -84,7 +108,6 @@ final class OAuthAuthorizeController extends Controller
             return redirect()->to(rtrim(url('/'), '/').'/?login=1&return_to='.rawurlencode($returnTo));
         }
 
-        $requestedScopes = preg_split('/\s+/', trim((string) $request->query('scope', ''))) ?: [];
         $pendingId = Str::random(32);
         $request->session()->put(self::SESSION_PENDING.$pendingId, [
             'client' => $client->id,
@@ -99,7 +122,9 @@ final class OAuthAuthorizeController extends Controller
 
         return $this->consent($request, $subject, $client, $pendingId, [
             'workspace_ids' => [],
-            'write' => in_array(CredentialContext::SCOPE_MCP_WRITE, $requestedScopes, true),
+            // Write starts unticked even when the client asks for it: people
+            // click Allow without reading (guide §2, #501).
+            'write' => false,
             'write_paths' => "inbox/{client}/**:create,append,update\ndiario/**:append",
             'client_slug' => Str::slug($client->name) ?: 'mcp-client',
             'expires' => '90d',
@@ -124,7 +149,12 @@ final class OAuthAuthorizeController extends Controller
         if ($request->input('decision') !== 'approve') {
             $request->session()->forget(self::SESSION_PENDING.$pendingId);
 
-            return $this->redirectError($pending['redirect_uri'], 'access_denied', 'The user denied the request.', $pending['state']);
+            return $this->handBack($pending['redirect_uri'], array_filter([
+                'error' => 'access_denied',
+                'error_description' => 'The user denied the request.',
+                'state' => $pending['state'],
+                'iss' => OAuthServer::issuer(),
+            ], static fn ($value): bool => $value !== null));
         }
 
         $workspaceIds = array_values(array_unique(array_map('intval', (array) $request->input('workspace_ids', []))));
@@ -190,11 +220,45 @@ final class OAuthAuthorizeController extends Controller
             userId: (int) $user->id,
         );
 
-        return redirect()->away($this->withQuery($pending['redirect_uri'], array_filter([
+        return $this->handBack($pending['redirect_uri'], array_filter([
             'code' => $code,
             'state' => $pending['state'],
             'iss' => OAuthServer::issuer(),
-        ], static fn ($value): bool => $value !== null)));
+        ], static fn ($value): bool => $value !== null));
+    }
+
+    /**
+     * Answers the consent POST with a 200 page that navigates to the client
+     * (meta refresh plus a link) instead of a 3xx. A redirect from a form POST
+     * stays under CSP form-action for every later hop, which silently breaks
+     * clients whose callback redirects again (Meta Muse). The target is the
+     * redirect URI validated at GET /oauth/authorize plus our own parameters.
+     *
+     * @param array<string, string> $params
+     */
+    private function handBack(string $redirectUri, array $params): Response
+    {
+        return response()->view('oauth.handback', [
+            'brand' => Branding::configured(),
+            'target' => $this->withQuery($redirectUri, $params),
+            'host' => (string) (parse_url($redirectUri, PHP_URL_HOST) ?? ''),
+        ], 200, self::PAGE_HEADERS);
+    }
+
+    /**
+     * The company behind a redirect host, or null when it is not a known
+     * assistant vendor (the consent page then names the host itself).
+     */
+    public static function vendorFor(string $host): ?string
+    {
+        $host = strtolower(rtrim($host, '.'));
+        foreach (self::VENDORS as $suffix => $vendor) {
+            if ($host === $suffix || str_ends_with($host, '.'.$suffix)) {
+                return $vendor;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -215,6 +279,7 @@ final class OAuthAuthorizeController extends Controller
             // client_name is only what that document claims.
             'clientHost' => $client->kind === OAuthClient::KIND_CIMD ? (string) parse_url($client->client_id, PHP_URL_HOST) : null,
             'isLoopback' => $this->redirects->isLoopbackUri($pendingRedirect),
+            'vendor' => self::vendorFor($redirectHost),
             'workspaces' => $this->offeredWorkspaces($subject),
             'tenants' => Tenant::query()->get(['id', 'name', 'slug'])->keyBy('id'),
             'requestId' => $pendingId,
@@ -222,7 +287,7 @@ final class OAuthAuthorizeController extends Controller
             'formErrors' => $errors,
             'expiryOptions' => self::EXPIRY_OPTIONS,
             'subject' => $subject,
-        ], $errors === [] ? 200 : 422, ['Cache-Control' => 'no-store', 'X-Frame-Options' => 'DENY']);
+        ], $errors === [] ? 200 : 422, self::PAGE_HEADERS);
     }
 
     /**
@@ -230,11 +295,11 @@ final class OAuthAuthorizeController extends Controller
      */
     private function errorPage(string $messageKey, array $replace = []): Response
     {
-        return response()->view('oauth.error', ['brand' => Branding::configured(), 'message' => __($messageKey, $replace)], 400, ['Cache-Control' => 'no-store']);
+        return response()->view('oauth.error', ['brand' => Branding::configured(), 'message' => __($messageKey, $replace)], 400, self::PAGE_HEADERS);
     }
 
     /**
-     * A registered (DCR) client, or, when client_id is an https URL, the client
+     * A registered (DCR) or operator-created (manual, #499) client, or, when client_id is an https URL, the client
      * described by its metadata document (#411), fetched or taken from cache.
      */
     private function findClient(string $clientId): ?OAuthClient
@@ -246,7 +311,9 @@ final class OAuthAuthorizeController extends Controller
             return app(ClientMetadataDocuments::class)->resolve($clientId);
         }
 
-        return OAuthClient::query()->where('client_id', $clientId)->where('kind', OAuthClient::KIND_DCR)->first();
+        return OAuthClient::query()->where('client_id', $clientId)
+            ->whereIn('kind', [OAuthClient::KIND_DCR, OAuthClient::KIND_MANUAL])
+            ->first();
     }
 
     private function redirectError(string $redirectUri, string $error, string $description, ?string $state): RedirectResponse

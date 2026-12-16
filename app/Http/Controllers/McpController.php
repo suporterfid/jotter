@@ -45,6 +45,9 @@ final class McpController extends Controller
     /** Newest first; the client's requested version is echoed when supported. */
     public const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
+    /** A CDN or proxy must never cache an MCP answer (guide §3.3, #500). */
+    private const NO_STORE = ['Cache-Control' => 'no-store'];
+
     public function __construct(
         private readonly IdentityProvider $identityProvider,
         private readonly NoteAccess $noteAccess,
@@ -95,7 +98,7 @@ final class McpController extends Controller
 
         // JSON-RPC notifications carry no id and expect no body.
         if (str_starts_with($method, 'notifications/')) {
-            return response()->noContent(202);
+            return response()->noContent(202, ['Cache-Control' => 'no-store']);
         }
 
         $retryAfter = $this->rateLimiter->hitCall($subject);
@@ -458,11 +461,11 @@ final class McpController extends Controller
 
     private function result(mixed $id, mixed $result): JsonResponse
     {
-        return response()->json(['jsonrpc' => '2.0', 'result' => $result, 'id' => $id]);
+        return response()->json(['jsonrpc' => '2.0', 'result' => $result, 'id' => $id], 200, self::NO_STORE);
     }
 
     private function error(mixed $id, int $code, string $message, int $status): JsonResponse
     {
-        return response()->json(['jsonrpc' => '2.0', 'error' => ['code' => $code, 'message' => $message], 'id' => $id], $status);
+        return response()->json(['jsonrpc' => '2.0', 'error' => ['code' => $code, 'message' => $message], 'id' => $id], $status, self::NO_STORE);
     }
 }

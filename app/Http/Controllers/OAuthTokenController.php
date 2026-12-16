@@ -70,15 +70,22 @@ final class OAuthTokenController extends Controller
 
     private function client(Request $request): \App\Models\OAuthClient
     {
+        // HTTP Basic: Gemini Enterprise sends it by default, as
+        // base64(urlencode(client_id) + ":") with an empty password for a
+        // public client (guide §5.3, #499).
         if ($request->getUser() !== null) {
-            return $this->server->authenticateClient(
-                rawurldecode((string) $request->getUser()),
-                rawurldecode((string) $request->getPassword()),
-                'client_secret_basic',
-            );
+            $clientId = rawurldecode((string) $request->getUser());
+            $bodyClientId = $request->input('client_id');
+            if ($bodyClientId !== null && (string) $bodyClientId !== $clientId) {
+                throw new OAuthError('invalid_request', 'client_id in the body does not match the HTTP Basic user.');
+            }
+            $password = rawurldecode((string) $request->getPassword());
+
+            return $this->server->authenticateClient($clientId, $password === '' ? null : $password, 'client_secret_basic');
         }
 
         $secret = $request->input('client_secret');
+        $secret = $secret === null || (string) $secret === '' ? null : $secret;
 
         return $this->server->authenticateClient(
             $request->input('client_id') !== null ? (string) $request->input('client_id') : null,

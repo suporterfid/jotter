@@ -25,4 +25,9 @@ return [
     'error_request_expired' => 'Este pedido expirou ou já foi usado. Comece a conexão de novo pelo app.',
     'error_pick_workspace' => 'Escolha pelo menos um workspace.',
     'error_one_tenant' => 'Todos os workspaces devem ser da mesma organização.',
+    'vendor_notice' => 'As notas que este app ler saem do :app e são processadas por :vendor (:host), sob os termos dela.',
+    'vendor_notice_unknown' => 'As notas que este app ler saem do :app e são processadas pelo dono de :host, sob os termos dele.',
+    'handback_title' => 'Voltando para o app',
+    'handback_body' => 'Voltando para :host…',
+    'handback_link' => 'Voltar para :host',
 ];

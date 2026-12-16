@@ -137,7 +137,7 @@ final class OAuthPkceFlowTest extends TestCase
         $this->post('/oauth/authorize', ['request_id' => $requestId, 'decision' => 'approve', 'workspace_ids' => [$this->brain->id], 'write' => '1', 'write_paths' => '_brain/**:update', 'client_slug' => 'claude', 'expires' => '90d'])->assertStatus(422);
         $this->assertSame(0, OAuthGrant::query()->count());
 
-        $location = (string) $this->post('/oauth/authorize', ['request_id' => $requestId, 'decision' => 'deny'])->assertRedirect()->headers->get('Location');
+        $location = $this->handBackTarget($this->post('/oauth/authorize', ['request_id' => $requestId, 'decision' => 'deny']));
         $this->assertStringContainsString('error=access_denied', $location);
         $this->assertStringContainsString('state=state-123', $location);
     }
