@@ -45,6 +45,26 @@ describe('AdminPanel Component', () => {
     expect(wrapper.emitted('close')).toBeTruthy()
   })
 
+  it('styles every button with a design-token class on every tab (#508)', async () => {
+    const wrapper = mount(AdminPanel, { props: { isOpen: true } })
+    await flushPromises()
+
+    const close = wrapper.find('[data-testid="admin-panel-close"]')
+    expect(close.classes()).toContain('close-btn')
+    expect(close.attributes('aria-label')).toBe('Close administration')
+
+    const tabs = wrapper.findAll('.tab-btn')
+    expect(tabs.length).toBeGreaterThan(3)
+    for (const tab of tabs) {
+      await tab.trigger('click')
+      await flushPromises()
+      const unstyled = wrapper.findAll('.admin-modal-container button').filter((b) => !b.attributes('class'))
+      expect(unstyled.map((b) => `${tab.text()}: ${b.text()}`)).toEqual([])
+    }
+    await tabs[0].trigger('click')
+    expect(wrapper.find('[data-testid="admin-new-workspace-submit"]').classes()).toContain('primary-btn')
+  })
+
   it('auto-selects the tenant when only one exists', async () => {
     const { getTenants } = await import('./services/api')
     ;(getTenants as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([

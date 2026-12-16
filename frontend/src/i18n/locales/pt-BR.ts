@@ -692,6 +692,7 @@ export default {
     mcpRevoke: "Revogar",
     mcpRevokeConfirm: 'Revogar o token "{name}"? Os clientes que o usam param imediatamente.',
     title: 'Administração',
+    close: 'Fechar administração',
     workspaces: 'Workspaces',
     members: 'Membros',
     users: 'Usuários',
