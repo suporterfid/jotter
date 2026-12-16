@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Adopt existing GitHub repositories as workspaces — 2026-12-15
+
+- **Administration → Storage → Adopt repositories** turns repositories that already hold notes (existing brains) into workspaces, several at once: one GitHub vault store and one workspace per repository (slug defaults to the name without `-brain`), imported by the next `vault:pull --pending`. Nothing is written to the repository. `POST /api/admin/tenants/{tenant}/github/installations/{installation}/adopt` returns a result per repository (`created`, or `skipped`/`failed` with a reason such as `already_adopted` or `slug_taken`); a store registered earlier without a workspace is reused. *Move a workspace* still refuses a non-empty destination.
+- **GitHub setup return without `state`** (repository access changed on github.com, `setup_action=update`) now lands on the Storage tab with a notice instead of a 403 "invalid link"; it still never binds an installation (#474, epic #469).
+
 ### Secret check on every note write — 2026-12-15
 
 - **Markdown writes that carry a plaintext credential are refused**: MCP `create_note`, `append_to_note` and `update_note`, the editor API, WebDAV `PUT`, templates and ZIP/JSON imports (the note is skipped, the rest imported). The rules are the brains' pre-commit set (GitHub, AWS, OpenAI-style, Tailscale, Slack, private keys, Laravel `APP_KEY`, `*_SECRET=`/`*_PASSWORD=` values, credentials in URLs) plus Jotter's own token prefixes. The error and the audit event (`vault.secret_write_refused`) name the rule and line, never the value; placeholders such as `<…>`, `...` and `${VAR}` pass. Jotter commits to GitHub through the API, so a repository's pre-commit hook never ran on these writes. Pulls of external edits are not blocked. `JOTTER_SECRET_SCAN=false` turns it off; `jotter.secret_scan.patterns` adds rules (#473, epic #469).

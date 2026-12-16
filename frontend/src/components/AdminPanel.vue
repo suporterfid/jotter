@@ -281,6 +281,7 @@
         :tenants="tenants"
         :workspaces="workspaces"
         :drivers="storageConfig.drivers"
+        @workspaces-changed="fetchWorkspaces"
       />
 
       <div v-if="activeTab === 'apps'" class="tab-content" data-testid="admin-apps-tab">

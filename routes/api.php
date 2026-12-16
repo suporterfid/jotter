@@ -89,6 +89,7 @@ Route::middleware('workspace.authorization')->group(function (): void {
     Route::get('/admin/tenants/{tenant}/github', [\App\Http\Controllers\GitHubConnectController::class, 'config'])->whereNumber('tenant');
     Route::post('/admin/tenants/{tenant}/github/install', [\App\Http\Controllers\GitHubConnectController::class, 'install'])->whereNumber('tenant');
     Route::get('/admin/tenants/{tenant}/github/installations/{installation}/repositories', [\App\Http\Controllers\GitHubConnectController::class, 'repositories'])->whereNumber('tenant')->whereNumber('installation');
+    Route::post('/admin/tenants/{tenant}/github/installations/{installation}/adopt', [\App\Http\Controllers\GitHubConnectController::class, 'adopt'])->whereNumber('tenant')->whereNumber('installation');
     Route::get('/admin/vault-stores/{vaultStore}/github/webhook', [\App\Http\Controllers\GitHubConnectController::class, 'webhook'])->whereNumber('vaultStore');
     Route::get('/admin/github/app', [\App\Http\Controllers\GitHubConnectController::class, 'appStatus']);
     Route::delete('/admin/github/app', [\App\Http\Controllers\GitHubConnectController::class, 'forgetApp']);

@@ -94,6 +94,7 @@ enum AuditEvent: string
     case VAULT_FLUSH_FAILED = 'vault.flush_failed';
     case VAULT_STORE_FAILED = 'vault_store.failed';
     case VAULT_STORE_GITHUB_INSTALLED = 'vault_store.github_installed';
+    case VAULT_STORE_GITHUB_ADOPTED = 'vault_store.github_adopted';
     case VAULT_REMOTE_ERASED = 'vault.remote_erased';
 
     case SYSTEM_AUDIT_PRUNED = 'system.audit_pruned';
