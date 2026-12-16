@@ -215,6 +215,8 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { replaceQueryWithout } from '../router'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../services/api'
@@ -292,11 +294,13 @@ const pickedRepository = ref('')
 const controllerConfirmed = ref(false)
 const webhook = ref<WebhookInfo | null>(null)
 // Back from GitHub's install screen: /?storage=github&tenant=…&installation=…
+const router = useRouter()
 const returning = new URLSearchParams(window.location.search)
 if (returning.get('storage') === 'github') {
   const returnedTenant = Number(returning.get('tenant'))
   if (returnedTenant) tenantId.value = returnedTenant
-  window.history.replaceState(null, '', window.location.pathname)
+  // Drop the return query without wiping vue-router's history state (#480).
+  void replaceQueryWithout(router, 'all')
 }
 const returnedInstallation = returning.get('storage') === 'github' ? (returning.get('installation') ?? '') : ''
 // Repository access changed on github.com: GitHub came back without our state (#474).

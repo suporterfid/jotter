@@ -812,6 +812,10 @@ export default {
     next: 'Next',
     pageIndicator: 'Page {current} of {last}',
   },
+  page: {
+    back: 'Back to notes',
+    sections: 'Sections',
+  },
   app: {
     toggleSidebar: 'Toggle sidebar',
     dismissError: 'Dismiss error',

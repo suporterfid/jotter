@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Router and page layout for the modals-to-pages work — 2026-12-16
+
+- **`vue-router`** is now installed with history-mode URLs (#480, decision "Routed pages…" in `docs/decisions.md`). `/` is the workspace; any other client path falls back to it and keeps its query. No page ships in this change, so nothing visible changes yet; Settings (#481), Administration (#482), and history and import (#483) add their routes.
+- **Server**: `routes/web.php` serves the SPA shell under a closed prefix list (`/admin…`, `/settings…`, `/workspaces…`) through `SpaShellController`, so reloading a page URL works. Every other unknown path still answers 404.
+- **`PageLayout.vue`**: back button, focusable `h1` that receives focus on navigation, `document.title`, section navigation (column from 1024 px, wrapped links below, native `<select>` up to 768 px), 44 px targets and one scroll area per page.
+- **Editor kept under pages**: the workspace views stay mounted (hidden) while a page is open, as do the editor drawers, which are hidden; typed text survives going to a page and back. The split-screen shortcut is ignored on a page. Picking a note, searching, the daily note, a notification and the eight view toggles in the sidebar or palette return to the workspace first, and a view that was already open is shown rather than toggled off.
+- The Storage and GitHub App return handlers and the note deep link clear their query through the router instead of `history.replaceState(null, …)`, which erased the router's state.
+
 ### Sidebar user menu and no lost edits — 2026-12-16
 
 - **Sidebar footer**: the profile, password, connected apps, notification and sign-out icons are replaced by a user menu (name and e-mail, Profile, Change password, Connected apps, Notifications, Sign out) that opens from the name. Theme and language stay visible on a second row. One row overflowed the 280 px sidebar and left buttons unclickable with a mouse. The menu works with the keyboard (arrows, Home/End, Escape) and closes on an outside click.

@@ -812,6 +812,10 @@ export default {
     next: 'Próxima',
     pageIndicator: 'Página {current} de {last}',
   },
+  page: {
+    back: 'Voltar às notas',
+    sections: 'Seções',
+  },
   app: {
     toggleSidebar: 'Alternar barra lateral',
     dismissError: 'Descartar erro',

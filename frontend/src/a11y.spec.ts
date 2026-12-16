@@ -17,6 +17,8 @@ import CollectionsTableView from './components/CollectionsTableView.vue'
 import CollectionsBoardView from './components/CollectionsBoardView.vue'
 import CollectionsCalendarView from './components/CollectionsCalendarView.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
+import PageLayout from './components/PageLayout.vue'
+import { currentTestRouter, withTestPageRoutes } from './testing/router'
 
 vi.mock('./services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./services/api')>()),
@@ -35,6 +37,25 @@ vi.mock('./services/api', async (importOriginal) => ({
  */
 
 describe('Accessibility Audit (axe-core)', () => {
+  it('PageLayout with sections has no serious or critical structural accessibility violations', async () => {
+    window.history.replaceState({}, '', '/settings/one')
+    withTestPageRoutes([
+      { path: '/settings/one', name: 'a11y-one', component: { template: '<div />' }, meta: { page: true } },
+      { path: '/settings/two', name: 'a11y-two', component: { template: '<div />' }, meta: { page: true } },
+    ])
+    const wrapper = mount(PageLayout, {
+      attachTo: document.body,
+      props: { title: 'Settings', sections: [{ name: 'a11y-one', label: 'One' }, { name: 'a11y-two', label: 'Two' }] },
+      slots: { default: '<p>Content</p>' },
+    })
+    await currentTestRouter().isReady()
+    const results = await axe.run(wrapper.element, { rules: { 'color-contrast': { enabled: false } } })
+    wrapper.unmount()
+    window.history.replaceState({}, '', '/')
+    const seriousOrCritical = results.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))
+    expect(seriousOrCritical).toEqual([])
+  })
+
   it('ThemeToggle has no serious or critical structural accessibility violations', async () => {
     const wrapper = mount(ThemeToggle, { attachTo: document.body })
     const results = await axe.run(wrapper.element, {

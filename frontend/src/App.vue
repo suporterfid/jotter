@@ -100,6 +100,13 @@
       <TwoFactorBanner :status="currentUser?.two_factor" @open-profile="isProfileOpen = true" />
       <PlanBanner :plan="activeTenantPlan" :plan-limit="planLimitActive" />
       <StorageBanner :storage="activeWorkspaceStorage" :sync="activeWorkspaceSync" />
+      <!--
+        Workspace views. While a page route is open they stay mounted but
+        hidden, so the editor keeps unsaved text and its scroll position
+        (modals-to-pages, #480). `display: contents` keeps the layout as if
+        this wrapper were not there.
+      -->
+      <div v-show="!onPageRoute" class="workspace-view" data-testid="workspace-view">
       <!-- Graph View Mode -->
       <GraphView
         v-if="isGraphViewActive"
@@ -308,12 +315,15 @@
           <p>{{ t('app.noNoteSelectedDesc') }}</p>
         </div>
       </div>
+      </div>
+
+      <RouterView />
     </main>
 
     <!-- Right-drawer mount point (B.10): secondary surfaces (Comments
          first, more later) teleport their markup here so they slide over
          the note as an overlay instead of unmounting or pushing it. -->
-    <div id="app-right-drawer"></div>
+    <div v-show="!onPageRoute" id="app-right-drawer"></div>
 
     <!-- Save conflict (409): the file changed on disk since this note was loaded. -->
     <div v-if="noteConflict" class="error-banner" data-testid="note-conflict-banner" role="alert">
@@ -365,7 +375,7 @@
       @select-note="handleSelectNote"
       @create-note="() => handleCreateNote(`untitled-${Date.now().toString(36)}.md`)"
       @search="() => handleSearch(' ')"
-      @toggle-graph="isGraphViewActive = !isGraphViewActive"
+      @toggle-graph="handleToggleGraphView"
       @logout="handleLogout"
     />
   </div>
@@ -380,6 +390,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, provide } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { isPageRoute, replaceQueryWithout } from './router'
 import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
 import { useI18n } from 'vue-i18n'
 import i18n from './i18n'
@@ -570,6 +582,36 @@ const showLoginModal = ref(false)
 const authResolved = ref(false)
 const isMobileSidebarOpen = ref(false)
 const isGraphViewActive = ref(false)
+
+// Page routes (modals-to-pages, #480). The workspace views stay mounted under
+// a page; the editor's drawers live outside #app, so they are hidden by hand.
+const route = useRoute()
+const router = useRouter()
+const onPageRoute = computed(() => isPageRoute(route))
+const PANE_DRAWER_IDS = ['app-right-drawer-primary', 'app-right-drawer-secondary']
+watch(onPageRoute, (page) => {
+  for (const id of PANE_DRAWER_IDS) {
+    const el = document.getElementById(id)
+    if (el) el.hidden = page
+  }
+  // PageLayout names the tab after the page; the workspace uses the brand.
+  if (!page && typeof document !== 'undefined') document.title = brand.name
+}, { immediate: true })
+router.afterEach((to, from) => {
+  if (to.fullPath !== from.fullPath) isMobileSidebarOpen.value = false
+})
+
+/** Return to the workspace if a page is open. Resolves true when it left one. */
+async function leavePage(): Promise<boolean> {
+  if (!onPageRoute.value) return false
+  await router.push({ name: 'workspace' })
+  return true
+}
+
+async function handleToggleGraphView() {
+  if (await leavePage() && isGraphViewActive.value) return
+  isGraphViewActive.value = !isGraphViewActive.value
+}
 const revealFolderRequest = ref<{ path: string; nonce: number } | null>(null)
 
 function openNotificationPreferences(): void {
@@ -748,10 +790,8 @@ function readNoteDeepLink(): { workspaceId: number; noteId: number } | null {
 }
 
 function clearNoteDeepLink(): void {
-  const url = new URL(window.location.href)
-  url.searchParams.delete('workspace')
-  url.searchParams.delete('note')
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  // Through the router so its current route matches the address bar (#480).
+  void replaceQueryWithout(router, ['workspace', 'note'])
 }
 
 async function initWorkspace() {
@@ -992,6 +1032,7 @@ async function restoreSecondaryNote(): Promise<void> {
 }
 
 async function handleSelectNote(noteId: number) {
+  await leavePage()
   openNote('primary', noteId)
   isMobileSidebarOpen.value = false
   isSearchActive.value = false
@@ -1046,6 +1087,8 @@ function handleSplitShortcut(event: KeyboardEvent): void {
     target.closest('[contenteditable="true"]') !== null
   )
   if (isTextInput || !(event.ctrlKey || event.metaKey) || !event.altKey || event.key.toLowerCase() !== 's') return
+  // The editor is hidden under a page: splitting it there would be invisible.
+  if (onPageRoute.value) return
   if (activeNoteId.value === null) return
 
   event.preventDefault()
@@ -1061,6 +1104,8 @@ async function handleOpenNotificationTarget(target: { noteId: number; targetKind
 }
 
 async function handleToggleAttachments() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isAttachmentsActive.value) return
   isAttachmentsActive.value = !isAttachmentsActive.value
   if (isAttachmentsActive.value) {
     isSearchActive.value = false
@@ -1076,6 +1121,8 @@ async function handleToggleAttachments() {
 }
 
 async function handleToggleAuditLog() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isAuditLogActive.value) return
   isAuditLogActive.value = !isAuditLogActive.value
   if (isAuditLogActive.value) {
     isSearchActive.value = false
@@ -1091,6 +1138,8 @@ async function handleToggleAuditLog() {
 }
 
 async function handleToggleAnalytics() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isAnalyticsActive.value) return
   isAnalyticsActive.value = !isAnalyticsActive.value
   if (isAnalyticsActive.value) {
     isSearchActive.value = false
@@ -1121,6 +1170,8 @@ async function refreshWorkspaceAnalytics() {
 }
 
 async function handleToggleTrash() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isTrashActive.value) return
   isTrashActive.value = !isTrashActive.value
   if (isTrashActive.value) {
     isSearchActive.value = false
@@ -1136,6 +1187,8 @@ async function handleToggleTrash() {
 }
 
 async function handleToggleLinkReport() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isLinkReportActive.value) return
   isLinkReportActive.value = !isLinkReportActive.value
   if (isLinkReportActive.value) {
     isSearchActive.value = false
@@ -1151,6 +1204,8 @@ async function handleToggleLinkReport() {
 }
 
 async function handleToggleTableView() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isTableViewActive.value) return
   isTableViewActive.value = !isTableViewActive.value
   if (isTableViewActive.value) {
     isSearchActive.value = false
@@ -1166,6 +1221,8 @@ async function handleToggleTableView() {
 }
 
 async function handleToggleBoardView() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isBoardViewActive.value) return
   isBoardViewActive.value = !isBoardViewActive.value
   if (isBoardViewActive.value) {
     isSearchActive.value = false
@@ -1284,6 +1341,8 @@ async function handleDeleteBoard(boardId: number) {
 }
 
 async function handleToggleCalendarView() {
+  // Coming back from a page shows this view; it must not toggle it off (#480).
+  if (await leavePage() && isCalendarViewActive.value) return
   isCalendarViewActive.value = !isCalendarViewActive.value
   if (isCalendarViewActive.value) {
     isSearchActive.value = false
@@ -1577,6 +1636,7 @@ function handleRevealFolder(folderPath: string) {
 }
 
 async function handleCreateNote(path: string) {
+  await leavePage()
   if (!activeWorkspaceId.value) return
   try {
     const initialContent = `# ${path.replace(/\.md$/, '').split('/').pop()}\n\nWrite your thoughts here...`
@@ -1590,6 +1650,7 @@ async function handleCreateNote(path: string) {
 }
 
 async function handleCreateNoteFromTemplate(templatePath: string, targetPath: string) {
+  await leavePage()
   if (!activeWorkspaceId.value) return
   try {
     const created = await createNoteFromTemplate(activeWorkspaceId.value, templatePath, targetPath)
@@ -1602,6 +1663,7 @@ async function handleCreateNoteFromTemplate(templatePath: string, targetPath: st
 }
 
 async function handleDailyNote() {
+  await leavePage()
   if (!activeWorkspaceId.value) return
   try {
     const note = await getOrCreateDailyNote(activeWorkspaceId.value)
@@ -1704,6 +1766,7 @@ async function runSearch(query: string, filters: SearchFilters) {
 }
 
 async function handleSearch(query: string) {
+  await leavePage()
   isAttachmentsActive.value = false
   isAuditLogActive.value = false
   isAnalyticsActive.value = false
@@ -1828,6 +1891,10 @@ body {
     z-index: 30;
     background: var(--color-overlay);
   }
+}
+
+.workspace-view {
+  display: contents;
 }
 
 .main-content {
