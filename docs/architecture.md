@@ -62,7 +62,9 @@ operator reflects it with an Artisan command.
 
 **Branding** (`config/jotter.php` → `brand`, env `JOTTER_BRAND_*`): name
 (defaults to `APP_NAME`), logo URL (empty = bundled mark from `assets/brand/`),
-support/terms/privacy URLs, and a `powered_by` flag (default `true`). The values
+support/terms/privacy URLs, a `powered_by` flag (default `true`), and a visual
+theme preset (`JOTTER_BRAND_THEME`: `jotter` by default, or `ttai`; rendered as
+`<html data-brand>` and styled by `frontend/src/styles/themes/`). The values
 are served by `GET /api/auth/config` (`data.brand`) and consumed by the SPA
 (tab title, sidebar header, login screen, footer links, "Powered by Jotter"), by
 the Laravel shell (`app.blade.php` title/OG tags), and by published static pages

@@ -21,7 +21,47 @@ final class BrandingTest extends TestCase
                 'privacy_url' => null,
                 'powered_by' => true,
                 'powered_by_url' => 'https://github.com/suporterfid/jotter',
+                'theme' => 'jotter',
             ]);
+    }
+
+    public function test_auth_config_exposes_the_ttai_theme_preset(): void
+    {
+        config(['jotter.brand' => ['name' => 'Cadernia', 'theme' => 'ttai']]);
+
+        $this->getJson('/api/auth/config')
+            ->assertOk()
+            ->assertJsonPath('data.brand.theme', 'ttai');
+    }
+
+    public function test_theme_preset_is_case_insensitive_and_unknown_values_fall_back(): void
+    {
+        config(['jotter.brand' => ['theme' => ' TTAI ']]);
+        $this->getJson('/api/auth/config')->assertJsonPath('data.brand.theme', 'ttai');
+
+        config(['jotter.brand' => ['theme' => 'neon']]);
+        $this->getJson('/api/auth/config')->assertJsonPath('data.brand.theme', 'jotter');
+
+        config(['jotter.brand' => ['theme' => '']]);
+        $this->getJson('/api/auth/config')->assertJsonPath('data.brand.theme', 'jotter');
+    }
+
+    public function test_app_shell_renders_the_theme_preset_before_first_paint(): void
+    {
+        config(['jotter.brand' => ['theme' => 'ttai']]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-brand="ttai"', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#FAFAF8">', $html);
+    }
+
+    public function test_app_shell_renders_the_stock_theme_by_default(): void
+    {
+        $html = $this->get('/')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-brand="jotter"', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#FFFFFF">', $html);
     }
 
     public function test_auth_config_exposes_operator_branding(): void

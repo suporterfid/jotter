@@ -4,6 +4,8 @@
 @import '@fontsource/ibm-plex-mono/500.css';
 @import '@fontsource/ibm-plex-mono/600.css';
 @import '@fontsource/ibm-plex-mono/700.css';
+/* TTAI theme preset only; browsers download it only when the face is used. */
+@import '@fontsource-variable/open-sans/wght.css';
 
 /* Inter Self-Hosted Font Declarations (SIL OFL 1.1) */
 

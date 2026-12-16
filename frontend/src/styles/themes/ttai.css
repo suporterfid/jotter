@@ -1,0 +1,113 @@
+/*
+ * TTAI theme preset (JOTTER_BRAND_THEME=ttai).
+ *
+ * Re-skins the canonical tokens of ../tokens.css with the TTAI dashboard
+ * identity: navy primary, warm neutral surfaces, Open Sans, rounder corners and
+ * blue-tinted shadows. Applies only while <html data-brand="ttai">, so the
+ * stock Jotter identity is unchanged by default.
+ *
+ * Rules:
+ * - Override canonical tokens only. The compatibility aliases in tokens.css
+ *   are var() references and follow automatically.
+ * - Both blocks below define the same --color-* set as tokens.css; the
+ *   contrast floors are checked by tests/styles/ttai-theme.spec.ts.
+ * - Source values: ttai-platform packages/ui/src/styles/globals.css and
+ *   packages/ui/src/themes/tokens.ts, adjusted where a pair fell below WCAG AA.
+ */
+
+:root[data-brand="ttai"] {
+  --font-ui: "Open Sans Variable", "Open Sans", "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans SC", "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", "Noto Sans Thai", "Noto Sans Devanagari", Arial, sans-serif;
+  --font-editorial: var(--font-ui);
+
+  --radius-inline: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-1: 0 1px 2px rgb(12 20 28 / 6%);
+  --shadow-2: 0 4px 12px rgb(12 20 28 / 9%);
+  --shadow-3: 0 12px 32px rgb(12 20 28 / 13%);
+}
+
+/*
+ * Form controls do not inherit the page font by default, so buttons, inputs
+ * and selects would stay in the system face. Zero specificity (:where) keeps
+ * every component rule (e.g. monospace inputs) in charge.
+ */
+:where(:root[data-brand="ttai"]) :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:root[data-brand="ttai"][data-theme="light"] {
+  --color-bg-canvas: #FAFAF8;
+  --color-bg-surface: #F5F5F3;
+  --color-bg-elevated: #FFFFFF;
+  --color-bg-hover: #EDEDEB;
+  --color-bg-selected: #D0DAE8;
+  --color-text-primary: #1A1A18;
+  --color-text-secondary: #5F5F5C;
+  --color-text-disabled: #8F8F8B;
+  --color-text-inverse: #FFFFFF;
+  --color-text-link: #3D5A80;
+  --color-border-default: #D3D3CF;
+  --color-border-strong: #858581;
+  --color-action-primary: #3D5A80;
+  --color-action-primary-hover: #2D4A70;
+  --color-action-primary-active: #1E3A60;
+  --color-action-primary-content: #FFFFFF;
+  --color-action-primary-subtle: #D0DAE8;
+  --color-focus-ring: #3D5A80;
+  --color-success-fg: #2D7A3A;
+  --color-success-bg: #E3F1E5;
+  --color-success-border: #7FB98A;
+  --color-warning-fg: #8A4D12;
+  --color-warning-bg: #F8EBDD;
+  --color-warning-border: #D9A06A;
+  --color-danger-fg: #A02828;
+  --color-danger-bg: #F8E1E1;
+  --color-danger-border: #DB8A8A;
+  --color-info-fg: #3D5A80;
+  --color-info-bg: #E4EAF2;
+  --color-info-border: #95AFCE;
+  --color-overlay: rgb(26 26 24 / 45%);
+  --color-overlay-dark: rgb(26 26 24 / 60%);
+}
+
+:root[data-brand="ttai"][data-theme="dark"] {
+  --color-bg-canvas: #1C1C1A;
+  --color-bg-surface: #161615;
+  --color-bg-elevated: #212120;
+  --color-bg-hover: #2A2A28;
+  --color-bg-selected: #253548;
+  --color-text-primary: #E8E8E5;
+  --color-text-secondary: #A8A8A4;
+  --color-text-disabled: #6E6E6B;
+  --color-text-inverse: #1A1A18;
+  --color-text-link: #8AA8D0;
+  --color-border-default: #353533;
+  --color-border-strong: #6E6E6B;
+  --color-action-primary: #6B8FBE;
+  --color-action-primary-hover: #86A6D0;
+  --color-action-primary-active: #6286BA;
+  --color-action-primary-content: #111111;
+  --color-action-primary-subtle: #1E2C3D;
+  --color-focus-ring: #8AA8D0;
+  --color-success-fg: #6FBF7C;
+  --color-success-bg: #1A3020;
+  --color-success-border: #3F7A4A;
+  --color-warning-fg: #D9A066;
+  --color-warning-bg: #3D2810;
+  --color-warning-border: #8A5A2A;
+  --color-danger-fg: #E07A7A;
+  --color-danger-bg: #3D1515;
+  --color-danger-border: #8E4540;
+  --color-info-fg: #8AA8D0;
+  --color-info-bg: #1B2A3D;
+  --color-info-border: #3D5F90;
+  --color-overlay: rgb(0 0 0 / 72%);
+  --color-overlay-dark: rgb(0 0 0 / 85%);
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 25%);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 35%);
+  --shadow-3: 0 12px 32px rgb(0 0 0 / 45%);
+}

@@ -190,6 +190,6 @@ void loadRepositories()
 }
 
 .adopt-failed {
-  color: var(--color-danger, #b42318);
+  color: var(--color-danger-fg);
 }
 </style>

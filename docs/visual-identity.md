@@ -37,13 +37,40 @@ The user preference is persisted under `jotter-theme` as `system`, `light`, or `
 
 The app provides a persistent/collapsible sidebar on larger screens and an overlay sidebar on small screens. Tables scroll within their own region. Actions wrap rather than clipping. Public pages and the editor use the 720 px reading measure; data views may expand when needed.
 
+## Theme presets
+
+An operator can re-skin the app without forking it: `JOTTER_BRAND_THEME` selects a preset (decision "Optional brand theme presets", 2026-12-16, in `docs/decisions.md`). The default, `jotter`, is the identity described above and changes nothing.
+
+- The production shell renders `<html data-brand="…">` from the configuration before first paint, together with that preset's `theme-color`. The SPA reads `data.brand.theme` from `GET /api/auth/config` and keeps the attribute in step (the dev shell relies on this); when the config carries no theme, the attribute the shell rendered is kept.
+- A preset lives in `frontend/src/styles/themes/<name>.css`, imported after `tokens.css`. Every selector is scoped to `:root[data-brand="<name>"]`. It overrides canonical tokens only (the compatibility aliases follow; a zero-specificity `:where()` rule may adjust element defaults), and its light and dark blocks each define every canonical `--color-*` token, so a preset never mixes with the stock palette. `scripts/check-design-tokens.sh` checks light/dark parity per preset.
+- Adding a preset means: the CSS file, its name in `App\Support\Branding::THEMES` and `BRAND_THEMES` (`frontend/src/pwa/theme.ts`), its canvas colors in both theme-color maps and in the two shells' first-paint script, and a contrast test.
+
+### `ttai`
+
+Matches the TTAI dashboard (`suporterfid/ttai-platform`, `packages/ui/src/styles/globals.css` and `packages/ui/src/themes/tokens.ts`) while keeping Jotter's stack, components and logo.
+
+| Token | Light | Dark |
+|---|---:|---:|
+| `--color-bg-canvas` | `#FAFAF8` | `#1C1C1A` |
+| `--color-bg-surface` | `#F5F5F3` | `#161615` |
+| `--color-bg-elevated` | `#FFFFFF` | `#212120` |
+| `--color-text-primary` | `#1A1A18` | `#E8E8E5` |
+| `--color-action-primary` | `#3D5A80` | `#6B8FBE` |
+| `--color-focus-ring` | `#3D5A80` | `#8AA8D0` |
+
+- Type: Open Sans (self-hosted `@fontsource-variable/open-sans`, used at 400–700) for UI and editorial text; IBM Plex Mono stays for code. Browsers download Open Sans only while this preset is active.
+- Buttons, inputs, selects and text areas inherit the page font (zero-specificity rule, so component fonts such as monospace inputs still win).
+- Shape: radii 4/6/10/14 px (`inline`/`sm`/`md`/`lg`); shadows tinted blue-grey, heavier in dark mode. Motion and focus ring are already identical.
+- Contrast: `frontend/tests/styles/ttai-theme.spec.ts` requires 4.5:1 for primary, secondary and link text on every background, for primary-action content on its three states, and for each status text on its own background and on the canvas; 3:1 for strong borders and the focus ring. TTAI's own muted grey (`#6B6B68` light, `#888885` dark) and dark-mode status hues were darkened or lightened where they fell short; TTAI's amber accent is not used because it reaches only 3.43:1 on white.
+- Not covered yet (see `BACKLOG.md`): published static pages, the offline page, OAuth consent pages, e-mails, PDF export and the PWA manifest keep the stock identity; TTAI layout patterns (page header with breadcrumbs, stat cards, status badges, soft active navigation item) are not reproduced.
+
 ## Internationalization and RTL
 
 All interface copy uses i18n message keys. Locale changes synchronize `html[lang]`; Arabic and Hebrew locales set `html[dir="rtl"]`. New layout code must use logical inline/block properties and mirror only directional icons. Allow at least 30% text expansion (2x for short controls), locale-aware pluralization, dates, numbers, sorting, and autonym language names. Do not apply Latin letter-spacing or per-character wrappers to Arabic, Hebrew, CJK, Thai, or Devanagari content.
 
 ## Public publishing
 
-`resources/views/publish/page.blade.php` and `publish.css` form an offline static contract. Generated pages carry theme bootstrap, canonical theme tokens, keyboard focus, reduced motion, forced-colors behavior, and self-hosted Inter. No public page may reintroduce the legacy black/purple/Open Sans surface.
+`resources/views/publish/page.blade.php` and `publish.css` form an offline static contract. Generated pages carry theme bootstrap, canonical theme tokens, keyboard focus, reduced motion, forced-colors behavior, and self-hosted Inter. No public page may reintroduce the legacy black/purple/Open Sans surface; the opt-in `ttai` preset's Open Sans applies to the app only.
 
 ## Governance and verification
 

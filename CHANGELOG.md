@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Optional TTAI theme preset — 2026-12-16
+
+- **`JOTTER_BRAND_THEME`** (default `jotter`) selects a visual preset; `ttai` re-skins the app with the TTAI dashboard identity: navy primary (`#3D5A80`, dark `#6B8FBE`), warm neutral surfaces, Open Sans, 4/6/10/14 px radii and tinted shadows, in light and dark. Unknown values fall back to `jotter`, so existing installations look exactly as before (decision "Optional brand theme presets" in `docs/decisions.md`).
+- The value is part of `data.brand` on `GET /api/auth/config` (`theme`). The Laravel shell renders `<html data-brand>` and the preset's `theme-color` before first paint; the SPA keeps both in step.
+- New `frontend/src/styles/themes/ttai.css`, self-hosted `@fontsource-variable/open-sans`, and `frontend/tests/styles/ttai-theme.spec.ts`, which checks that the preset overrides every canonical color token and meets WCAG AA contrast. `scripts/check-design-tokens.sh` checks light/dark parity per preset.
+- **Fixes** found by the token guard: the GitHub adopt panel's failure text used an undefined `--color-danger` with a hardcoded fallback (now `--color-danger-fg`), and the page heading's programmatic-focus `outline: none` carries its `a11y-ok` note. The guard passes on this branch.
+
 ### MCP connections for ChatGPT, Gemini Enterprise and Meta Muse — 2026-12-16
 
 - **Consent hand-back**: Allow and Deny on the OAuth consent screen now answer with a short page that returns to the assistant (meta refresh plus a link) instead of a redirect, and the consent pages send CSP `form-action 'self'`. Clients whose callback redirects again (Meta Muse) no longer stop silently after Allow (#496).

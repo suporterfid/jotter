@@ -75,6 +75,22 @@ else
   echo "  ✓ Light and dark theme blocks define an identical token set."
 fi
 
+# Brand theme presets must re-skin the same --color-* set in light and dark.
+for THEME_FILE in frontend/src/styles/themes/*.css; do
+  [ -f "$THEME_FILE" ] || continue
+  PRESET_LIGHT=$(awk '/:root\[data-brand="[a-z0-9-]+"\]\[data-theme="light"\]/,/^}/' "$THEME_FILE" | grep -oE '\-\-color-[a-z0-9-]+' | sort -u)
+  PRESET_DARK=$(awk '/:root\[data-brand="[a-z0-9-]+"\]\[data-theme="dark"\]/,/^}/' "$THEME_FILE" | grep -oE '\-\-color-[a-z0-9-]+' | sort -u)
+  PRESET_DIFF=$(diff <(echo "$PRESET_LIGHT") <(echo "$PRESET_DARK") || true)
+
+  if [ -z "$PRESET_LIGHT" ] || [ -n "$PRESET_DIFF" ]; then
+    echo "❌ Error: $THEME_FILE light and dark blocks define different (or no) --color-* tokens:"
+    echo "$PRESET_DIFF"
+    ERRORS=$((ERRORS + 1))
+  else
+    echo "  ✓ $THEME_FILE defines an identical light/dark token set."
+  fi
+done
+
 if [ "$ERRORS" -gt 0 ]; then
   echo "❌ Visual Identity CI Guard FAILED with $ERRORS error(s)."
   exit 1

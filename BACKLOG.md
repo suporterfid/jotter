@@ -25,6 +25,15 @@ All roadmap/spec decisions are resolved — see `docs/decisions.md`. New decisio
 
 The roadmap's historical Phase 1 gaps are already delivered in this repository: search filters (#52), Markdown/JSON import and round-trip backup (#77/#78), templates/daily notes (#56), and version history with restore (#51). Do not create duplicate issues from the roadmap's stale gap summary; select the next new feature from a refreshed issue or audit.
 
+## TTAI theme preset follow-ups (2026-12-16)
+
+The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tokens, type and shape. Not yet covered, in suggested order:
+
+1. **Other surfaces.** Published static pages (`publish.css`), `offline.html`, OAuth consent/error pages, e-mails and PDF export keep the stock identity; the PWA manifest's `theme_color`/`background_color` are static `#FFFFFF`.
+2. **TTAI layout patterns** as Vue components on the existing tokens: page header with breadcrumbs, stat cards, status badges, a soft background for the active sidebar item.
+3. **An accent token** (`--color-accent-*`) only if a surface needs one; TTAI's amber `#C47A00` reaches 3.43:1 on white, so it can be a fill or highlight, never text.
+4. **Live check** by the owner: set `JOTTER_BRAND_THEME=ttai` on an instance and compare it with the TTAI dashboard side by side.
+
 ## MCP integration guide alignment (audit 2026-12-16)
 
 Audit of `/api/mcp` and the embedded OAuth server against the MCP field guide (Claude, ChatGPT, Gemini Enterprise, Meta Muse). Implemented in one PR: #496 hand-back page + CSP `form-action`; #497 default allowlist (claude.com, ChatGPT; Muse opt-in); #498 refused-registration log; #499 `oauth:client` manual clients and HTTP Basic for Gemini Enterprise; #500 `no-store` on discovery and MCP, `.htaccess`/release ZIP guards, tool-docs contract test; #501 write unticked by default and vendor notice. Not adopted from the guide: public-clients-only (confidential DCR clients stay), `/.well-known/openid-configuration` alias (it would collide with the OIDC SSO meaning). **Next (owner):** `jt ci`; live checks with ChatGPT, Gemini Enterprise (org policy may block custom MCP connectors) and Muse.
