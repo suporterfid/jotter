@@ -2,7 +2,7 @@
     <p>{{ trans('emails.greeting', ['name' => $recipient->name], $locale) }}</p>
     <p>{{ trans('emails.welcome.intro', ['brand' => $brand->name, 'workspace' => $workspace->name], $locale) }}</p>
     <p>
-        <a href="{{ $loginUrl }}" style="display:inline-block;padding:10px 18px;background:#1a6dc1;color:#ffffff;border-radius:6px;text-decoration:none;font-weight:600;">{{ trans('emails.welcome.login_button', [], $locale) }}</a>
+        <a href="{{ $loginUrl }}" style="display:inline-block;padding:10px 18px;background:{{ $brand->emailPalette()['action'] }};color:{{ $brand->emailPalette()['action_content'] }};border-radius:{{ $brand->emailPalette()['button_radius'] }};text-decoration:none;font-weight:600;">{{ trans('emails.welcome.login_button', [], $locale) }}</a>
     </p>
     <p>{{ trans('emails.welcome.credentials', ['email' => $recipient->email], $locale) }}</p>
     <ul>

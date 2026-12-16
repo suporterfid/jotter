@@ -25,9 +25,17 @@
         textarea { min-height: 72px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
         .actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
         button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: inherit; cursor: pointer; }
-        button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-content, #fff); }
         code { font-family: ui-monospace, monospace; font-size: 0.85rem; }
     </style>
+    @php($themePalette = $brand->oauthPalette())
+    @if ($themePalette)
+    {{-- Theme preset (JOTTER_BRAND_THEME); values from Branding::OAUTH_PALETTES. --}}
+    <style>
+        :root { @foreach ($themePalette['light'] as $name => $value)--{{ $name }}: {{ $value }}; @endforeach}
+        @media (prefers-color-scheme: dark) { :root { @foreach ($themePalette['dark'] as $name => $value)--{{ $name }}: {{ $value }}; @endforeach} }
+    </style>
+    @endif
 </head>
 <body>
 <main>

@@ -20,7 +20,11 @@
     var theme = resolvedTheme(value);
     root.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#191919' : '#FFFFFF');
+    // Canvas colors per brand theme; keep in step with frontend/src/pwa/theme.ts.
+    var canvas = root.getAttribute('data-brand') === 'ttai'
+      ? { light: '#FAFAF8', dark: '#1C1C1A' }
+      : { light: '#FFFFFF', dark: '#191919' };
+    if (meta) meta.setAttribute('content', canvas[theme]);
   }
 
   function initializeControl() {

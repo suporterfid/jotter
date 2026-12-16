@@ -4,6 +4,15 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### TTAI theme preset beyond the app — 2026-12-16
+
+- **Published pages and shared notes** render `<html data-brand>` and the preset's `theme-color`; `publish.css` gains a `ttai` color block, the preset's radii and sans headings. They keep Inter: public pages do not use Open Sans (decision "Optional brand theme presets").
+- **OAuth consent and error pages** take the preset's colors in light and dark (`Branding::OAUTH_PALETTES`); the primary button's text color is now a variable.
+- **E-mails** inline the preset's colors, card radius and font stack (`Branding::EMAIL_PALETTES`); the stock look is unchanged.
+- **Offline page**: the SPA stores a non-default preset under `localStorage['jotter-brand-theme']`, and `offline.html` reads it.
+- **PWA manifest**: new static `manifest-ttai.webmanifest`, linked by the shell when the preset is on, synced by `npm run sync:pwa` and shipped by the release image.
+- `tests/Feature/BrandThemeSurfacesTest.php` covers each surface and fails if a server-side palette drifts from `frontend/src/styles/themes/ttai.css`. PDF export stays black on white.
+
 ### Optional TTAI theme preset — 2026-12-16
 
 - **`JOTTER_BRAND_THEME`** (default `jotter`) selects a visual preset; `ttai` re-skins the app with the TTAI dashboard identity: navy primary (`#3D5A80`, dark `#6B8FBE`), warm neutral surfaces, Open Sans, 4/6/10/14 px radii and tinted shadows, in light and dark. Unknown values fall back to `jotter`, so existing installations look exactly as before (decision "Optional brand theme presets" in `docs/decisions.md`).

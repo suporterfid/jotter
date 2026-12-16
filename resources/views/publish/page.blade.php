@@ -8,11 +8,11 @@
     $brandLinkLabels = $brandLinkLabels ?? ['terms' => 'Terms', 'privacy' => 'Privacy', 'support' => 'Support'];
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $locale }}" dir="{{ $direction }}">
+<html lang="{{ $locale }}" dir="{{ $direction }}" data-brand="{{ $brand->theme }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#FFFFFF">
+    <meta name="theme-color" content="{{ $brand->themeColors()['light'] }}">
     <meta name="color-scheme" content="light dark">
     <script src="{{ $assetPrefix }}publish-theme.js"></script>
     <title>{{ $title }}</title>

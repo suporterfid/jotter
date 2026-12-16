@@ -62,7 +62,14 @@ Matches the TTAI dashboard (`suporterfid/ttai-platform`, `packages/ui/src/styles
 - Buttons, inputs, selects and text areas inherit the page font (zero-specificity rule, so component fonts such as monospace inputs still win).
 - Shape: radii 4/6/10/14 px (`inline`/`sm`/`md`/`lg`); shadows tinted blue-grey, heavier in dark mode. Motion and focus ring are already identical.
 - Contrast: `frontend/tests/styles/ttai-theme.spec.ts` requires 4.5:1 for primary, secondary and link text on every background, for primary-action content on its three states, and for each status text on its own background and on the canvas; 3:1 for strong borders and the focus ring. TTAI's own muted grey (`#6B6B68` light, `#888885` dark) and dark-mode status hues were darkened or lightened where they fell short; TTAI's amber accent is not used because it reaches only 3.43:1 on white.
-- Not covered yet (see `BACKLOG.md`): published static pages, the offline page, OAuth consent pages, e-mails, PDF export and the PWA manifest keep the stock identity; TTAI layout patterns (page header with breadcrumbs, stat cards, status badges, soft active navigation item) are not reproduced.
+- Outside the SPA (one source of values: `App\Support\Branding`, checked against `ttai.css` by `tests/Feature/BrandThemeSurfacesTest.php`):
+  - **Published pages and shared notes**: `page.blade.php` renders `data-brand` and the preset's `theme-color`; `publish.css` carries a `ttai` color block and the preset's radii, and headings use the UI face. They keep **Inter**: public pages do not use Open Sans (decision above).
+  - **OAuth consent and error pages**: `Branding::OAUTH_PALETTES` overrides the layout's CSS variables, light and dark.
+  - **E-mails**: `Branding::EMAIL_PALETTES` inlines page, card, border, text and button colors (e-mail clients ignore stylesheets); the font stack starts with Open Sans where the reader has it installed.
+  - **Offline page**: static and cached, so the SPA stores the preset under `localStorage['jotter-brand-theme']` and `offline.html` reads it.
+  - **PWA manifest**: one static file per preset (`manifest-ttai.webmanifest`); the shell links the one for the configured theme, and the release image ships it.
+  - **PDF export** stays black on white on purpose: it is print output.
+- Not covered yet (see `BACKLOG.md`): TTAI layout patterns (page header with breadcrumbs, stat cards, status badges, soft active navigation item) are not reproduced.
 
 ## Internationalization and RTL
 

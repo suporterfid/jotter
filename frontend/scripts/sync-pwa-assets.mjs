@@ -6,7 +6,7 @@ const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const projectRoot = resolve(frontendRoot, '..')
 const sourceRoot = resolve(frontendRoot, 'public')
 const deployRoot = resolve(projectRoot, 'public')
-const assets = ['manifest.webmanifest', 'offline.html', 'service-worker.js']
+const assets = ['manifest.webmanifest', 'manifest-ttai.webmanifest', 'offline.html', 'service-worker.js']
 
 mkdirSync(deployRoot, { recursive: true })
 

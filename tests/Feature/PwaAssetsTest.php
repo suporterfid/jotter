@@ -25,13 +25,35 @@ final class PwaAssetsTest extends TestCase
         $this->assertSame('image/svg+xml', $manifest['icons'][0]['type']);
     }
 
+    public function test_ttai_manifest_matches_the_stock_one_except_its_colors(): void
+    {
+        $stock = json_decode(file_get_contents(public_path('manifest.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+        $ttai = json_decode(file_get_contents(public_path('manifest-ttai.webmanifest')), true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame('#FAFAF8', $ttai['theme_color']);
+        $this->assertSame('#FAFAF8', $ttai['background_color']);
+        unset($stock['theme_color'], $stock['background_color'], $ttai['theme_color'], $ttai['background_color']);
+        $this->assertSame($stock, $ttai);
+    }
+
+    public function test_release_image_ships_every_pwa_asset(): void
+    {
+        $dockerfile = file_get_contents(base_path('docker/release/Dockerfile'));
+
+        foreach (['manifest.webmanifest', 'manifest-ttai.webmanifest', 'offline.html', 'service-worker.js'] as $asset) {
+            $this->assertStringContainsString("/app/public/{$asset} /release/app/public/{$asset}", $dockerfile);
+        }
+    }
+
     public function test_app_shells_link_the_manifest_without_regressing_existing_metadata(): void
     {
         $blade = file_get_contents(resource_path('views/app.blade.php'));
         $vite = file_get_contents(base_path('frontend/index.html'));
 
+        $this->assertStringContainsString('rel="manifest" href="{{ $brand->manifestPath() }}"', $blade);
+        $this->assertStringContainsString('rel="manifest" href="/manifest.webmanifest"', $vite);
+
         foreach ([$blade, $vite] as $shell) {
-            $this->assertStringContainsString('rel="manifest" href="/manifest.webmanifest"', $shell);
             $this->assertStringContainsString('/favicon.ico', $shell);
             $this->assertStringContainsString('/favicon.svg', $shell);
             $this->assertStringContainsString('/apple-touch-icon.png', $shell);
@@ -46,7 +68,7 @@ final class PwaAssetsTest extends TestCase
         $sourceRoot = base_path('frontend/public');
         $deployRoot = public_path();
 
-        foreach (['manifest.webmanifest', 'offline.html', 'service-worker.js'] as $asset) {
+        foreach (['manifest.webmanifest', 'manifest-ttai.webmanifest', 'offline.html', 'service-worker.js'] as $asset) {
             $source = $sourceRoot.'/'.$asset;
             $deploy = $deployRoot.'/'.$asset;
 
