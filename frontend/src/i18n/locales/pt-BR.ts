@@ -191,7 +191,6 @@ export default {
     collapse: 'Recolher {title}',
   },
   sidebar: {
-    connectedApps: 'Apps conectados',
     expandSidebar: 'Expandir barra lateral',
     notifications: 'Notificações',
     noNotificationsYet: 'Nenhuma notificação ainda.',
@@ -206,7 +205,6 @@ export default {
       note_deleted: '“{title}” foi excluída',
     },
     moreActions: 'Mais ações',
-    notificationPreferences: 'Preferências de notificações',
     attachments: 'Anexos',
     trash: 'Lixeira',
     todaysDailyNote: 'Nota diária de hoje',
@@ -249,8 +247,14 @@ export default {
     importSourceGeneric: 'ZIP genérico (caminhos como estão)',
     importSourceObsidian: 'Export de vault do Obsidian',
     importSourceNotion: 'Export Markdown do Notion (remove ids das páginas, converte links)',
-    profileTooltip: 'Editar perfil',
-    changePasswordTooltip: 'Alterar senha',
+  },
+  userMenu: {
+    label: 'Menu da conta',
+    open: 'Menu da conta de {name}',
+    profile: 'Perfil',
+    changePassword: 'Alterar senha',
+    connectedApps: 'Apps conectados',
+    notifications: 'Notificações',
     signOut: 'Sair',
   },
   noteTree: {

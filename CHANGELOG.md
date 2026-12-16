@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Sidebar user menu and no lost edits — 2026-12-16
+
+- **Sidebar footer**: the profile, password, connected apps, notification and sign-out icons are replaced by a user menu (name and e-mail, Profile, Change password, Connected apps, Notifications, Sign out) that opens from the name. Theme and language stay visible on a second row. One row overflowed the 280 px sidebar and left buttons unclickable with a mouse. The menu works with the keyboard (arrows, Home/End, Escape) and closes on an outside click.
+- **Editor**: text or a title typed in the last second before switching note, opening another view (Attachments, Trash…) or toggling split view is now saved, with the id of the note it was typed in, instead of being dropped with the autosave timer. Reloading after a conflict, restoring a revision and deleting the note still discard it, so they never overwrite the server's version (#479, epic #478).
+
 ### Visible Administration entry for admins — 2026-12-16
 
 - **Sidebar**: administrators get an "Admin Panel" row just above the user footer, so Administration opens without the three-dots menu. It sits on its own row so the sidebar header and footer keep their width; the menu item stays (#492, #475 item 5, epic #469).

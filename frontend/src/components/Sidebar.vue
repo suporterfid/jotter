@@ -464,68 +464,21 @@
       <span>{{ t('sidebar.adminPanel') }}</span>
     </button>
 
-    <!-- User Profile Footer -->
+    <!-- User menu footer (#479): account actions live in one menu so the
+         280 px footer no longer overflows; theme and language stay visible. -->
     <div v-if="currentUser" class="sidebar-footer">
-      <div class="user-badge" data-testid="user-profile">
-        <span class="user-name">{{ currentUser.name }}</span>
-        <span class="user-email">{{ currentUser.email }}</span>
-      </div>
+      <UserMenu
+        :user="currentUser"
+        :auth-provider="authProvider"
+        @open-profile="$emit('open-profile')"
+        @open-change-password="$emit('open-change-password')"
+        @open-connected-apps="$emit('open-connected-apps')"
+        @open-notification-preferences="$emit('open-notification-preferences')"
+        @logout="$emit('logout')"
+      />
       <div class="sidebar-footer-actions">
         <ThemeToggle />
         <LocaleToggle />
-        <button
-          class="btn-icon"
-          data-testid="notification-preferences-btn"
-          :title="t('sidebar.notificationPreferences')"
-          @click="$emit('open-notification-preferences')"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.5 1.5-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V20h-2.12v-.4a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-1.5-1.5.06-.06A1.7 1.7 0 0 0 9.2 15a1.7 1.7 0 0 0-1.56-1.03H7.2v-2.12h.44A1.7 1.7 0 0 0 9.2 10.8a1.7 1.7 0 0 0-.34-1.88L8.8 8.86l1.5-1.5.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.56V5.8h2.12v.4a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 1.5 1.5-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03h.44v2.12h-.44A1.7 1.7 0 0 0 19.4 15z"></path>
-          </svg>
-        </button>
-        <button
-          class="btn-icon"
-          data-testid="connected-apps-btn"
-          :title="t('sidebar.connectedApps')"
-          @click="$emit('open-connected-apps')"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-          </svg>
-        </button>
-        <button
-          v-if="authProvider === 'local'"
-          class="btn-icon"
-          data-testid="profile-btn"
-          :title="t('sidebar.profileTooltip')"
-          @click="$emit('open-profile')"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-            <circle cx="12" cy="7" r="4"></circle>
-          </svg>
-        </button>
-        <button
-          v-if="authProvider === 'local'"
-          class="btn-icon"
-          data-testid="change-password-btn"
-          :title="t('sidebar.changePasswordTooltip')"
-          @click="$emit('open-change-password')"
-        >
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-        </button>
-        <button class="btn-logout" data-testid="logout-btn" :title="t('sidebar.signOut')" @click="$emit('logout')">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-        </button>
       </div>
     </div>
 
@@ -553,6 +506,7 @@ import NoteTreeNode from './NoteTreeNode.vue'
 import type { TreeFolder, TreeNode } from './NoteTreeNode.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import LocaleToggle from './LocaleToggle.vue'
+import UserMenu from './UserMenu.vue'
 import WorkspaceSwitcher from './WorkspaceSwitcher.vue'
 import TenantSwitcher from './TenantSwitcher.vue'
 import BrandMark from './BrandMark.vue'
@@ -1566,19 +1520,25 @@ function handleImportSubmit() {
   text-overflow: ellipsis;
 }
 
+/* Two rows: the user menu takes the full width, theme and language sit below
+   it. One row overflowed the 280 px sidebar (#479). */
 .sidebar-footer {
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
   background: var(--color-surface-emphasis);
 }
 
 .sidebar-footer-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-1);
+  padding-inline: var(--space-2);
 }
 
 .sidebar-version {
@@ -1592,47 +1552,4 @@ function handleImportSubmit() {
   color: var(--color-status-warning);
 }
 
-.user-badge {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.user-name {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-text);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.user-email {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.btn-logout {
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
-  transition: color var(--duration-fast) var(--ease-standard),
-              background-color var(--duration-fast) var(--ease-standard);
-}
-
-.btn-logout:hover {
-  color: var(--color-status-danger);
-  background: color-mix(in srgb, var(--color-status-danger) 12%, transparent);
-}
 </style>

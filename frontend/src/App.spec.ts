@@ -1,5 +1,5 @@
 import { config, mount, flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import { createNote, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
 
@@ -117,6 +117,109 @@ describe('App Component', () => {
     expect(wrapper.find('[data-testid="note-conflict-banner"]').exists()).toBe(false)
 
     if (previousGetNote) vi.mocked(getNote).mockImplementation(previousGetNote)
+  })
+
+  describe('pending editor edits (#479)', () => {
+    const baseHash = 'a'.repeat(64)
+    const savedNote = { id: 10, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null, updated_at: '2026-07-27T00:00:00Z', content_hash: 'b'.repeat(64) }
+    let previousGetNote: ((...args: Parameters<typeof getNote>) => ReturnType<typeof getNote>) | undefined
+
+    beforeEach(() => {
+      localStorage.setItem('jotter-open-tabs:1', JSON.stringify({ openNoteIds: [10, 11], activeNoteId: 10 }))
+      vi.mocked(getNotes).mockResolvedValue([
+        { id: 10, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null, updated_at: '2026-07-27T00:00:00Z' },
+        { id: 11, path: 'second.md', title: 'Second Note', frontmatter: null, sort_position: null, updated_at: '2026-07-28T00:00:00Z' },
+      ])
+      previousGetNote = vi.mocked(getNote).getMockImplementation()
+      vi.mocked(getNote).mockImplementation(async (_workspaceId, noteId) => ({
+        id: noteId,
+        path: noteId === 11 ? 'second.md' : 'welcome.md',
+        title: noteId === 11 ? 'Second Note' : 'Welcome Note',
+        frontmatter: null,
+        sort_position: null,
+        updated_at: '2026-07-27T00:00:00Z',
+        content: noteId === 11 ? '# Second' : '# Welcome',
+        backlinks: [],
+        content_hash: baseHash,
+      }))
+      vi.mocked(updateNote).mockReset()
+      vi.mocked(updateNote).mockResolvedValue(savedNote)
+    })
+
+    afterEach(() => {
+      vi.mocked(getNotes).mockResolvedValue([
+        { id: 10, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null, updated_at: '2026-07-27T00:00:00Z' },
+      ])
+      if (previousGetNote) vi.mocked(getNote).mockImplementation(previousGetNote)
+    })
+
+    it('saves typed text with the right note id when switching note before the autosave fires', async () => {
+      const wrapper = mount(App)
+      await flushPromises()
+
+      await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Welcome, edited')
+      wrapper.findComponent({ name: 'EditorPane' }).vm.$emit('select-note', 11)
+      await flushPromises()
+
+      expect(updateNote).toHaveBeenCalledTimes(1)
+      expect(updateNote).toHaveBeenCalledWith(1, 10, '# Welcome, edited', baseHash)
+      expect(wrapper.find('[data-pane-id="primary"]').attributes('data-active-note-id')).toBe('11')
+      wrapper.unmount()
+    })
+
+    it('saves typed text when Attachments replaces the editor before the autosave fires', async () => {
+      const wrapper = mount(App)
+      await flushPromises()
+
+      await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Welcome, edited')
+      wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('toggle-attachments')
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="markdown-textarea"]').exists()).toBe(false)
+      expect(updateNote).toHaveBeenCalledTimes(1)
+      expect(updateNote).toHaveBeenCalledWith(1, 10, '# Welcome, edited', baseHash)
+      wrapper.unmount()
+    })
+
+    it('does not save pending text when reloading after a conflict', async () => {
+      vi.mocked(updateNote).mockRejectedValueOnce({ response: { status: 409, data: { current_sha256: 'c'.repeat(64) } } })
+      const wrapper = mount(App)
+      await flushPromises()
+
+      wrapper.findComponent({ name: 'EditorPane' }).vm.$emit('update-note', 10, '# Mine')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="note-conflict-banner"]').exists()).toBe(true)
+
+      // A newer edit is still waiting on the debounce when the user reloads.
+      await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Mine, newer')
+      await wrapper.find('[data-testid="note-conflict-reload"]').trigger('click')
+      await flushPromises()
+
+      expect(updateNote).toHaveBeenCalledTimes(1)
+      expect((wrapper.find('[data-testid="markdown-textarea"]').element as HTMLTextAreaElement).value).toBe('# Welcome')
+
+      // The remounted editor starts clean: nothing is saved later either.
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+      await flushPromises()
+      expect(updateNote).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('does not save pending text for a note that is being deleted', async () => {
+      vi.mocked(deleteNote).mockResolvedValueOnce(undefined)
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const wrapper = mount(App)
+      await flushPromises()
+
+      await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Welcome, edited')
+      wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('delete-note', 10)
+      await flushPromises()
+
+      expect(deleteNote).toHaveBeenCalledWith(1, 10)
+      expect(updateNote).not.toHaveBeenCalled()
+      confirmSpy.mockRestore()
+      wrapper.unmount()
+    })
   })
 
   it('keeps primary and secondary active notes independent in split mode', async () => {

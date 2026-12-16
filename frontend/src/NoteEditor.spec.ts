@@ -3,6 +3,7 @@ import { defineComponent } from 'vue'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import NoteEditor from './components/NoteEditor.vue'
+import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
 import type { NoteDetail } from './services/types'
 
 const noteEditorSource = readFileSync('src/components/NoteEditor.vue', 'utf8')
@@ -478,21 +479,102 @@ describe('NoteEditor autosave', () => {
     expect(wrapper.find('[data-testid="save-status-indicator"]').exists()).toBe(false)
   })
 
-  it('clears a pending autosave timer when switching to a different note', async () => {
+  it('flushes a pending autosave for the previous note id when switching note (#479)', async () => {
     const note = makeNote()
     const wrapper = mount(NoteEditor, {
       props: { note, allNotes: [], workspaceId: 1 },
     })
 
     await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Test Note\nchanged')
+    vi.advanceTimersByTime(400)
 
     await wrapper.setProps({ note: makeNote({ id: 2, path: 'other.md', content: '# Other' }) })
     await wrapper.vm.$nextTick()
 
+    expect(wrapper.emitted('update-note')).toEqual([[1, '# Test Note\nchanged']])
+    expect((wrapper.find('[data-testid="markdown-textarea"]').element as HTMLTextAreaElement).value).toBe('# Other')
+
+    // The cancelled debounce must not fire a second, stale save.
     vi.advanceTimersByTime(1000)
     await wrapper.vm.$nextTick()
 
+    expect(wrapper.emitted('update-note')).toHaveLength(1)
+  })
+
+  it('does not save anything when switching note with no pending edit', async () => {
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1 },
+    })
+
+    await wrapper.setProps({ note: makeNote({ id: 2, path: 'other.md', content: '# Other' }) })
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+
     expect(wrapper.emitted('update-note')).toBeFalsy()
+    expect(setNoteProperty).not.toHaveBeenCalled()
+  })
+
+  it('flushes a pending autosave before unmount (#479)', async () => {
+    const onUpdateNote = vi.fn()
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1, 'onUpdate-note': onUpdateNote },
+    })
+
+    await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Test Note\nchanged')
+    vi.advanceTimersByTime(300)
+    wrapper.unmount()
+
+    expect(onUpdateNote).toHaveBeenCalledTimes(1)
+    expect(onUpdateNote).toHaveBeenCalledWith(1, '# Test Note\nchanged')
+  })
+
+  it('flushes a pending title edit with the previous note id when switching note (#479)', async () => {
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1 },
+    })
+
+    await wrapper.find('[data-testid="editor-title"]').setValue('Renamed Title')
+    await wrapper.setProps({ note: makeNote({ id: 2, path: 'other.md', title: 'Other', content: '# Other' }) })
+    await flushPromises()
+
+    expect(setNoteProperty).toHaveBeenCalledTimes(1)
+    expect(setNoteProperty).toHaveBeenCalledWith(1, 1, 'title', 'Renamed Title')
+    // A flush for the note being left must not navigate back to it.
+    expect(wrapper.emitted('select-note')).toBeFalsy()
+    expect((wrapper.find('[data-testid="editor-title"]').element as HTMLTextAreaElement).value).toBe('Other')
+
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+    expect(setNoteProperty).toHaveBeenCalledTimes(1)
+  })
+
+  it('flushes a pending title edit before unmount (#479)', async () => {
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1 },
+    })
+
+    await wrapper.find('[data-testid="editor-title"]').setValue('Renamed Title')
+    wrapper.unmount()
+    await flushPromises()
+
+    expect(setNoteProperty).toHaveBeenCalledWith(1, 1, 'title', 'Renamed Title')
+  })
+
+  it('drops pending edits on unmount when the App asks to discard them (#479)', async () => {
+    const onUpdateNote = vi.fn()
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1, 'onUpdate-note': onUpdateNote },
+      global: { provide: { [DISCARD_PENDING_EDITS_KEY as symbol]: (noteId: number) => noteId === 1 } },
+    })
+
+    await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Test Note\nchanged')
+    await wrapper.find('[data-testid="editor-title"]').setValue('Renamed Title')
+    wrapper.unmount()
+    vi.advanceTimersByTime(1000)
+    await flushPromises()
+
+    expect(onUpdateNote).not.toHaveBeenCalled()
+    expect(setNoteProperty).not.toHaveBeenCalled()
   })
 
   it('clears a pending "Saved" auto-dismiss timer when switching to a different note', async () => {
