@@ -76,6 +76,10 @@ describe.each<Mode>(['light', 'dark'])('TTAI theme preset (%s)', (mode) => {
     },
   )
 
+  it('active sidebar item text meets 4.5:1 on its soft background', () => {
+    expect(contrast(value('--color-nav-active-fg'), value('--color-nav-active-bg'))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it.each(statuses)('%s status text meets 4.5:1 on its own background and on the canvas', (status) => {
     expect(contrast(value(`--color-${status}-fg`), value(`--color-${status}-bg`))).toBeGreaterThanOrEqual(4.5)
     expect(contrast(value(`--color-${status}-fg`), value('--color-bg-canvas'))).toBeGreaterThanOrEqual(4.5)

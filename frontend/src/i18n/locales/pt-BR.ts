@@ -815,6 +815,7 @@ export default {
   page: {
     back: 'Voltar às notas',
     sections: 'Seções',
+    breadcrumbs: 'Trilha de navegação',
   },
   app: {
     toggleSidebar: 'Alternar barra lateral',

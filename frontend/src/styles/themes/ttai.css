@@ -56,6 +56,8 @@
   --color-action-primary-active: #1E3A60;
   --color-action-primary-content: #FFFFFF;
   --color-action-primary-subtle: #D0DAE8;
+  --color-nav-active-bg: #D0DAE8;
+  --color-nav-active-fg: #1E3A60;
   --color-focus-ring: #3D5A80;
   --color-success-fg: #2D7A3A;
   --color-success-bg: #E3F1E5;
@@ -91,6 +93,8 @@
   --color-action-primary-active: #6286BA;
   --color-action-primary-content: #111111;
   --color-action-primary-subtle: #1E2C3D;
+  --color-nav-active-bg: #1E2C3D;
+  --color-nav-active-fg: #86A6D0;
   --color-focus-ring: #8AA8D0;
   --color-success-fg: #6FBF7C;
   --color-success-bg: #1A3020;

@@ -22,19 +22,10 @@
     <template v-else>
       <p class="period-label">{{ t('workspaceAnalytics.period', { from: formatDate(analytics.period.from), to: formatDate(analytics.period.to) }) }}</p>
 
-      <div class="summary-grid" :aria-label="t('workspaceAnalytics.summary')">
-        <article class="summary-card">
-          <span>{{ t('workspaceAnalytics.totalActivity') }}</span>
-          <strong>{{ totalActivity }}</strong>
-        </article>
-        <article class="summary-card">
-          <span>{{ t('workspaceAnalytics.activeNotes') }}</span>
-          <strong>{{ analytics.most_active_notes.length }}</strong>
-        </article>
-        <article class="summary-card">
-          <span>{{ t('workspaceAnalytics.staleNotes') }}</span>
-          <strong>{{ analytics.stale_notes.length }}</strong>
-        </article>
+      <div class="summary-grid" role="group" :aria-label="t('workspaceAnalytics.summary')">
+        <StatCard :label="t('workspaceAnalytics.totalActivity')" :value="totalActivity" />
+        <StatCard :label="t('workspaceAnalytics.activeNotes')" :value="analytics.most_active_notes.length" />
+        <StatCard :label="t('workspaceAnalytics.staleNotes')" :value="analytics.stale_notes.length" />
       </div>
 
       <div class="analytics-grid">
@@ -91,6 +82,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WorkspaceAnalytics as WorkspaceAnalyticsData } from '../services/types'
+import StatCard from './ds/StatCard.vue'
 
 const { t, locale } = useI18n()
 
@@ -127,9 +119,7 @@ function formatDate(value: string): string {
 .summary-grid, .analytics-grid { display: grid; gap: var(--space-4); }
 .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--space-5); }
 .analytics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.summary-card, .analytics-card { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: var(--space-4); }
-.summary-card { display: grid; gap: var(--space-2); color: var(--color-text-muted); font-size: 0.75rem; }
-.summary-card strong { color: var(--color-text); font-size: 1.5rem; }
+.analytics-card { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); padding: var(--space-4); }
 .analytics-card-wide { grid-column: span 2; }
 .analytics-card h3 { font-size: 0.95rem; margin-bottom: var(--space-3); }
 .analytics-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }

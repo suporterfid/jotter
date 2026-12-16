@@ -69,7 +69,11 @@ Matches the TTAI dashboard (`suporterfid/ttai-platform`, `packages/ui/src/styles
   - **Offline page**: static and cached, so the SPA stores the preset under `localStorage['jotter-brand-theme']` and `offline.html` reads it.
   - **PWA manifest**: one static file per preset (`manifest-ttai.webmanifest`); the shell links the one for the configured theme, and the release image ships it.
   - **PDF export** stays black on white on purpose: it is print output.
-- Not covered yet (see `BACKLOG.md`): TTAI layout patterns (page header with breadcrumbs, stat cards, status badges, soft active navigation item) are not reproduced.
+- Layout patterns (TTAI's design-system components, rebuilt in Vue on the shared tokens, so the stock theme uses them too):
+  - **Active sidebar item**: `--color-nav-active-bg` / `--color-nav-active-fg` (note list and note tree). Stock keeps the 20% action tint; `ttai` uses its soft navy (`#D0DAE8` / `#1E3A60` light, `#1E2C3D` / `#86A6D0` dark), checked at 4.5:1.
+  - **`components/ds/StatusBadge.vue`**: pill with `status` `success`, `warning`, `danger`, `info` or `neutral`, colored by the status tokens; the slot text is the label. Used by Administration → Storage.
+  - **`components/ds/StatCard.vue`**: label, value (a missing value shows `—`, zero shows `0`), optional hint, `loading`. Used by the workspace analytics summary.
+  - **`components/ds/PageBreadcrumbs.vue`** and `PageLayout.vue`: optional `breadcrumbs` (last crumb is the current page, `aria-current="page"`), `description` and an `actions` slot. Without them the header is unchanged.
 
 ## Internationalization and RTL
 

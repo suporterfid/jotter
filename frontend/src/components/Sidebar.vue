@@ -1313,8 +1313,8 @@ function handleImportSubmit() {
 }
 
 .note-item.active {
-  background: color-mix(in srgb, var(--color-action) 20%, transparent);
-  color: var(--color-action);
+  background: var(--color-nav-active-bg);
+  color: var(--color-nav-active-fg);
   font-weight: 600;
 }
 

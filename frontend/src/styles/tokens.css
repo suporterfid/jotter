@@ -96,6 +96,9 @@
   --color-action-primary-active: #104B86;
   --color-action-primary-content: #FFFFFF;
   --color-action-primary-subtle: #E7F0FA;
+  /* Active item in the sidebar and note tree; presets may restyle it. */
+  --color-nav-active-bg: color-mix(in srgb, var(--color-action-primary) 20%, transparent);
+  --color-nav-active-fg: var(--color-action-primary);
   --color-focus-ring: #1A6DC1;
   --color-success-fg: #126B3A;
   --color-success-bg: #F1FAF4;
@@ -149,6 +152,9 @@
   --color-action-primary-active: #3E83B5;
   --color-action-primary-content: #111111;
   --color-action-primary-subtle: #173755;
+  /* Active item in the sidebar and note tree; presets may restyle it. */
+  --color-nav-active-bg: color-mix(in srgb, var(--color-action-primary) 20%, transparent);
+  --color-nav-active-fg: var(--color-action-primary);
   --color-focus-ring: #79B8E8;
   --color-success-fg: #7CDA9A;
   --color-success-bg: #13291C;
