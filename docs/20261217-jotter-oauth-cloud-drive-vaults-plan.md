@@ -4,7 +4,7 @@
 - **Status:** Plano proposto. Nenhum código antes do registro de decisão (Fase 0, regra de `BACKLOG.md` e `AGENTS.md`).
 - **Pedido do dono do produto (2026-12-17):** criar conectores de integração com OAuth para que uma organização (tenant) conecte o Jotter a um serviço de armazenamento como Dropbox, Google Drive ou OneDrive, **começando pelo Dropbox**, e transformar o plano em épico e issues.
 - **Base:** a decisão "Pluggable vault stores" de 2026-11-13 em `docs/decisions.md` e o código já entregue: `VaultStore`, `vault_stores`, `vault:move` (#430), o driver GitHub (#431) e o driver S3 (#432). Este plano **estende** aquela decisão com novos tipos de store. Ele não reabre D1–D10 nem G1–G5. Onde propõe algo novo, a proposta está marcada como **O1, O2…** e entra no registro da Fase 0.
-- **Issues:** épico guarda-chuva #520; Dropbox + base OAuth #521 (fases 0–7: #523–#530); OneDrive #522 (#531–#533, em espera); Google Drive como export #534 (em espera).
+- **Issues:** épico guarda-chuva #520; Dropbox + base OAuth #521 (fases 0–7: #523–#530); OneDrive #522 (#531–#533, em espera); Google Drive #534 (em espera).
 - **Pesquisa anterior:** `docs/20261113-jotter-tenant-vault-channels-research.md` §4.4 já dizia que o Google Drive "não serve como espelho arquivo-a-arquivo". A pesquisa abaixo confirma isso para o Drive e mostra que Dropbox e OneDrive servem.
 
 ---
@@ -18,8 +18,8 @@
    - **gravação condicional nativa**: o upload com `mode=update` + `rev` falha se o arquivo mudou. Por isso a gravação pode ser **síncrona, como no S3**, sem o journal do GitHub (O3);
    - **webhook** avisa em segundos que uma conta mudou, e `list_folder/continue` com cursor diz o quê.
 4. **OneDrive em segundo.** Também tem pasta do app (`Files.ReadWrite.AppFolder`), *delta query* e webhooks. O custo extra é a assinatura do webhook, que **expira em menos de 30 dias** e precisa ser renovada pelo cron, e a latência do aviso: em média menos de 1 minuto, no pior caso 6 horas.
-5. **Google Drive não deve ser um vault ao vivo agora (O9).** O escopo leve (`drive.file`) **não enxerga arquivos criados fora do Jotter**. O escopo que enxerga (`drive`) é *restrito*: exige verificação do Google e avaliação de segurança anual. A recomendação é oferecer o Drive como **destino de export/backup** (já listado em #433) e reavaliar se houver demanda.
-6. **Custo para o cliente: zero** (usa o espaço do próprio plano). Para o operador: registrar um app em cada provedor e, no Dropbox, pedir o *status de produção* ao chegar a 50 contas conectadas. **Desenvolvimento: ≈ 12–17 dias** até o Dropbox em beta, contando a base OAuth; mais ≈ 8–11 dias para o OneDrive.
+5. **Google Drive em terceiro, como vault ao vivo com escopo leve (O9, decidido pelo dono em 2026-12-17).** O escopo `drive.file` não exige a verificação restrita do Google, mas **não enxerga arquivos criados fora do Jotter**. Edições externas em notas que o Jotter criou voltam normalmente; uma nota nova criada direto no Drive só aparece quando alguém a escolhe no botão **Trazer arquivos do Drive** (Google Picker). O escopo total (`drive`) fica recusado por exigir avaliação de segurança anual.
+6. **Custo para o cliente: zero** (usa o espaço do próprio plano). Para o operador: registrar um app em cada provedor e, no Dropbox, pedir o *status de produção* ao chegar a 50 contas conectadas. **Desenvolvimento: ≈ 12–17 dias** até o Dropbox em beta, contando a base OAuth; mais ≈ 8–11 dias para o OneDrive e ≈ 9–12 para o Google Drive.
 
 ---
 
@@ -50,7 +50,7 @@
 | Token | Acesso de curta duração + refresh (`token_access_type=offline`) | Acesso ≈ 1 h + refresh **rotativo** | Acesso 1 h + refresh |
 | Exigência do provedor | **Status de produção**: com 50 contas conectadas, 2 semanas para pedir; teto de 500 em desenvolvimento | App *multi-tenant* no Entra; **publisher verification** para consentimento de usuários de outras empresas; alguns tenants exigem consentimento do admin | Verificação da marca; com escopo `drive`, verificação restrita + avaliação de segurança anual |
 | Limites de chamadas | Por usuário, não publicados; `429` com `Retry-After`; `too_many_write_operations` em gravações paralelas no mesmo namespace | Throttling por app e por tenant, `429`/`503` com `Retry-After` | Cota por projeto e por usuário |
-| Encaixe como vault ao vivo | **Bom** | **Bom**, com renovação de assinatura | **Ruim** com `drive.file`; caro com `drive` |
+| Encaixe como vault ao vivo | **Bom** | **Bom**, com renovação de assinatura | **Parcial** com `drive.file` (arquivos novos externos só via Picker); caro com `drive` |
 
 Nenhum dos três exige daemon: tudo roda por requisição HTTP ou `schedule:run`, como manda a §4 do spec. *Long-polling* do Dropbox (`list_folder/longpoll`) fica de fora por isso.
 
@@ -173,19 +173,31 @@ O Jotter já tem um **servidor** OAuth (para clientes MCP, `docs/decisions.md` D
 
 ---
 
-## 7. Google Drive (O9: sem vault ao vivo por enquanto)
+## 7. Google Drive (O9: vault ao vivo com escopo leve)
 
-**O problema.** Um vault ao vivo precisa ver notas criadas fora do Jotter (no navegador, no app de desktop). Com o escopo `drive.file`, o Jotter só vê arquivos que ele mesmo criou ou que a pessoa escolheu no Google Picker. Um `nova-nota.md` arrastado para a pasta pelo Drive para desktop **não aparece**. O escopo que resolve, `drive`, é *restrito*: o Google exige verificação do app e, como o Jotter guarda os dados no servidor, uma **avaliação de segurança** anual.
+**Decisão do dono do produto (2026-12-17):** vault ao vivo com `drive.file`, aceitando o limite abaixo. As alternativas avaliadas foram (a) só destino de export/backup e (c) vault ao vivo com o escopo restrito `drive`, que exige verificação do Google e avaliação de segurança anual porque o Jotter guarda dados no servidor.
 
-Há outros atritos: arquivos são endereçados por ID, a mesma pasta aceita dois arquivos com o mesmo nome, e o canal de avisos dura no máximo uma semana e precisa ser recriado.
+### 7.1 O limite e como contornar
 
-| Opção | O que entrega | Custo | Recomendação |
-|---|---|---|---|
-| **a. Destino de export/backup** (`drive.file`) | `tenant:export` agendado (ZIP) na pasta do admin no Drive | Baixo; sem verificação restrita | **Recomendada agora.** Já está em #433 ("Export mensal no Drive do cliente"). |
-| b. Vault ao vivo com `drive.file` | Edições no Jotter vão para o Drive; edições externas em arquivos existentes voltam; **arquivos novos criados fora não aparecem** | Médio | Não: quebra a promessa "edite onde quiser". |
-| c. Vault ao vivo com `drive` | Tudo funciona | Alto: verificação restrita, avaliação de segurança anual, mapa caminho ↔ ID, nomes duplicados | Só com demanda clara de clientes. |
+Com `drive.file`, o Jotter só vê arquivos que ele mesmo criou ou que a pessoa escolheu no **Google Picker**.
 
----
+| Situação | O que acontece |
+|---|---|
+| Nota criada ou editada no Jotter | Vai para o Drive normalmente. |
+| Nota criada pelo Jotter e editada fora (navegador, Drive para desktop) | A edição volta pelo canal de mudanças. |
+| Nota **nova** criada fora do Jotter (arrastada para a pasta, por exemplo) | **Não aparece sozinha.** O admin ou um editor usa **Trazer arquivos do Drive**, que abre o Picker naquela pasta; os arquivos escolhidos passam a ser vistos e importados. |
+| Nota apagada ou movida fora | O canal de mudanças avisa (o arquivo já era conhecido). |
+
+A tela de conexão e o guia dizem isso com clareza, para que ninguém espere que um arquivo novo apareça sozinho.
+
+### 7.2 Modelo
+
+- Pasta raiz criada pelo Jotter no Drive do admin (`Jotter/<workspace>/`), um store por conta, workspaces por prefixo (O5).
+- **Mapa caminho ↔ ID** no índice `VaultRemoteFile` (o Drive endereça por ID e permite dois arquivos com o mesmo nome na mesma pasta). Nome duplicado vindo de fora é importado como `nome (2).md`.
+- **Gravação:** a API v3 não oferece gravação condicional confiável. O driver confere a `version` do arquivo logo antes de gravar e devolve 409 se mudou; resta uma janela curta de corrida, coberta pela cópia de conflito D8 no pull seguinte. Por isso `capabilities()` diz `conditionalWrite=false`.
+- **Mudanças:** `changes.watch` com canal de até 1 semana, recriado pelo cron diário antes de vencer (não há renovação); `changes.list` com `pageToken` salvo. Cron de 5 min como rede.
+- Arquivos do Google Docs/Sheets na pasta são ignorados (não são Markdown) e listados no doctor.
+- Pendências do spike: G-V1 Picker restrito à pasta do workspace; G-V2 latência do canal; G-V3 tamanho da janela de corrida na gravação; G-V4 cotas num move de 1.000 arquivos; G-V5 requisitos da verificação de marca para `drive.file`.
 
 ## 8. Fases e estimativa
 
@@ -201,7 +213,7 @@ Há outros atritos: arquivos são endereçados por ID, a mesma pasta aceita dois
 | **7 — Dropbox: lançamento** (#530) | `docs/guia-conectar-dropbox.md`, texto em `docs/legal/`, beta por `JOTTER_DROPBOX_BETA_TENANTS`, pedido de status de produção | 1–2 |
 | **Total até o Dropbox em beta** | | **≈ 12–17** |
 | OneDrive (#522: spike, conexão, driver, assinaturas, lançamento) | Reaproveita a Fase 2 | ≈ 8–11 |
-| Google Drive como destino de export (#534) | Item de #433 | ≈ 2–3 |
+| Google Drive como vault ao vivo com `drive.file` (#534) | Reaproveita a Fase 2; inclui o Picker | ≈ 9–12 |
 
 \* Dias de desenvolvimento concentrado, com testes. Servem para comparar, não como prazo.
 
@@ -218,10 +230,10 @@ Regra mantida: **uma PR por fase**, cada uma mesclada antes da próxima, e `jt c
 | O3 | Dropbox grava **síncrono** com `rev` (como o S3, D4), não write-behind. Plano B: o journal do GitHub, se o spike reprovar (§5.2). |
 | O4 | Escopo **App folder** no Dropbox e `Files.ReadWrite.AppFolder` no OneDrive. Acesso total ao drive do cliente fica recusado na v1. |
 | O5 | Um store por conta conectada, vários workspaces por prefixo (modelo do S3, não o 1 repositório = 1 workspace do GitHub). |
-| O6 | Ordem: base OAuth + Dropbox → OneDrive → Google Drive (só export). |
+| O6 | Ordem: base OAuth + Dropbox → OneDrive → Google Drive. |
 | O7 | Dropbox: mudança externa visível em ≤ 10 s (p95) com webhook. OneDrive: ≤ 1 min, por causa da latência que a Microsoft documenta. |
 | O8 | Desconectar e `tenant:delete` revogam o token e deixam os arquivos na conta do cliente; a tela oferece mover para o local antes. |
-| O9 | Google Drive não vira vault ao vivo agora; entra como destino de export/backup (`drive.file`). Vault ao vivo só com nova decisão e demanda. |
+| O9 | **Decidido (dono, 2026-12-17):** Google Drive como vault ao vivo com `drive.file`; arquivos novos criados fora do Jotter entram pelo Google Picker (§7). Escopo `drive` recusado. |
 
 ## 10. Riscos
 
