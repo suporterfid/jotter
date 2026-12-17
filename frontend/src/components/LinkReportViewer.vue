@@ -14,7 +14,9 @@
           <h3>{{ t('linkReportViewer.brokenLinks') }}</h3>
           <span class="count-badge">{{ report.broken_links.length }}</span>
         </div>
-        <p v-if="report.broken_links.length === 0" class="panel-empty-inline" v-html="t('linkReportViewer.noBrokenLinks')"></p>
+        <i18n-t v-if="report.broken_links.length === 0" keypath="linkReportViewer.noBrokenLinks" tag="p" class="panel-empty-inline" scope="global">
+          <template #wikilinks><code>{{ t('linkReportViewer.wikilinksCode') }}</code></template>
+        </i18n-t>
         <ul v-else class="broken-link-list">
           <li v-for="group in report.broken_links" :key="group.target_ref" class="broken-link-group" data-testid="broken-link-group">
             <div class="broken-link-target">

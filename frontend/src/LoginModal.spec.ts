@@ -172,3 +172,17 @@ describe('LoginModal', () => {
     expect(wrapper.find('[data-testid="login-error"]').text()).toContain('Digite a senha de novo.')
   })
 })
+
+describe('LoginModal sign-up terms', () => {
+  it('keeps the spaces around the terms and privacy links', async () => {
+    vi.mocked(getAuthConfig).mockResolvedValue({ provider: 'local', sso_login_url: null, version: null, signup_enabled: true })
+    setBrand({ terms_url: 'https://example.com/terms', privacy_url: 'https://example.com/privacy' } as never)
+
+    const wrapper = mount(LoginModal, { props: { show: true } })
+    await flushPromises()
+    await wrapper.find('[data-testid="signup-open"]').trigger('click')
+
+    const label = wrapper.find('.signup-terms span').element.textContent?.replace(/\s+/g, ' ').trim()
+    expect(label).toBe('I accept the terms of use and the privacy policy')
+  })
+})

@@ -43,7 +43,8 @@
             <span>
               {{ t('login.acceptTermsBefore') }}
               <a v-if="brand.terms_url" :href="brand.terms_url" target="_blank" rel="noopener">{{ t('login.termsLink') }}</a>
-              <template v-if="brand.terms_url && brand.privacy_url"> {{ t('login.and') }} </template>
+              <!-- Explicit spaces: the compiler drops whitespace at the edges of a <template> block. -->
+              <template v-if="brand.terms_url && brand.privacy_url">{{ ` ${t('login.and')} ` }}</template>
               <a v-if="brand.privacy_url" :href="brand.privacy_url" target="_blank" rel="noopener">{{ t('login.privacyLink') }}</a>
             </span>
           </label>

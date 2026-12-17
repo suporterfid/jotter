@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — sign-up terms text — 2026-12-17
+
+- **Sign-up form:** the terms and privacy links keep their spaces ("termos de uso e a política de privacidade" instead of "termos de usoe apolítica").
+- **Link report:** the empty "no broken wikilinks" message no longer puts HTML in a translation, which removes the vue-i18n console warning.
+
 ### Fixed — review drawer — 2026-12-17
 
 - **Content review drawer** no longer shows the previous note's review state when you switch notes with the drawer open and the older answer arrives last.
