@@ -34,6 +34,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { replaceQueryWithout } from '../../router'
 import { getNotificationPreferences, updateNotificationPreference } from '../../services/api'
 import type { NotificationEmailMode, NotificationPreference, NotificationType } from '../../services/types'
+import { confirmAction } from '../../composables/confirm'
 
 // E-mail delivery per notification type, /settings/notifications (#481).
 // The e-mail footer links here (`/?notification-preferences=1&unsubscribe=<type>`,
@@ -86,7 +87,7 @@ async function handleUnsubscribeRequest(): Promise<void> {
   const type = typeof raw === 'string' && NOTIFICATION_TYPES.includes(raw as NotificationType) ? raw as NotificationType : null
   const preference = type ? preferences.value.find((item) => item.type === type) : undefined
   if (!type || !preference || preference.mode === 'off') return
-  if (!window.confirm(t('notificationPreferences.confirmUnsubscribe', { type: t(`notificationPreferences.types.${type}`) }))) return
+  if (!(await confirmAction(t('notificationPreferences.confirmUnsubscribe', { type: t(`notificationPreferences.types.${type}`) })))) return
   await handleModeChange(type, 'off')
 }
 </script>

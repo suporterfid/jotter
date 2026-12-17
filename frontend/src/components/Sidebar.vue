@@ -383,39 +383,12 @@
       </div>
     </div>
 
-    <!-- New Note Dialog -->
-    <div v-if="showNewNoteModal" class="modal-overlay" @click.self="showNewNoteModal = false">
-      <form class="modal-card" @submit.prevent="handleCreateNote">
-        <h3>{{ t('sidebar.createNewNote') }}</h3>
-        <p class="modal-desc" v-html="t('sidebar.createNoteDesc')"></p>
-        <input
-          v-model="newNotePath"
-          data-testid="create-note-input"
-          type="text"
-          placeholder="note-title.md"
-          class="modal-input"
-          required
-        />
-        <template v-if="availableTemplates.length > 0">
-          <label for="new-note-template-select" class="modal-label">{{ t('sidebar.startFromTemplate') }}</label>
-          <select
-            id="new-note-template-select"
-            v-model="newNoteTemplatePath"
-            data-testid="create-note-template-select"
-            class="modal-input"
-          >
-            <option value="">{{ t('sidebar.blankNote') }}</option>
-            <option v-for="tpl in availableTemplates" :key="tpl.id" :value="tpl.path">
-              {{ tpl.title || tpl.path }}
-            </option>
-          </select>
-        </template>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="showNewNoteModal = false">{{ t('sidebar.cancel') }}</button>
-          <button type="submit" class="btn-primary" data-testid="create-note-submit" :disabled="!newNotePath.trim()">{{ t('sidebar.create') }}</button>
-        </div>
-      </form>
-    </div>
+    <NewNoteDialog
+      v-if="showNewNoteModal"
+      :templates="availableTemplates"
+      @create="handleCreateNote"
+      @close="showNewNoteModal = false"
+    />
 
     <!-- Administration shortcut: its own row, so the header and footer keep their width -->
     <button
@@ -476,6 +449,7 @@ import type { TreeFolder, TreeNode } from './NoteTreeNode.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import LocaleToggle from './LocaleToggle.vue'
 import UserMenu from './UserMenu.vue'
+import NewNoteDialog from './NewNoteDialog.vue'
 import WorkspaceSwitcher from './WorkspaceSwitcher.vue'
 import TenantSwitcher from './TenantSwitcher.vue'
 import BrandMark from './BrandMark.vue'
@@ -547,8 +521,6 @@ const searchQuery = ref('')
 const activeTag = ref<string | null>(null)
 const sortBy = ref<'recent' | 'name' | 'path' | 'manual'>('recent')
 const showNewNoteModal = ref(false)
-const newNotePath = ref('')
-const newNoteTemplatePath = ref('')
 const showMoreMenu = ref(false)
 const showNotifications = ref(false)
 const notifications = computed(() => props.notifications ?? [])
@@ -779,19 +751,9 @@ function clearSearch() {
   emit('search', '')
 }
 
-function handleCreateNote() {
-  const path = newNotePath.value.trim()
-  if (!path) return
-  const targetPath = path.endsWith('.md') ? path : `${path}.md`
-
-  if (newNoteTemplatePath.value) {
-    emit('create-note-from-template', newNoteTemplatePath.value, targetPath)
-  } else {
-    emit('create-note', targetPath)
-  }
-
-  newNotePath.value = ''
-  newNoteTemplatePath.value = ''
+function handleCreateNote(path: string, templatePath: string | null) {
+  if (templatePath) emit('create-note-from-template', templatePath, path)
+  else emit('create-note', path)
   showNewNoteModal.value = false
 }
 </script>
@@ -1324,109 +1286,6 @@ function handleCreateNote() {
 .btn-delete:hover {
   color: var(--color-status-danger);
   background: color-mix(in srgb, var(--color-status-danger) 12%, transparent);
-}
-
-/* Modal overlay — solid, no blur */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-}
-
-.modal-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6);
-  width: 360px;
-  max-width: 90vw;
-  box-shadow: var(--shadow-float);
-}
-
-.modal-card h3 {
-  margin: 0 0 var(--space-2);
-  color: var(--color-text);
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.modal-desc {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-4);
-}
-
-.modal-label {
-  display: block;
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-2);
-}
-
-.modal-input {
-  width: 100%;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-3);
-  color: var(--color-text);
-  margin-bottom: var(--space-4);
-  font-size: 0.875rem;
-  transition: border-color var(--duration-fast) var(--ease-standard);
-}
-
-.modal-input:focus {
-  border-color: var(--color-action);
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.btn-secondary {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  min-height: 36px;
-  font-size: 0.875rem;
-  transition: border-color var(--duration-fast) var(--ease-standard),
-              color var(--duration-fast) var(--ease-standard);
-}
-
-.btn-secondary:hover {
-  border-color: var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.btn-primary {
-  background: var(--color-action);
-  color: var(--color-neutral-0);
-  border: none;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-weight: 500;
-  font-size: 0.875rem;
-  min-height: 36px;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--color-action-hover);
-}
-
-.btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .sidebar-admin-link {

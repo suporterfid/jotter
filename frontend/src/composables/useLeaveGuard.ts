@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { confirmAction } from './confirm'
+import i18n from '../i18n'
 
 /**
  * Ask before leaving a page that holds something the person would lose:
@@ -24,7 +26,8 @@ export function useLeaveGuard(shouldWarn: () => boolean, message: () => string):
   onMounted(() => {
     removeGuard = router.beforeEach((to, from) => {
       if (to.path === from.path || !shouldWarn()) return true
-      return window.confirm(message())
+      // In-app dialog (#484); closing the tab still gets the browser's own.
+      return confirmAction(message(), { title: i18n.global.t('dialog.leaveTitle'), confirmLabel: i18n.global.t('dialog.leave'), danger: true })
     })
     window.addEventListener('beforeunload', onBeforeUnload)
   })

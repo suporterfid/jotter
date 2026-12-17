@@ -345,7 +345,6 @@
       >&times;</button>
     </div>
 
-
     <!-- Command Palette (Cmd + K) -->
     <CommandPalette
       :notes="notes"
@@ -355,6 +354,9 @@
       @toggle-graph="handleToggleGraphView"
       @logout="handleLogout"
     />
+
+    <!-- Every confirmation asked through confirmAction() (#484). -->
+    <ConfirmDialog />
   </div>
   <div v-else class="app-auth-pending" :aria-busy="!authResolved" data-testid="app-auth-pending"></div>
 
@@ -370,6 +372,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, provide } f
 import { useRoute, useRouter } from 'vue-router'
 import { isPageRoute, replaceQueryWithout } from './router'
 import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
+import ConfirmDialog from './components/ConfirmDialog.vue'
 import { SESSION_KEY, createSessionContext } from './composables/session'
 import { WORKSPACE_BRIDGE_KEY } from './composables/workspaceBridge'
 import { useI18n } from 'vue-i18n'
@@ -440,6 +443,7 @@ import PlanBanner from './components/PlanBanner.vue'
 import TermsBanner from './components/TermsBanner.vue'
 import TwoFactorBanner from './components/TwoFactorBanner.vue'
 import StorageBanner from './components/StorageBanner.vue'
+import { confirmAction } from './composables/confirm'
 
 const { t } = useI18n()
 
@@ -1271,7 +1275,7 @@ async function handleRenameBoard(boardId: number, name: string) {
 
 async function handleDeleteBoard(boardId: number) {
   if (!activeWorkspaceId.value) return
-  if (!confirm(t('app.confirmDeleteBoard'))) return
+  if (!(await confirmAction(t('app.confirmDeleteBoard'), { confirmLabel: t('dialog.delete'), danger: true }))) return
   try {
     await deleteBoard(activeWorkspaceId.value, boardId)
     boards.value = boards.value.filter(b => b.id !== boardId)
@@ -1537,7 +1541,7 @@ async function refreshAttachments() {
 
 async function handleDeleteAttachment(attachment: AttachmentItem) {
   if (!activeWorkspaceId.value) return
-  if (!confirm(t('app.confirmDeleteAttachment', { name: attachment.path.split('/').pop() }))) return
+  if (!(await confirmAction(t('app.confirmDeleteAttachment', { name: attachment.path.split('/').pop() }), { confirmLabel: t('dialog.delete'), danger: true }))) return
   try {
     await deleteAttachment(activeWorkspaceId.value, attachment.id)
     attachments.value = attachments.value.filter(a => a.id !== attachment.id)
@@ -1687,7 +1691,7 @@ async function resolveNoteConflictOverwrite() {
 
 async function handleDeleteNote(noteId: number) {
   if (!activeWorkspaceId.value) return
-  if (!confirm(t('app.confirmDeleteNote'))) return
+  if (!(await confirmAction(t('app.confirmDeleteNote'), { confirmLabel: t('dialog.delete'), danger: true }))) return
   const workspaceId = activeWorkspaceId.value
   try {
     await withPendingEditsDiscarded(noteId, async () => {

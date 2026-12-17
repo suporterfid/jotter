@@ -1,5 +1,6 @@
 import { config, mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import App from './App.vue'
 import PageLayout from './components/PageLayout.vue'
 import { currentTestRouter, withTestPageRoutes } from './testing/router'
@@ -232,7 +233,7 @@ describe('App Component', () => {
       let finishSave: (value: typeof savedNote) => void = () => {}
       vi.mocked(updateNote).mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve }))
       vi.mocked(getNoteRevisions).mockClear()
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const confirmSpy = mockConfirm().mockReturnValue(true)
       const wrapper = mount(App, { attachTo: document.body })
       await flushPromises()
       const router = currentTestRouter()
@@ -271,7 +272,7 @@ describe('App Component', () => {
 
     it('does not save pending text for a note that is being deleted', async () => {
       vi.mocked(deleteNote).mockResolvedValueOnce(undefined)
-      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const confirmSpy = mockConfirm().mockReturnValue(true)
       const wrapper = mount(App)
       await flushPromises()
 
@@ -401,7 +402,7 @@ describe('App Component', () => {
   })
 
   it('permanently deletes a trash note after panel confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = mockConfirm().mockReturnValue(true)
     const wrapper = mount(App)
     await flushPromises()
     await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('toggle-trash')
@@ -521,6 +522,29 @@ describe('App workspace switching and persistence', () => {
     expect(currentTestRouter().currentRoute.value.name).toBe('settings-security')
     // The editor stays mounted behind the page.
     expect(wrapper.find('[data-testid="workspace-view"]').exists()).toBe(true)
+  })
+
+  it('asks in the in-app dialog before deleting a note (#484)', async () => {
+    vi.mocked(deleteNote).mockClear()
+    vi.mocked(deleteNote).mockResolvedValue(undefined)
+    const wrapper = mount(App, { attachTo: document.body })
+    await flushPromises()
+
+    wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('delete-note', 10)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="confirm-message"]').text()).toBe('Tem certeza que deseja excluir esta nota?')
+    await wrapper.get('[data-testid="confirm-cancel"]').trigger('click')
+    await flushPromises()
+    expect(deleteNote).not.toHaveBeenCalled()
+
+    wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('delete-note', 10)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="confirm-accept"]').text()).toBe('Excluir')
+    await wrapper.get('[data-testid="confirm-accept"]').trigger('click')
+    await flushPromises()
+    expect(deleteNote).toHaveBeenCalledWith(1, 10)
+    expect(wrapper.find('[data-testid="confirm-dialog"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('opens Import as a page for the open workspace from the sidebar menu (#483)', async () => {
@@ -706,7 +730,7 @@ describe('App tab strip', () => {
       { id: 10, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null, updated_at: '2026-07-27T00:00:00Z' },
     ]).mockResolvedValueOnce([])
     vi.mocked(deleteNote).mockResolvedValueOnce(undefined)
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockConfirm().mockReturnValue(true)
 
     const wrapper = mount(App)
     await flushPromises()

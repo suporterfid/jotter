@@ -1,6 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import i18n from './i18n'
+import { mockConfirm } from './testing/confirm'
 import NoteSharePanel from './components/NoteSharePanel.vue'
 import type { NoteShareState } from './services/types'
 
@@ -32,7 +33,14 @@ describe('NoteSharePanel', () => {
     await wrapper.get('[data-testid="copy-share-link"]').trigger('click')
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith(state.url)
 
+    const confirm = mockConfirm().mockReturnValueOnce(false)
     await wrapper.get('[data-testid="revoke-share-link"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('revoke')).toBeUndefined()
+
+    await wrapper.get('[data-testid="revoke-share-link"]').trigger('click')
+    await flushPromises()
+    expect(confirm).toHaveBeenCalledTimes(2)
     expect(wrapper.emitted('revoke')).toHaveLength(1)
   })
 

@@ -143,8 +143,8 @@ test.describe('OAuth consent for MCP web clients', () => {
     await page.click('[data-testid="page-section-admin-connected-apps"]')
     const row = page.locator('[data-testid^="admin-app-"]', { hasText: clientName }).first()
     await expect(row).toBeVisible()
-    page.once('dialog', (dialog) => dialog.accept())
     await row.locator('[data-testid^="admin-app-revoke-"]').click()
+    await page.click('[data-testid="confirm-accept"]')
     await expect(page.locator('[data-testid^="admin-app-"]', { hasText: clientName })).toHaveCount(0)
 
     expect((await mcp(accessToken)).status()).toBe(401)

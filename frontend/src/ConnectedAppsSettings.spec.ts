@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import ConnectedAppsSettings from './pages/settings/ConnectedAppsSettings.vue'
 
 const apiGet = vi.fn()
@@ -17,7 +18,7 @@ describe('Connected apps settings page (#481)', () => {
     apiGet.mockResolvedValue({ data: { data: [
       { id: 4, client_name: 'Claude', redirect_hosts: ['claude.ai'], workspaces: ['brain'], scopes: ['mcp:read'], last_used_at: null, expires_at: null },
     ] } })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockConfirm().mockReturnValue(true)
 
     const wrapper = mount(ConnectedAppsSettings)
     await flushPromises()

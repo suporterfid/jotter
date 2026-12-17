@@ -51,6 +51,7 @@ import { replaceQueryWithout } from '../router'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../services/api'
+import { confirmAction } from '../composables/confirm'
 
 interface GitHubAppStatus {
   source: 'env' | 'database' | null
@@ -128,7 +129,7 @@ async function register() {
 }
 
 async function forget() {
-  if (!window.confirm(t('vaultStores.githubApp.forgetConfirm'))) return
+  if (!(await confirmAction(t('vaultStores.githubApp.forgetConfirm'), { danger: true }))) return
   loading.value = true
   error.value = ''
   try {

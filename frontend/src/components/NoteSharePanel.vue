@@ -38,6 +38,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteShareState } from '../services/types'
+import { confirmAction } from '../composables/confirm'
 
 const props = withDefaults(defineProps<{
   state: NoteShareState
@@ -76,8 +77,8 @@ function create(): void {
   emit('create', expiry.value || null)
 }
 
-function revoke(): void {
-  if (window.confirm(t('noteShare.revokeConfirm'))) emit('revoke')
+async function revoke(): Promise<void> {
+  if (await confirmAction(t('noteShare.revokeConfirm'), { confirmLabel: t('dialog.revoke'), danger: true })) emit('revoke')
 }
 </script>
 

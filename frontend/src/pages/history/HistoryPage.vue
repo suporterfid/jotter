@@ -136,6 +136,7 @@ import { useWorkspaceBridge } from '../../composables/workspaceBridge'
 import { compareNoteRevisions, getNote, getNoteRevision, getNoteRevisions, restoreNoteRevision } from '../../services/api'
 import type { NoteRevisionComparison, NoteRevisionDiffLineType, NoteRevisionMeta } from '../../services/types'
 import { extractErrorMessage } from '../admin/adminContext'
+import { confirmAction } from '../../composables/confirm'
 
 /**
  * Version history of one note (#483), at
@@ -273,7 +274,7 @@ async function requestComparison(): Promise<void> {
 async function restoreSelected(): Promise<void> {
   const revisionId = selectedRevisionId.value
   if (revisionId === null || restoring.value) return
-  if (!confirm(t('historyPanel.restoreConfirm'))) return
+  if (!(await confirmAction(t('historyPanel.restoreConfirm'), { confirmLabel: t('dialog.restore') }))) return
   restoring.value = true
   error.value = null
   try {

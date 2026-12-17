@@ -47,6 +47,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../services/api'
 import { extractErrorMessage, formatDate } from './adminContext'
+import { confirmAction } from '../../composables/confirm'
 
 // Administration › Connected apps, /admin/connected-apps (#482): every
 // person's OAuth connections (Claude web, ChatGPT…). Each person also sees
@@ -83,7 +84,7 @@ async function fetchOAuthGrants() {
 
 async function revokeOAuthGrant(grant: OAuthGrantRow) {
   const name = grant.client_name || t('connectedApps.unnamed')
-  if (!confirm(t('adminPanel.connectedAppsRevokeConfirm', { name, email: grant.user_email ?? '?' }))) return
+  if (!(await confirmAction(t('adminPanel.connectedAppsRevokeConfirm', { name, email: grant.user_email ?? '?' }), { confirmLabel: t('dialog.revoke'), danger: true }))) return
   loading.value = true
   try {
     await api.delete(`/admin/oauth-grants/${grant.id}`)
