@@ -18,6 +18,11 @@ import CollectionsBoardView from './components/CollectionsBoardView.vue'
 import CollectionsCalendarView from './components/CollectionsCalendarView.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
 import PageLayout from './components/PageLayout.vue'
+import ChangePasswordForm from './pages/settings/ChangePasswordForm.vue'
+import ProfileSettings from './pages/settings/ProfileSettings.vue'
+import { SESSION_KEY, createSessionContext } from './composables/session'
+import { ref } from 'vue'
+import type { AuthUser } from './services/types'
 import { currentTestRouter, withTestPageRoutes } from './testing/router'
 
 vi.mock('./services/api', async (importOriginal) => ({
@@ -54,6 +59,20 @@ describe('Accessibility Audit (axe-core)', () => {
     window.history.replaceState({}, '', '/')
     const seriousOrCritical = results.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))
     expect(seriousOrCritical).toEqual([])
+  })
+
+  it('Settings › Profile and the change-password form have no serious or critical structural accessibility violations (#481)', async () => {
+    const user = ref<AuthUser | null>({ subject_id: 's-1', name: 'Joe', email: 'joe@acme.test', is_admin: false, locale: 'en' })
+    for (const component of [ProfileSettings, ChangePasswordForm]) {
+      const wrapper = mount(component, {
+        attachTo: document.body,
+        global: { provide: { [SESSION_KEY as symbol]: createSessionContext(user, ref('local')) } },
+      })
+      const results = await axe.run(wrapper.element, { rules: { 'color-contrast': { enabled: false } } })
+      wrapper.unmount()
+      const seriousOrCritical = results.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))
+      expect(seriousOrCritical).toEqual([])
+    }
   })
 
   it('ThemeToggle has no serious or critical structural accessibility violations', async () => {

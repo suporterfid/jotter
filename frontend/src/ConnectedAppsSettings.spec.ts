@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import ConnectedAppsModal from './components/ConnectedAppsModal.vue'
+import ConnectedAppsSettings from './pages/settings/ConnectedAppsSettings.vue'
 
 const apiGet = vi.fn()
 const apiDelete = vi.fn().mockResolvedValue({ data: {} })
@@ -12,14 +12,14 @@ vi.mock('./services/api', () => ({
   },
 }))
 
-describe('ConnectedAppsModal', () => {
+describe('Connected apps settings page (#481)', () => {
   it('lists connected apps and revokes one', async () => {
     apiGet.mockResolvedValue({ data: { data: [
       { id: 4, client_name: 'Claude', redirect_hosts: ['claude.ai'], workspaces: ['brain'], scopes: ['mcp:read'], last_used_at: null, expires_at: null },
     ] } })
     vi.spyOn(window, 'confirm').mockReturnValue(true)
 
-    const wrapper = mount(ConnectedAppsModal)
+    const wrapper = mount(ConnectedAppsSettings)
     await flushPromises()
 
     expect(apiGet).toHaveBeenCalledWith('/user/oauth-grants')

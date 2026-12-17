@@ -1,9 +1,9 @@
 <template>
   <div v-if="visible" class="two-factor-banner" role="status" data-testid="two-factor-banner">
     <span>{{ t('twoFactor.bannerRequired') }}</span>
-    <button type="button" class="two-factor-banner-button" data-testid="two-factor-banner-open" @click="$emit('open-profile')">
+    <RouterLink :to="{ name: 'settings-security' }" class="two-factor-banner-button" data-testid="two-factor-banner-open">
       {{ t('twoFactor.bannerAction') }}
-    </button>
+    </RouterLink>
   </div>
 </template>
 
@@ -13,9 +13,8 @@ import { useI18n } from 'vue-i18n'
 import type { TwoFactorStatus } from '../services/types'
 
 // JOTTER_2FA_REQUIRED_FOR_ADMINS: an administrator without two-step
-// verification is sent to "Your profile" before Administration works.
+// verification is sent to Settings › Security before Administration works.
 const props = defineProps<{ status?: TwoFactorStatus | null }>()
-defineEmits<{ (e: 'open-profile'): void }>()
 const { t } = useI18n()
 
 const visible = computed(() => !!props.status?.required && !props.status.enabled)
@@ -42,6 +41,12 @@ const visible = computed(() => !!props.status?.required && !props.status.enabled
   background: transparent;
   border: 1px solid currentColor;
   border-radius: var(--radius-sm);
+  text-decoration: none;
   cursor: pointer;
+}
+
+.two-factor-banner-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }
 </style>

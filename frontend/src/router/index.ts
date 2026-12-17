@@ -1,7 +1,9 @@
 import {
   createRouter,
   createWebHistory,
+  type RouteLocationNormalized,
   type RouteLocationNormalizedLoaded,
+  type RouteLocationRaw,
   type RouteRecordRaw,
   type Router,
   type RouterHistory,
@@ -21,11 +23,39 @@ declare module 'vue-router' {
 
 /**
  * Route table. `/` is the workspace (editor, search, graph and the other
- * views in App.vue). Pages are added by the modals-to-pages PRs (#481–#483):
+ * views in App.vue). Pages come from the modals-to-pages PRs (#481–#483):
  * each one lists its path here and in the server's prefix list
  * (`routes/web.php`: admin, settings, workspaces).
  */
-export const pageRoutes: RouteRecordRaw[] = []
+export const pageRoutes: RouteRecordRaw[] = [
+  {
+    path: '/settings',
+    component: () => import('../pages/settings/SettingsPage.vue'),
+    meta: { page: true },
+    children: [
+      { path: '', redirect: { name: 'settings-notifications' } },
+      { path: 'profile', name: 'settings-profile', meta: { localAuth: true }, component: () => import('../pages/settings/ProfileSettings.vue') },
+      { path: 'security', name: 'settings-security', meta: { localAuth: true }, component: () => import('../pages/settings/SecuritySettings.vue') },
+      { path: 'connected-apps', name: 'settings-connected-apps', component: () => import('../pages/settings/ConnectedAppsSettings.vue') },
+      { path: 'notifications', name: 'settings-notifications', component: () => import('../pages/settings/NotificationSettings.vue') },
+    ],
+  },
+]
+
+/**
+ * Links sent before the pages existed keep working (plan §5). They are
+ * redirected here, on the client, so e-mails already delivered stay valid:
+ * `/?notification-preferences=1[&unsubscribe=<type>]` → /settings/notifications.
+ */
+export function legacyLinkRedirect(to: RouteLocationNormalizedLoaded | RouteLocationNormalized): RouteLocationRaw | undefined {
+  if (to.path !== '/') return undefined
+  if (to.query['notification-preferences'] === '1') {
+    const query = { ...to.query }
+    delete query['notification-preferences']
+    return { name: 'settings-notifications', query, hash: to.hash, replace: true }
+  }
+  return undefined
+}
 
 export function buildRoutes(extraPages: RouteRecordRaw[] = []): RouteRecordRaw[] {
   return [
@@ -39,7 +69,9 @@ export function buildRoutes(extraPages: RouteRecordRaw[] = []): RouteRecordRaw[]
 }
 
 export function createJotterRouter(history: RouterHistory = createWebHistory(), extraPages: RouteRecordRaw[] = []): Router {
-  return createRouter({ history, routes: buildRoutes(extraPages) })
+  const router = createRouter({ history, routes: buildRoutes(extraPages) })
+  router.beforeEach(to => legacyLinkRedirect(to) ?? true)
+  return router
 }
 
 export function isPageRoute(route: Pick<RouteLocationNormalizedLoaded, 'meta'>): boolean {

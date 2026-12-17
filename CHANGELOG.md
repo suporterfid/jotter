@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Settings are pages — 2026-12-17
+
+- **Settings** open as pages instead of modals (#481, epic #478): `/settings/profile` (name and "Your data"), `/settings/security` (change password and two-step verification), `/settings/connected-apps` and `/settings/notifications`. `/settings` opens Notifications. The user menu items and the two-step verification banner link there; the editor stays open behind the page, and Back returns to it. Profile and Security exist only for local accounts, as before.
+- **No more auto-close**: saving the name or the password keeps the confirmation on the page instead of closing everything after 1.5 s, which used to interrupt a two-step setup in progress.
+- **Leaving asks first** when recovery codes are on screen, or a typed name or password is not saved yet, for in-app navigation and for closing or reloading the tab.
+- **Password fields** have visible labels and `autocomplete="current-password"` / `new-password`, so password managers fill them correctly. Notification categories have labels too.
+- **Notification preferences** load when the page opens and are styled (the old panel had no styles and pushed the editor aside). The e-mail link `/?notification-preferences=1[&unsubscribe=<type>]` redirects to the page, also after signing in; the unsubscribe question is asked once and the parameter then leaves the URL. No horizontal scroll at 320 px.
+
 ### Administration panel buttons follow the design tokens — 2026-12-16
 
 - **Administration**: the form submit buttons (Create workspace, Grant access, Create user, Issue token) use the primary action colors, "Add write path" the secondary look, and the close button is a token-styled icon button with an accessible name; disabled and keyboard-focus states are visible. They no longer render with the browser's default style, in the stock theme or with `JOTTER_BRAND_THEME=ttai` (#508).
