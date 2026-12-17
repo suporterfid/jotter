@@ -54,6 +54,18 @@ export const pageRoutes: RouteRecordRaw[] = [
       { path: 'storage', name: 'admin-storage', component: () => import('../pages/admin/AdminStorage.vue') },
     ],
   },
+  {
+    path: '/workspaces/:workspaceId(\\d+)/notes/:noteId(\\d+)/history',
+    name: 'note-history',
+    component: () => import('../pages/history/HistoryPage.vue'),
+    meta: { page: true },
+  },
+  {
+    path: '/workspaces/:workspaceId(\\d+)/import',
+    name: 'workspace-import',
+    component: () => import('../pages/import/ImportPage.vue'),
+    meta: { page: true },
+  },
 ]
 
 /**

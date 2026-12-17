@@ -672,34 +672,19 @@
       @select-note="$emit('select-note', $event)"
       @convert-to-link="handleConvertToLink"
     />
-
-    <!-- Version History Panel -->
-    <HistoryPanel
-      v-if="showHistory"
-      :revisions="revisions"
-      :loading="revisionsLoading"
-      :selected-revision-id="selectedRevisionId"
-      :preview-content="revisionPreviewContent"
-      :preview-loading="revisionPreviewLoading"
-      :comparison="revisionComparison"
-      :comparison-loading="revisionComparisonLoading"
-      @close="showHistory = false"
-      @select-revision="handleSelectRevision"
-      @restore-revision="handleRestoreRevision"
-      @compare-revisions="handleCompareRevisions"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, reactive, watch, computed, nextTick, onBeforeUnmount, onUnmounted, onMounted, useId, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { NoteDetail, NoteMeta, NoteRevisionMeta, NoteRevisionComparison, NoteComment, NoteChecklistItem, NoteActivityEntry, UnlinkedMention, OutgoingLink, NoteShareState } from '../services/types'
+import { useRouter } from 'vue-router'
+import type { NoteDetail, NoteMeta, NoteComment, NoteChecklistItem, NoteActivityEntry, UnlinkedMention, OutgoingLink, NoteShareState } from '../services/types'
 
 const { t } = useI18n()
+const router = useRouter()
 import {
   uploadAttachment,
-  getNoteRevisions, getNoteRevision, compareNoteRevisions, restoreNoteRevision,
   setNoteProperty, deleteNoteProperty,
   getNoteComments, addNoteComment, deleteNoteComment,
   getChecklistItems, createChecklistItem, updateChecklistItem, deleteChecklistItem,
@@ -711,7 +696,6 @@ import MarkdownPreview from './MarkdownPreview.vue'
 import BacklinksPanel from './BacklinksPanel.vue'
 import OutgoingLinksPanel from './OutgoingLinksPanel.vue'
 import UnlinkedMentionsPanel from './UnlinkedMentionsPanel.vue'
-import HistoryPanel from './HistoryPanel.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import ChecklistPanel from './ChecklistPanel.vue'
 import ActivityPanel from './ActivityPanel.vue'
@@ -1002,14 +986,6 @@ async function toggleWatching() {
   }
 }
 
-const showHistory = ref(false)
-const revisions = ref<NoteRevisionMeta[]>([])
-const revisionsLoading = ref(false)
-const selectedRevisionId = ref<number | null>(null)
-const revisionPreviewContent = ref<string | null>(null)
-const revisionPreviewLoading = ref(false)
-const revisionComparison = ref<NoteRevisionComparison | null>(null)
-const revisionComparisonLoading = ref(false)
 
 const comments = ref<NoteComment[]>([])
 const commentsError = ref<string | null>(null)
@@ -1262,7 +1238,6 @@ watch(() => props.note, (newNote) => {
   showAutocomplete.value = false
   showCommentTrigger.value = false
   showCommentComposer.value = false
-  showHistory.value = false
   loadComments(newNote.id)
   loadChecklistItems(newNote.id)
   loadActivity(newNote.id)
@@ -1645,72 +1620,12 @@ function closeSlashMenu() {
   showSlashMenu.value = false
 }
 
-async function openHistory() {
-  showHistory.value = true
-  selectedRevisionId.value = null
-  revisionPreviewContent.value = null
-  revisionComparison.value = null
+// Version history is a page (#483). Pending edits are sent first, so the
+// page compares against what was last typed; the editor stays mounted behind it.
+function openHistory() {
   if (!props.workspaceId) return
-  revisionsLoading.value = true
-  try {
-    revisions.value = await getNoteRevisions(props.workspaceId, props.note.id)
-  } catch (err) {
-    console.error('Failed to load revisions:', err)
-  } finally {
-    revisionsLoading.value = false
-  }
-}
-
-async function handleSelectRevision(revisionId: number) {
-  selectedRevisionId.value = revisionId
-  revisionPreviewContent.value = null
-  if (!props.workspaceId) return
-  revisionPreviewLoading.value = true
-  try {
-    const revision = await getNoteRevision(props.workspaceId, props.note.id, revisionId)
-    revisionPreviewContent.value = revision.content
-  } catch (err) {
-    console.error('Failed to load revision:', err)
-  } finally {
-    revisionPreviewLoading.value = false
-  }
-}
-
-async function handleCompareRevisions(fromRevisionId: number, toRevisionId: number | 'current') {
-  if (!props.workspaceId) return
-  revisionComparisonLoading.value = true
-  try {
-    revisionComparison.value = await compareNoteRevisions(
-      props.workspaceId,
-      props.note.id,
-      fromRevisionId,
-      toRevisionId
-    )
-  } catch (err) {
-    console.error('Failed to compare revisions:', err)
-    revisionComparison.value = null
-  } finally {
-    revisionComparisonLoading.value = false
-  }
-}
-
-async function handleRestoreRevision(revisionId: number) {
-  if (!props.workspaceId) return
-  if (!confirm(t('noteEditor.restoreVersionConfirm'))) return
-  // The restored revision replaces whatever is still waiting to be saved.
-  discardPendingEdits()
-  try {
-    await restoreNoteRevision(props.workspaceId, props.note.id, revisionId)
-    showHistory.value = false
-    // The note.id watch below (guarding autosave's own same-note reload)
-    // otherwise skips refreshing editableContent here too, since a
-    // restore keeps the same note id — force it to treat the upcoming
-    // prop update as a real content change (WY.4, #324).
-    currentNoteId = null
-    emit('select-note', props.note.id)
-  } catch (err) {
-    console.error('Failed to restore revision:', err)
-  }
+  if (currentNoteId !== null) flushPendingEdits(currentNoteId, currentNoteTitle)
+  void router.push({ name: 'note-history', params: { workspaceId: props.workspaceId, noteId: props.note.id } })
 }
 
 async function handleAddProperty(name: string, value: unknown) {

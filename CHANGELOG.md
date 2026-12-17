@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Version history and import are pages — 2026-12-17
+
+- **Version history** opens as a page instead of a modal (#483, epic #478): `/workspaces/{workspace}/notes/{note}/history`. From 1024 px the list of versions sits beside one area that switches between **Content** and **Compare**; below that, the list opens the version, with "Back to versions". Versions are buttons, so the whole flow works by keyboard, and added and removed lines are announced as such.
+- **Current content is the real one.** Opening the history first saves what was typed in the last second, and the page waits for that save before loading.
+- **After a restore** the note opens with the restored text right away; nothing pending is saved over it.
+- **"Compare from"** is filled as soon as the list loads, so Compare works without picking a version first.
+- **Import** is a page instead of a modal: `/workspaces/{workspace}/import`, from the sidebar's More menu. The file, source and overwrite fields have labels; ticking "overwrite" says plainly that existing notes at the same path will be replaced. Sending, failure and the result (imported, skipped, and each file that failed) stay on the page; the modal closed as soon as the upload started. Leaving while the upload runs asks first.
+
 ### Administration is a page — 2026-12-17
 
 - **Administration** opens as a page instead of a modal (#482, epic #478): one route per section, `/admin/workspaces` (default for `/admin`), `/members`, `/users`, `/mcp-tokens`, `/connected-apps` and `/storage`. Reloading keeps the section. Each section loads only its own data when it opens, instead of everything at once.

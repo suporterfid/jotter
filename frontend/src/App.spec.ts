@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.vue'
 import PageLayout from './components/PageLayout.vue'
 import { currentTestRouter, withTestPageRoutes } from './testing/router'
-import { createNote, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
+import { createNote, getNoteRevisions, restoreNoteRevision, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
 
 vi.mock('./services/api', () => ({
   // Settings pages (#481).
@@ -74,6 +74,14 @@ vi.mock('./services/api', () => ({
   queueWorkspacePdfExport: vi.fn().mockResolvedValue({ id: 'export-1', status: 'queued', scope: 'workspace' }),
   getWorkspacePdfExport: vi.fn().mockResolvedValue({ id: 'export-1', status: 'ready', scope: 'workspace' }),
   downloadWorkspacePdfExport: vi.fn(),
+  // History and import pages (#483).
+  getNoteRevisions: vi.fn().mockResolvedValue([
+    { id: 5, note_id: 10, content_hash: 'r'.repeat(64), actor_id: null, created_at: '2026-07-26T00:00:00Z' },
+  ]),
+  getNoteRevision: vi.fn().mockResolvedValue({ id: 5, note_id: 10, workspace_id: 1, content_hash: 'r'.repeat(64), actor_id: null, created_at: '2026-07-26T00:00:00Z', content: '# Restored' }),
+  compareNoteRevisions: vi.fn(),
+  restoreNoteRevision: vi.fn().mockResolvedValue(undefined),
+  importWorkspaceArchive: vi.fn(),
 }))
 
 // The real Milkdown editor arms 3s readiness timers that can fire after the
@@ -217,6 +225,47 @@ describe('App Component', () => {
       await new Promise((resolve) => setTimeout(resolve, 1100))
       await flushPromises()
       expect(updateNote).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('saves pending text before the history page loads, then reloads the editor with the restored version (#483)', async () => {
+      let finishSave: (value: typeof savedNote) => void = () => {}
+      vi.mocked(updateNote).mockImplementationOnce(() => new Promise(resolve => { finishSave = resolve }))
+      vi.mocked(getNoteRevisions).mockClear()
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const wrapper = mount(App, { attachTo: document.body })
+      await flushPromises()
+      const router = currentTestRouter()
+
+      await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Welcome, edited')
+      await wrapper.find('[data-testid="history-btn"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'))
+      expect(updateNote).toHaveBeenCalledWith(1, 10, '# Welcome, edited', baseHash)
+      await flushPromises()
+      // The page waits for the save, so "Current content" is what was typed.
+      expect(getNoteRevisions).not.toHaveBeenCalled()
+      finishSave(savedNote)
+      await vi.waitFor(() => expect(wrapper.findAll('[data-testid="revision-item"]')).toHaveLength(1))
+      expect(getNoteRevisions).toHaveBeenCalledWith(1, 10)
+
+      // The server now holds the restored version.
+      vi.mocked(getNote).mockImplementation(async (_workspaceId, noteId) => ({
+        id: noteId, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null,
+        updated_at: '2026-07-29T00:00:00Z', content: '# Restored', backlinks: [], content_hash: 'c'.repeat(64),
+      }))
+      await wrapper.find('[data-testid="revision-item"]').trigger('click')
+      await flushPromises()
+      await wrapper.find('[data-testid="revision-restore-btn"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('workspace'))
+      await flushPromises()
+
+      expect(restoreNoteRevision).toHaveBeenCalledWith(1, 10, 5)
+      expect((wrapper.find('[data-testid="markdown-textarea"]').element as HTMLTextAreaElement).value).toBe('# Restored')
+      // Nothing saves over the restored version afterwards.
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+      await flushPromises()
+      expect(updateNote).toHaveBeenCalledTimes(1)
+      confirmSpy.mockRestore()
       wrapper.unmount()
     })
 
@@ -472,6 +521,20 @@ describe('App workspace switching and persistence', () => {
     expect(currentTestRouter().currentRoute.value.name).toBe('settings-security')
     // The editor stays mounted behind the page.
     expect(wrapper.find('[data-testid="workspace-view"]').exists()).toBe(true)
+  })
+
+  it('opens Import as a page for the open workspace from the sidebar menu (#483)', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+
+    await wrapper.find('[data-testid="more-actions-btn"]').trigger('click')
+    await wrapper.find('[data-testid="import-workspace-btn"]').trigger('click')
+
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="import-form"]').exists()).toBe(true))
+    expect(currentTestRouter().currentRoute.value.name).toBe('workspace-import')
+    expect(currentTestRouter().currentRoute.value.params).toEqual({ workspaceId: '1' })
+    wrapper.unmount()
+    window.history.replaceState({}, '', '/')
   })
 
   it('opens Administration as a page from the sidebar (#482)', async () => {

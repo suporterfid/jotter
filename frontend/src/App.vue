@@ -55,7 +55,6 @@
       @toggle-audit-log="handleToggleAuditLog"
       @toggle-analytics="handleToggleAnalytics"
       @toggle-trash="handleToggleTrash"
-      @import-workspace="handleImportWorkspace"
       @export-workspace="handleExportWorkspace"
       @export-workspace-pdf="handleExportWorkspacePdf"
       @toggle-link-report="handleToggleLinkReport"
@@ -372,6 +371,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { isPageRoute, replaceQueryWithout } from './router'
 import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
 import { SESSION_KEY, createSessionContext } from './composables/session'
+import { WORKSPACE_BRIDGE_KEY } from './composables/workspaceBridge'
 import { useI18n } from 'vue-i18n'
 import i18n from './i18n'
 import Sidebar from './components/Sidebar.vue'
@@ -412,7 +412,6 @@ import {
   getOrCreateDailyNote,
   getAuditLogs,
   getWorkspaceAnalytics,
-  importWorkspaceArchive,
   getLinkReport,
   publishWorkspace,
   queueWorkspacePdfExport,
@@ -437,7 +436,6 @@ import { resolveWikilinkTarget } from './services/wikilinks'
 import { useSplitPanes, type PaneId } from './composables/useSplitPanes'
 import { setExternalEmbedAllowedHosts } from './services/externalEmbeds'
 import { brand, setBrand } from './services/brand'
-import type { ImportSource } from './services/api'
 import PlanBanner from './components/PlanBanner.vue'
 import TermsBanner from './components/TermsBanner.vue'
 import TwoFactorBanner from './components/TwoFactorBanner.vue'
@@ -1426,26 +1424,6 @@ async function refreshLinkReport() {
   }
 }
 
-async function handleImportWorkspace(archive: File, overwrite: boolean, source: ImportSource = 'generic') {
-  if (!activeWorkspaceId.value) return
-  try {
-    const result = await importWorkspaceArchive(activeWorkspaceId.value, archive, overwrite, source)
-    await refreshNotesList()
-    const parts = [
-      t('app.importedCount', { count: result.extracted_count }),
-      t('app.skippedCount', { count: result.skipped_count }),
-    ]
-    if (result.errors.length > 0) parts.push(t('app.errorCount', { count: result.errors.length }))
-    successMessage.value = t('app.importComplete', { parts: parts.join(', ') })
-    if (result.errors.length > 0) {
-      console.error('Import errors:', result.errors)
-    }
-  } catch (err: any) {
-    console.error('Failed to import workspace archive:', err)
-    errorMessage.value = t('app.failedImportArchive', { message: err.response?.data?.message || err.message || t('app.unknownError') })
-  }
-}
-
 function handleExportWorkspace() {
   if (!activeWorkspaceId.value) return
   window.location.href = `/api/workspaces/${activeWorkspaceId.value}/export`
@@ -1620,7 +1598,18 @@ async function handleDailyNote() {
   }
 }
 
-async function handleUpdateNote(noteId: number, content: string) {
+// Saves still in flight, so the history page can wait for the edits the
+// editor flushed on its way there (#483).
+const pendingNoteSaves = new Set<Promise<void>>()
+
+function handleUpdateNote(noteId: number, content: string): Promise<void> {
+  const save = saveNoteContent(noteId, content)
+  pendingNoteSaves.add(save)
+  void save.finally(() => pendingNoteSaves.delete(save))
+  return save
+}
+
+async function saveNoteContent(noteId: number, content: string) {
   if (!activeWorkspaceId.value) return
   if (discardPendingEditsFor.has(noteId)) return
   // While a conflict is open, keep the newest local text and stop autosaving it.
@@ -1639,6 +1628,32 @@ async function handleUpdateNote(noteId: number, content: string) {
     }
     console.error('Failed to update note:', err)
   }
+}
+
+// History and import pages (#483) reach the workspace view through this.
+provide(WORKSPACE_BRIDGE_KEY, {
+  activeWorkspaceId,
+  waitForPendingSaves: async () => {
+    while (pendingNoteSaves.size > 0) await Promise.allSettled([...pendingNoteSaves])
+  },
+  refreshNotes: refreshNotesList,
+  revisionRestored: handleRevisionRestored,
+})
+
+async function handleRevisionRestored(workspaceId: number, noteId: number): Promise<void> {
+  if (workspaceId !== activeWorkspaceId.value) {
+    await leavePage()
+    return
+  }
+  noteBaseHashes.delete(noteId)
+  // The editor keeps its text on a same-id reload, so it is remounted once the
+  // restored content is loaded. Anything still pending is dropped, not saved
+  // over the revision (plan R2).
+  await withPendingEditsDiscarded(noteId, async () => {
+    await handleSelectNote(noteId)
+    if (secondaryActiveNoteId.value === noteId) await loadNoteInPane('secondary', noteId)
+    editorReloadNonce.value++
+  })
 }
 
 async function resolveNoteConflictReload() {

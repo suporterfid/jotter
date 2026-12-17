@@ -1,4 +1,5 @@
 import { config, mount, flushPromises } from '@vue/test-utils'
+import { currentTestRouter } from './testing/router'
 import { defineComponent } from 'vue'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -41,18 +42,9 @@ vi.mock('./services/api', () => ({
     id: 1, actor_name: 'Admin', content: 'placeholder', anchor_line: null, created_at: '2026-08-03T00:00:00Z',
   }),
   getNote: vi.fn(),
-  getNoteRevisions: vi.fn().mockResolvedValue([]),
-  getNoteRevision: vi.fn().mockResolvedValue({ id: 1, note_id: 1, content_hash: 'hash', actor_id: null, created_at: '2026-08-01T00:00:00Z', workspace_id: 1, content: 'content' }),
-  compareNoteRevisions: vi.fn().mockResolvedValue({
-    from: { id: 1, note_id: 1, content_hash: 'hash', actor_id: null, created_at: '2026-08-01T00:00:00Z' },
-    to: { id: null, note_id: 1, content_hash: 'current', actor_id: null, created_at: null },
-    changed: false,
-    lines: [],
-  }),
   getNoteActivity: vi.fn().mockResolvedValue([]),
   getChecklistItems: vi.fn().mockResolvedValue([]),
   getWorkspaceProperties: vi.fn().mockResolvedValue([]),
-  restoreNoteRevision: vi.fn().mockResolvedValue(undefined),
   setNoteWatching: vi.fn().mockResolvedValue(true),
   getNoteShare: vi.fn().mockResolvedValue({ active: false, url: null, expires_at: null, revoked_at: null }),
   createNoteShare: vi.fn().mockResolvedValue({ active: true, url: 'https://example.test/share/token', token: 'token', expires_at: null, revoked_at: null }),
@@ -67,7 +59,7 @@ vi.mock('./services/api', () => ({
   requestNoteChanges: vi.fn(),
 }))
 
-import { getNoteComments, setNoteProperty, deleteNoteProperty, addNoteComment, getNote, getOutgoingLinks, getNoteRevisions, compareNoteRevisions, restoreNoteRevision, setNoteWatching, getNoteShare, createNoteShare } from './services/api'
+import { getNoteComments, setNoteProperty, deleteNoteProperty, addNoteComment, getNote, getOutgoingLinks, setNoteWatching, getNoteShare, createNoteShare } from './services/api'
 
 function makeNote(overrides: Partial<NoteDetail> = {}): NoteDetail {
   return {
@@ -442,6 +434,27 @@ describe('NoteEditor autosave', () => {
 
     expect(wrapper.emitted('update-note')).toBeTruthy()
     expect(wrapper.emitted('update-note')!.length).toBe(1)
+  })
+
+  it('opening the history sends pending edits first, then opens the history page (#483)', async () => {
+    const wrapper = mount(NoteEditor, {
+      props: { note: makeNote(), allNotes: [], workspaceId: 1 },
+    })
+    const router = currentTestRouter()
+
+    await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Test Note\nunsaved')
+    expect(wrapper.emitted('update-note')).toBeFalsy()
+    await wrapper.find('[data-testid="history-btn"]').trigger('click')
+
+    expect(wrapper.emitted('update-note')).toEqual([[1, '# Test Note\nunsaved']])
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'))
+    expect(router.currentRoute.value.params).toEqual({ workspaceId: '1', noteId: '1' })
+
+    // The debounce was cleared by the flush: nothing is sent twice.
+    vi.advanceTimersByTime(2000)
+    expect(wrapper.emitted('update-note')).toHaveLength(1)
+    wrapper.unmount()
+    window.history.replaceState({}, '', '/')
   })
 
   it('manual Ctrl+S save flushes immediately without a stale duplicate autosave', async () => {
@@ -1506,57 +1519,6 @@ describe('NoteEditor selection-driven features on the Live surface (WY.4, #324)'
 
     expect(addNoteComment).toHaveBeenCalledWith(1, 1, 'Nice section.', 7)
 
-    wrapper.unmount()
-  })
-
-  it('restoring a revision (same note id, new content) refreshes the Live surface', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const wrapper = mount(NoteEditor, {
-      props: { note: makeNote({ content: '# Original\n' }), allNotes: [], workspaceId: 1 },
-      attachTo: document.body,
-      global: { stubs: { NoteEditorWysiwyg: false } },
-    })
-    await flushPromises()
-    await wrapper.find('[data-testid="view-mode-live"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('h1').text()).toBe('Original')
-
-    await wrapper.find('[data-testid="history-btn"]').trigger('click')
-    await flushPromises()
-    wrapper.findComponent({ name: 'HistoryPanel' }).vm.$emit('restore-revision', 1)
-    await flushPromises()
-
-    expect(restoreNoteRevision).toHaveBeenCalledWith(1, 1, 1)
-    // Real app: the parent handles `select-note` by re-fetching the same
-    // note id with the restored content and passing a new `note` prop —
-    // this is the read-path half of that round trip (WY.1's harness
-    // already guarantees the write/re-parse half is lossless).
-    expect(wrapper.emitted('select-note')![0]).toEqual([1])
-    await wrapper.setProps({ note: makeNote({ content: '# Restored\n' }) })
-    await flushPromises()
-
-    expect(wrapper.find('h1').text()).toBe('Restored')
-
-    confirmSpy.mockRestore()
-    wrapper.unmount()
-  })
-
-  it('compares the selected revision with the current content', async () => {
-    vi.mocked(getNoteRevisions).mockResolvedValueOnce([
-      { id: 2, note_id: 1, content_hash: 'hash-2', actor_id: null, created_at: '2026-08-02T00:00:00Z' },
-      { id: 1, note_id: 1, content_hash: 'hash-1', actor_id: null, created_at: '2026-08-01T00:00:00Z' },
-    ])
-    const wrapper = mount(NoteEditor, {
-      props: { note: makeNote(), allNotes: [], workspaceId: 1 },
-    })
-    await wrapper.find('[data-testid="history-btn"]').trigger('click')
-    await flushPromises()
-    const panel = wrapper.findComponent({ name: 'HistoryPanel' })
-    await panel.get('[data-testid="revision-compare-from"]').setValue('1')
-    await panel.get('[data-testid="revision-compare-btn"]').trigger('click')
-    await flushPromises()
-
-    expect(compareNoteRevisions).toHaveBeenCalledWith(1, 1, 1, 'current')
     wrapper.unmount()
   })
 })

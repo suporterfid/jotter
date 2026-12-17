@@ -1,5 +1,6 @@
 /*
- * Shared look of the routed pages (settings #481, administration #482).
+ * Shared look of the routed pages (settings #481, administration #482,
+ * history and import #483).
  * Imported scoped by each page (`<style scoped src="../page-forms.css">`),
  * so the classes stay local. Canonical tokens only (styles/tokens.css).
  */
@@ -91,6 +92,12 @@
   color: var(--color-success-fg);
   background: var(--color-success-bg);
   border-color: var(--color-success-border);
+}
+
+.settings-alert-warning {
+  color: var(--color-warning-fg);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
 }
 
 .settings-actions {
