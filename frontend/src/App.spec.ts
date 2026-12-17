@@ -270,6 +270,31 @@ describe('App Component', () => {
       wrapper.unmount()
     })
 
+    it('shows the server version after "Reload" on a conflict, and the next save is based on it', async () => {
+      vi.mocked(updateNote).mockRejectedValueOnce({ response: { status: 409, data: { current_sha256: 'c'.repeat(64) } } })
+      const wrapper = mount(App)
+      await flushPromises()
+      wrapper.findComponent({ name: 'EditorPane' }).vm.$emit('update-note', 10, '# Mine')
+      await flushPromises()
+      expect(wrapper.find('[data-testid="note-conflict-banner"]').exists()).toBe(true)
+
+      // Someone else saved "# Theirs" meanwhile.
+      vi.mocked(getNote).mockImplementation(async (_workspaceId, noteId) => ({
+        id: noteId, path: 'welcome.md', title: 'Welcome Note', frontmatter: null, sort_position: null,
+        updated_at: '2026-07-29T00:00:00Z', content: '# Theirs', backlinks: [], content_hash: 'c'.repeat(64),
+      }))
+      await wrapper.find('[data-testid="note-conflict-reload"]').trigger('click')
+      await flushPromises()
+
+      const textarea = wrapper.find('[data-testid="markdown-textarea"]')
+      expect((textarea.element as HTMLTextAreaElement).value).toBe('# Theirs')
+      await textarea.setValue('# Theirs, then mine')
+      await new Promise((resolve) => setTimeout(resolve, 1100))
+      await flushPromises()
+      expect(updateNote).toHaveBeenLastCalledWith(1, 10, '# Theirs, then mine', 'c'.repeat(64))
+      wrapper.unmount()
+    })
+
     it('does not save pending text for a note that is being deleted', async () => {
       vi.mocked(deleteNote).mockResolvedValueOnce(undefined)
       const confirmSpy = mockConfirm().mockReturnValue(true)

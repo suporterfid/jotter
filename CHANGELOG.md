@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — conflict reload — 2026-12-17
+
+- **"Reload" on a save conflict** now shows the version saved by the other person. It kept showing your own text, and the next autosave, now carrying the new version's hash, silently replaced the other person's version. The editor is remounted only after the server's note has loaded.
+
 ### Dialogs and confirmations — 2026-12-17
 
 - **Confirmations** (delete a note, an attachment, a board or a user; revoke a link, a token or an app; archive a workspace; move or roll back storage; restore a version; unsubscribe; leave a page with unsaved work) are asked in the app's own dialog instead of the browser's (#484, epic #478). The dialog names the action on its button ("Delete", "Revoke"), styles destructive ones in red, and starts with the focus on Cancel, so Enter alone never confirms. Closing or reloading the tab still gets the browser's own warning.
