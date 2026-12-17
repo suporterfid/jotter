@@ -19,6 +19,7 @@ As of 2026-08-20, every previously-tracked Milestone and Confluence-parity issue
 
 All roadmap/spec decisions are resolved — see `docs/decisions.md`. New decision work must add a dated decision record before implementation is planned.
 
+- **Cloud-drive vault stores over OAuth (Dropbox first, then OneDrive; Google Drive as export only).** Planned 2026-12-17 in `docs/20261217-jotter-oauth-cloud-drive-vaults-plan.md`. Needs the owner's answer on O1–O9 and a dated decision record (#523) before any code. See *Cloud-drive vaults over OAuth* below.
 - ~~**Pluggable per-workspace vault stores.**~~ **Decided 2026-11-13** (`docs/decisions.md`, "Pluggable vault stores", #434). Moved to the implementation queue: see *Pluggable vault stores epic* below.
 
 ## Current implementation queue
@@ -41,6 +42,16 @@ Audit of `/api/mcp` and the embedded OAuth server against the MCP field guide (C
 ## Several brains epic (#469, opened 2026-12-15)
 
 One instance serving several existing brain repositories (one workspace per GitHub repository), read and written over MCP by web AIs, CLI agents and Hermes instances. Owner decisions D-10 (`jotter-brain` stays out) and D-11 (adopt the others; agents write only through MCP). Slices: #470 `read_note` text in `structuredContent`; #471 commits name the writer; #472 instructions from `AGENTS.md` and `write_access`; #473 secret check on every write (class 2, `config/*`); #474 adopt repositories (UI + bulk) and the setup return without state; #475 Storage tab polish; #476 this guide (`docs/mcp-clients.md` §4a); #492 visible Administration entry for admins (#475 item 5). Deployed 2026-12-16 (`0.0.0-2c066d2`, #470–#476). **Next (owner):** adopt the remaining brains from the UI, issue one token per agent.
+
+## Cloud-drive vaults over OAuth (#520, planned 2026-12-17)
+
+Plan: `docs/20261217-jotter-oauth-cloud-drive-vaults-plan.md`. Extends the "Pluggable vault stores" decision with OAuth-connected drivers. One PR per phase, each merged before the next.
+
+1. **#521 — common OAuth base + Dropbox** (≈ 12–17 days): #523 decision record (O1–O9) → #524 spike D-V1–D-V8 (parallel) → #525 OAuth base (provider app registrations, connect/callback with `state` + PKCE, token refresh with a lock, `reauth_required`, generic webhook) → #526 connect → #527 `DropboxVaultStore` (synchronous writes with `rev`) → #528 webhook + cursor + mass-deletion guard → #529 `vault:move` and lifecycle → #530 launch (guide, legal text, beta, Dropbox production status).
+2. **#522 — OneDrive / SharePoint** (on hold until Dropbox is in beta; #531–#533): App folder scope, `If-Match`, delta query, daily subscription renewal.
+3. **#534 — Google Drive as an export/backup destination only** (on hold): `drive.file` cannot see files created outside Jotter and the full `drive` scope needs Google's restricted-scope security assessment (plan §7).
+
+**Next action (owner):** answer O1–O9 (plan §9), mainly O3 and O9; register a Dropbox test app for the spike.
 
 ## Pluggable vault stores epic (#429, planned 2026-11-13)
 
