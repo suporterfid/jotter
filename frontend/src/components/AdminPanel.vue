@@ -3,7 +3,7 @@
     <div class="admin-modal-container">
       <div class="admin-header">
         <h2>{{ t('adminPanel.title') }}</h2>
-        <button class="close-btn" @click="close">&times;</button>
+        <button type="button" class="close-btn" data-testid="admin-panel-close" :aria-label="t('adminPanel.close')" :title="t('adminPanel.close')" @click="close">&times;</button>
       </div>
 
       <div class="admin-tabs">
@@ -65,7 +65,7 @@
           <input v-model="newWs.name" :placeholder="t('adminPanel.workspaceName')" data-testid="admin-new-workspace-name" required />
           <input v-model="newWs.slug" :placeholder="t('adminPanel.slugPlaceholder')" data-testid="admin-new-workspace-slug" required />
           <input v-model="newWs.vault_path" :placeholder="t('adminPanel.vaultPath')" data-testid="admin-new-workspace-vault-path" required />
-          <button type="submit" data-testid="admin-new-workspace-submit" :disabled="loading">{{ t('adminPanel.createWorkspaceSubmit') }}</button>
+          <button type="submit" class="primary-btn" data-testid="admin-new-workspace-submit" :disabled="loading">{{ t('adminPanel.createWorkspaceSubmit') }}</button>
         </form>
 
         <h3>{{ t('adminPanel.workspacesList') }}</h3>
@@ -123,7 +123,7 @@
             <option value="editor">{{ t('adminPanel.roleEditor') }}</option>
             <option value="viewer">{{ t('adminPanel.roleViewer') }}</option>
           </select>
-          <button type="submit" :disabled="loading">{{ t('adminPanel.grantAccess') }}</button>
+          <button type="submit" class="primary-btn" :disabled="loading">{{ t('adminPanel.grantAccess') }}</button>
         </form>
 
         <ul class="admin-list" v-if="selectedWsId">
@@ -177,7 +177,7 @@
           <label class="checkbox-label">
             <input type="checkbox" v-model="newUser.is_admin" /> {{ t('adminPanel.isAdmin') }}
           </label>
-          <button type="submit" :disabled="loading">{{ t('adminPanel.createUser') }}</button>
+          <button type="submit" class="primary-btn" :disabled="loading">{{ t('adminPanel.createUser') }}</button>
         </form>
 
         <h3>{{ t('adminPanel.usersList') }}</h3>
@@ -236,7 +236,7 @@
               </label>
               <button type="button" class="warning-btn" @click="newToken.write_paths.splice(index, 1)">{{ t('adminPanel.mcpRemove') }}</button>
             </div>
-            <button type="button" @click="newToken.write_paths.push({ glob: '', ops: ['create'] })">{{ t('adminPanel.mcpAddWritePath') }}</button>
+            <button type="button" class="secondary-btn" @click="newToken.write_paths.push({ glob: '', ops: ['create'] })">{{ t('adminPanel.mcpAddWritePath') }}</button>
             <input v-model="newToken.client_slug" :placeholder="t('adminPanel.mcpClientSlug')" data-testid="admin-mcp-client" />
           </fieldset>
 
@@ -247,7 +247,7 @@
             </select>
           </label>
 
-          <button type="submit" data-testid="admin-mcp-submit" :disabled="loading">{{ t('adminPanel.mcpCreateTokenSubmit') }}</button>
+          <button type="submit" class="primary-btn" data-testid="admin-mcp-submit" :disabled="loading">{{ t('adminPanel.mcpCreateTokenSubmit') }}</button>
         </form>
 
         <div v-if="issuedToken" class="admin-issued-token" data-testid="admin-mcp-issued">
@@ -888,5 +888,53 @@ watch(() => props.isOpen, (val) => {
 .warning-btn { background: var(--color-status-warning); color: var(--color-text-inverse); border: none; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
 .success-btn { background: var(--color-status-success); color: var(--color-neutral-0); border: none; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
 .secondary-btn { background: transparent; border: 1px solid var(--color-border); color: var(--color-text); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; }
+.primary-btn {
+  align-self: flex-start;
+  background: var(--color-action-primary);
+  border: 1px solid var(--color-action-primary);
+  color: var(--color-action-primary-content);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.primary-btn:hover:not(:disabled) {
+  background: var(--color-action-primary-hover);
+  border-color: var(--color-action-primary-hover);
+}
+.primary-btn:active:not(:disabled) {
+  background: var(--color-action-primary-active);
+}
+.primary-btn, .secondary-btn, .danger-btn, .warning-btn, .success-btn {
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.secondary-btn:hover:not(:disabled) { background: var(--color-surface-emphasis); }
+.close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.close-btn:hover {
+  color: var(--color-text);
+  background: var(--color-surface-emphasis);
+}
+.admin-modal-container button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.admin-modal-container button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
 </style>
 

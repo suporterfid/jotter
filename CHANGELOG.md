@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Administration panel buttons follow the design tokens — 2026-12-16
+
+- **Administration**: the form submit buttons (Create workspace, Grant access, Create user, Issue token) use the primary action colors, "Add write path" the secondary look, and the close button is a token-styled icon button with an accessible name; disabled and keyboard-focus states are visible. They no longer render with the browser's default style, in the stock theme or with `JOTTER_BRAND_THEME=ttai` (#508).
+
 ### Theme "System" follows the OS live — 2026-12-16
 
 - **Theme**: with "System" selected, the app now switches between light and dark when the OS does, without a reload (the resolved theme was computed once and never recomputed). An explicit Light or Dark choice still wins (#507).
