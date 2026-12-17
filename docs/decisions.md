@@ -390,6 +390,45 @@ Can a tenant keep a workspace's vault somewhere other than the local folder that
 
 ---
 
+## Decision — Cloud-drive vault stores over OAuth: Dropbox, then OneDrive, then Google Drive (#520 / #523)
+
+**Decided 2026-12-17** by the product owner. **Extends** "Pluggable vault stores" (2026-11-13, #429 / #434) with new store kinds; it does not supersede it, and D1–D10 and G1–G5 stay as decided. O9 was chosen on a decision card (Google Drive as a live vault with the light scope); O1–O8 were accepted as proposed when the owner asked to merge the plan and proceed.
+
+Source: `docs/20261217-jotter-oauth-cloud-drive-vaults-plan.md` (§4 common OAuth base, §5 Dropbox, §6 OneDrive, §7 Google Drive, §9 proposals O1–O9).
+
+### Question
+
+Can a tenant connect a workspace's vault to a consumer or business cloud drive (Dropbox, OneDrive, Google Drive) through OAuth, and how do those stores fit the existing `VaultStore` contract?
+
+### Selected contract
+
+1. **New drivers behind `VaultStore`.** `dropbox` first, then `onedrive`, then `google_drive`. They stay off unless the operator lists them in `JOTTER_VAULT_DRIVERS` (D10). The portable file layout and the store-is-authoritative rule are unchanged.
+2. **O1 — one operator OAuth app per provider**, stored encrypted in `oauth_app_registrations` from the administration screen; `.env` wins when set.
+3. **O2 — one common OAuth client base and generic webhook**, written with Dropbox and reused by the others: authorization code with single-use `state` and PKCE S256 always, durable refresh token only (encrypted in `vault_stores.credentials`), refresh under a per-store lock, `reauth_required` status that makes the workspace read-only with a Reconnect action, revocation on disconnect. Jotter as an OAuth **client** shares no tables or routes with the embedded MCP OAuth **server**.
+4. **O3 — Dropbox writes are synchronous** with `rev` compare-and-swap (`mode=update`, `parent_rev`), like S3 (D4); a stale `rev` is a 409. The content SHA-256 stays the version MCP and WebDAV see. Fallback if the spike (#524) fails its latency or contention checks: the GitHub write-behind journal, without changing the `VaultStore` contract.
+5. **O4 — app-folder scopes only**: Dropbox *App folder*, OneDrive `Files.ReadWrite.AppFolder`, Google `drive.file`. Full-drive access is refused in v1.
+6. **O5 — one store per connected account**, several workspaces by prefix (the S3 model, not GitHub's one repository per workspace).
+7. **O6 — order**: common OAuth base + Dropbox (#521) → OneDrive (#522) → Google Drive (#534). One PR per phase, each merged before the next.
+8. **O7 — freshness targets**: Dropbox ≤ 10 s (p95) with the webhook; OneDrive ≤ 1 min (Microsoft documents < 1 min average, 6 h worst case); every driver ≤ 5 min through the `vault:pull` fallback.
+9. **O8 — disconnect and `tenant:delete`** revoke the token and drop the local index; the files stay in the customer's account, who controls that copy. The disconnect screen offers a move back to the local folder first.
+10. **O9 — Google Drive is a live vault with `drive.file`.** That scope cannot see files created outside Jotter, so new external files enter through a **Bring files from Drive** action (Google Picker); edits to files Jotter already knows come back through the change feed. The restricted `drive` scope is refused (Google restricted-scope verification and annual security assessment). `capabilities()->conditionalWrite` is false for this driver: it checks the file `version` right before writing and relies on D8 conflict copies for the remaining race.
+11. **Shared-hosting rules still hold** (spec §4): pure PHP over HTTP, webhook work after the response, background work through `schedule:run`, no long-polling or daemons.
+
+### Options considered
+
+- **Write-behind journal for Dropbox** (the GitHub model): kept only as the fallback; Dropbox has native compare-and-swap, so synchronous writes keep MCP/WebDAV conflict semantics without a queue.
+- **Full-drive scopes**: rejected; they expose the customer's whole drive and, for Google, trigger the restricted-scope assessment.
+- **Google Drive as an export/backup destination only**: considered and not chosen by the owner.
+- **Google Drive with the full `drive` scope**: rejected for its yearly assessment cost.
+
+### Consequences
+
+- Implemented as epic #520: #521 (#523 this record, #524 spike, #525 OAuth base, #526–#530 Dropbox), #522 (#531–#533 OneDrive), #534 (Google Drive).
+- The operator must obtain Dropbox production status within two weeks of 50 linked accounts and Microsoft publisher verification before opening the OneDrive beta (#530, #531).
+- The Google Drive connection screen and guide must state that files created outside Jotter appear only after being picked.
+
+---
+
 ## Decision — Optional brand theme presets (`JOTTER_BRAND_THEME`, first preset `ttai`)
 
 **Decided 2026-12-16** by the product owner. Extends "Single engine; hosting is configuration, not a fork" (2026-08-31); it does not supersede it.

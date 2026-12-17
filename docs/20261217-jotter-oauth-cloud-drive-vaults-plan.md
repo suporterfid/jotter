@@ -1,7 +1,7 @@
 # Vault da organização no Dropbox, OneDrive ou Google Drive (conectores OAuth) — plano em fases
 
 - **Data:** 2026-12-17
-- **Status:** Plano proposto. Nenhum código antes do registro de decisão (Fase 0, regra de `BACKLOG.md` e `AGENTS.md`).
+- **Status:** Aprovado em 2026-12-17. Decisão registrada em `docs/decisions.md`, "Cloud-drive vault stores over OAuth" (#523).
 - **Pedido do dono do produto (2026-12-17):** criar conectores de integração com OAuth para que uma organização (tenant) conecte o Jotter a um serviço de armazenamento como Dropbox, Google Drive ou OneDrive, **começando pelo Dropbox**, e transformar o plano em épico e issues.
 - **Base:** a decisão "Pluggable vault stores" de 2026-11-13 em `docs/decisions.md` e o código já entregue: `VaultStore`, `vault_stores`, `vault:move` (#430), o driver GitHub (#431) e o driver S3 (#432). Este plano **estende** aquela decisão com novos tipos de store. Ele não reabre D1–D10 nem G1–G5. Onde propõe algo novo, a proposta está marcada como **O1, O2…** e entra no registro da Fase 0.
 - **Issues:** épico guarda-chuva #520; Dropbox + base OAuth #521 (fases 0–7: #523–#530); OneDrive #522 (#531–#533, em espera); Google Drive #534 (em espera).
