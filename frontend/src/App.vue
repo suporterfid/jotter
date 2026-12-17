@@ -1666,11 +1666,14 @@ async function resolveNoteConflictReload() {
   noteConflict.value = null
   noteBaseHashes.delete(conflict.noteId)
   // Remount the editors so they take the server's content for the same note id.
-  // The remount must not save the local text: there is no base hash any more.
+  // The editor ignores a same-id reload, so the remount comes after the load;
+  // before, it remounted on the old text and the next save, now carrying the
+  // new base hash, overwrote the other version. The remount must not save
+  // the local text either.
   await withPendingEditsDiscarded(conflict.noteId, async () => {
-    editorReloadNonce.value++
     if (activeNoteId.value === conflict.noteId) await loadNoteInPane('primary', conflict.noteId)
     if (secondaryActiveNoteId.value === conflict.noteId) await loadNoteInPane('secondary', conflict.noteId)
+    editorReloadNonce.value++
   })
 }
 
