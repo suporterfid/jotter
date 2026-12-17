@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — review drawer — 2026-12-17
+
+- **Content review drawer** no longer shows the previous note's review state when you switch notes with the drawer open and the older answer arrives last.
+
 ### Fixed — conflict reload — 2026-12-17
 
 - **"Reload" on a save conflict** now shows the version saved by the other person. It kept showing your own text, and the next autosave, now carrying the new version's hash, silently replaced the other person's version. The editor is remounted only after the server's note has loaded.

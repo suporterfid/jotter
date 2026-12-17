@@ -6,10 +6,13 @@ test.describe('Content approval workflow', () => {
 
     await page.click('[data-testid="new-note-btn"]')
     await page.waitForSelector('[data-testid="create-note-input"]', { state: 'visible' })
-    await page.fill('[data-testid="create-note-input"]', `approval-${Date.now()}.md`)
+    const name = `approval-${Date.now()}`
+    await page.fill('[data-testid="create-note-input"]', `${name}.md`)
     await page.click('[data-testid="create-note-submit"]')
 
-    await expect(page.locator('[data-testid="editor-title"]')).toBeVisible({ timeout: 10000 })
+    // Wait for the new note itself, not whichever note was open before: the
+    // drawer would otherwise load (and act on) the previous note's review.
+    await expect(page.locator('[data-testid="editor-title"]')).toHaveValue(name, { timeout: 10000 })
     await page.click('[data-testid="review-drawer-btn"]')
 
     const drawer = page.locator('[data-testid="review-drawer"]')

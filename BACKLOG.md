@@ -149,8 +149,9 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 
 ## End-to-end suite flakiness (seen 2026-11-10)
 
-- **`password-management.spec.ts:4` times out intermittently (P2).** Within a full `jt e2e` run, the click on `[data-testid="change-password-btn"]` waits 60 s because `<div class="tab-strip tab-strip-vertical">` in `main.main-content` intercepts pointer events. The vertical tab strip overlaps the sidebar footer. It passes alone and in some full runs, and it happened on a branch without the two-step verification code (the dependency update), so it depends on state or order left by earlier specs. Find which spec leaves the vertical tab strip open, and check whether the overlap is also a real layout bug at that viewport.
-- **`content-approval.spec.ts:4` is flaky** (the review state still reads "Draft" when first checked) and **`oauth-consent.spec.ts` fails in the sandbox** (the redirect back to the loopback client is never captured). Both also happen on `main`.
+- ~~**`password-management.spec.ts:4` times out intermittently (P2).**~~ **Likely gone since PR 0 (#479, 2026-12-16):** the cause was the old sidebar footer overflowing under the main area, which the user menu replaced. On 2026-12-17 a production build at 1280×720 and 1024×600 with six open tabs (vertical tab strip shown) opened the user menu and Change password with Playwright's actionability checks. Close for good after a few full `jt e2e` runs pass.
+- **`content-approval.spec.ts:4` is flaky** (the review state still reads "Draft" when first checked). *Fixed 2026-12-17:* the spec waited only for an editor title, so the review drawer could open on the previously open note, and `NoteReviewPanel` let an older request overwrite the newer note's review. The spec now waits for the new note's title, and the panel keeps only the latest request's answer (unit test).
+- **`oauth-consent.spec.ts` fails in the sandbox** (the redirect back to the loopback client is never captured). It also happens on `main`.
 
 ## Operations follow-ups (from the 2026-08-31 multi-instance release)
 
