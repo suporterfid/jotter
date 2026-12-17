@@ -94,16 +94,22 @@ function stateLabel(state: NoteReviewState): string {
   return t(stateLabels[state])
 }
 
+// The note can change while a request is in flight (the drawer stays open
+// across note switches): only the latest request may fill the panel.
+let loadToken = 0
 async function load(): Promise<void> {
+  const token = ++loadToken
   loading.value = true
   error.value = false
   try {
-    review.value = await getNoteReview(props.workspaceId, props.noteId)
-    reviewerIdDraft.value = review.value.reviewer ? String(review.value.reviewer.id) : ''
+    const result = await getNoteReview(props.workspaceId, props.noteId)
+    if (token !== loadToken) return
+    review.value = result
+    reviewerIdDraft.value = result.reviewer ? String(result.reviewer.id) : ''
   } catch {
-    error.value = true
+    if (token === loadToken) error.value = true
   } finally {
-    loading.value = false
+    if (token === loadToken) loading.value = false
   }
 }
 
