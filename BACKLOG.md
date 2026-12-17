@@ -155,7 +155,7 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 
 - ~~**Production advisories (2026-11-10).**~~ **Fixed** (see CHANGELOG): `composer audit` and `npm audit --omit=dev` are clean.
 - **Development-only advisories (P3).** Six moderate ones remain in `eslint` 10 (`@eslint/config-array` → `minimatch`) and in `@vue/test-utils` → `js-beautify` (`editorconfig`, `glob`, `minimatch`). None ships in the release ZIP. Re-run `./scripts/jt.sh npm audit` when `eslint` or `js-beautify` publish fixes.
-- **Routine (P3).** No automated dependency alerting runs since GitHub Actions was removed: run `./scripts/jt.sh composer audit` and `./scripts/jt.sh npm audit --omit=dev` before each release, or add them to `jt ci`.
+- ~~**Routine (P3).** No automated dependency alerting since GitHub Actions was removed.~~ *Done 2026-12-17:* `jt ci` now runs `composer audit` and `npm audit --omit=dev` right after `composer install`, so a new advisory in a shipped package fails the run. Adding them found 50 Composer advisories published 2026-12 (Laravel 12.75, Symfony 7.4.2x, Guzzle, phpseclib, league/commonmark, masterminds/html5, Pint); all were fixed by patch/minor updates in the same PR (Laravel 12.77, Symfony 7.4.27, Guzzle 7.19.1, phpseclib 3.0.59). npm production deps were clean.
 - ~~**`vue-i18n` 11 warns about HTML in a message** (`linkReportViewer.noBrokenLinks`).~~ *Fixed 2026-12-17:* the message has a `{wikilinks}` slot filled by `<i18n-t>` with a `<code>` element, so no HTML lives in the locale files.
 
 ## End-to-end suite flakiness (seen 2026-11-10)

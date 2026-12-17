@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Security — dependency audit in `jt ci` — 2026-12-17
+
+- **`jt ci`** (`scripts/jt.sh` and `scripts/jt.ps1`) now runs `composer audit` and `npm audit --omit=dev` after `composer install`. Any advisory in a package that ships fails the run. The summary labels those steps `composer install`, `composer audit` and `npm audit`.
+- **Composer updates** for 50 advisories published in December 2026, all patch or minor versions: `laravel/framework` 12.75.0 → 12.77.0, the `symfony/*` 7.4 components → 7.4.27, `guzzlehttp/guzzle` 7.17.2 → 7.19.1, `phpseclib/phpseclib` 3.0.58 → 3.0.59, `league/commonmark` 2.10.7 → 2.10.14, `masterminds/html5` 2.11.0 → 2.13.0, `laravel/pint` 1.29.3 → 1.30.7, plus their dependencies. `composer audit` is clean.
+
 ### Fixed — sign-up terms text — 2026-12-17
 
 - **Sign-up form:** the terms and privacy links keep their spaces ("termos de uso e a política de privacidade" instead of "termos de usoe apolítica").
