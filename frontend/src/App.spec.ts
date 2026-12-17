@@ -474,6 +474,16 @@ describe('App workspace switching and persistence', () => {
     expect(wrapper.find('[data-testid="workspace-view"]').exists()).toBe(true)
   })
 
+  it('opens Administration as a page from the sidebar (#482)', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+
+    await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('toggle-admin-panel')
+
+    await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe('admin-workspaces'))
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="admin-panel"]').exists()).toBe(true))
+  })
+
   it('opens each settings page from the user menu events (#481)', async () => {
     const wrapper = mount(App)
     await flushPromises()
@@ -851,12 +861,12 @@ describe('App page routes (#480)', () => {
   })
 
   it('sends unknown client paths back to the workspace, keeping the query', async () => {
-    window.history.replaceState({}, '', '/admin/storage?storage=github&tenant=1')
+    window.history.replaceState({}, '', '/workspaces/1/nothing-here?from=old-link')
     const wrapper = mount(App)
     await flushPromises()
 
     expect(currentTestRouter().currentRoute.value.path).toBe('/')
-    expect(window.location.search).toBe('?storage=github&tenant=1')
+    expect(currentTestRouter().currentRoute.value.query).toEqual({ from: 'old-link' })
     wrapper.unmount()
   })
 })

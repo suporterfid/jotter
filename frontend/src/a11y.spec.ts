@@ -20,6 +20,9 @@ import ThemeToggle from './components/ThemeToggle.vue'
 import PageLayout from './components/PageLayout.vue'
 import ChangePasswordForm from './pages/settings/ChangePasswordForm.vue'
 import ProfileSettings from './pages/settings/ProfileSettings.vue'
+import AdminUsers from './pages/admin/AdminUsers.vue'
+import AdminWorkspaces from './pages/admin/AdminWorkspaces.vue'
+import AdminMcpTokens from './pages/admin/AdminMcpTokens.vue'
 import { SESSION_KEY, createSessionContext } from './composables/session'
 import { ref } from 'vue'
 import type { AuthUser } from './services/types'
@@ -68,6 +71,17 @@ describe('Accessibility Audit (axe-core)', () => {
         attachTo: document.body,
         global: { provide: { [SESSION_KEY as symbol]: createSessionContext(user, ref('local')) } },
       })
+      const results = await axe.run(wrapper.element, { rules: { 'color-contrast': { enabled: false } } })
+      wrapper.unmount()
+      const seriousOrCritical = results.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))
+      expect(seriousOrCritical).toEqual([])
+    }
+  })
+
+  it('Administration pages have no serious or critical structural accessibility violations (#482)', async () => {
+    for (const component of [AdminWorkspaces, AdminUsers, AdminMcpTokens]) {
+      const wrapper = mount(component, { attachTo: document.body })
+      await new Promise(resolve => setTimeout(resolve, 0))
       const results = await axe.run(wrapper.element, { rules: { 'color-contrast': { enabled: false } } })
       wrapper.unmount()
       const seriousOrCritical = results.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''))

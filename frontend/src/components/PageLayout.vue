@@ -27,7 +27,12 @@
               :to="{ name: section.name }"
               class="page-section-link"
               :data-testid="`page-section-${section.name}`"
-            >{{ section.label }}</RouterLink>
+            >{{ section.label }}<span
+              v-if="section.badge"
+              class="page-section-badge"
+              :data-testid="`page-section-badge-${section.name}`"
+              :aria-label="t('page.sectionBadge', { count: section.badge })"
+            >{{ section.badge }}</span></RouterLink>
           </li>
         </ul>
         <label class="page-section-select-label">
@@ -38,7 +43,7 @@
             :value="activeSection"
             @change="onSelectSection"
           >
-            <option v-for="section in sections" :key="section.name" :value="section.name">{{ section.label }}</option>
+            <option v-for="section in sections" :key="section.name" :value="section.name">{{ section.badge ? `${section.label} (${section.badge})` : section.label }}</option>
           </select>
         </label>
       </nav>
@@ -68,6 +73,8 @@ export interface PageSection {
   /** Route name of the section. */
   name: string
   label: string
+  /** A count shown next to the label, such as requests waiting for a decision. */
+  badge?: number
 }
 
 const props = withDefaults(defineProps<{
@@ -101,15 +108,22 @@ function goBack() {
   void router.push({ name: 'workspace' })
 }
 
-function announce() {
+function updateTitle() {
   const section = props.sections.find(s => s.name === activeSection.value)
   const parts = [section && section.label !== props.title ? section.label : null, props.title, brand.name].filter(Boolean)
   document.title = parts.join(' · ')
+}
+
+function announce() {
+  updateTitle()
   void nextTick(() => headingRef.value?.focus())
 }
 
 onMounted(announce)
-watch(() => [route.fullPath, props.title], announce)
+watch(() => route.fullPath, announce)
+// Sections can arrive after the page (Administration › Storage waits for the
+// storage config): keep the tab title right without moving focus again.
+watch(() => [props.title, activeSection.value, props.sections.map(s => s.label).join('|')], updateTitle)
 </script>
 
 <style scoped>
@@ -227,6 +241,19 @@ watch(() => [route.fullPath, props.title], announce)
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
   text-decoration: none;
+}
+
+.page-section-badge {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  text-align: center;
+  color: var(--color-warning-fg);
+  background: var(--color-warning-bg);
+  border: var(--border-width-default) solid var(--color-warning-border);
 }
 
 .page-section-link:hover {

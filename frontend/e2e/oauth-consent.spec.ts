@@ -140,7 +140,7 @@ test.describe('OAuth consent for MCP web clients', () => {
     await page.goto('/')
     await page.click('[data-testid="more-actions-btn"]')
     await page.click('[data-testid="admin-panel-btn"]')
-    await page.click('[data-testid="admin-tab-apps"]')
+    await page.click('[data-testid="page-section-admin-connected-apps"]')
     const row = page.locator('[data-testid^="admin-app-"]', { hasText: clientName }).first()
     await expect(row).toBeVisible()
     page.once('dialog', (dialog) => dialog.accept())

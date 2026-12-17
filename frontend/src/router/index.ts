@@ -40,12 +40,28 @@ export const pageRoutes: RouteRecordRaw[] = [
       { path: 'notifications', name: 'settings-notifications', component: () => import('../pages/settings/NotificationSettings.vue') },
     ],
   },
+  {
+    path: '/admin',
+    component: () => import('../pages/admin/AdminPage.vue'),
+    meta: { page: true, admin: true },
+    children: [
+      { path: '', redirect: { name: 'admin-workspaces' } },
+      { path: 'workspaces', name: 'admin-workspaces', component: () => import('../pages/admin/AdminWorkspaces.vue') },
+      { path: 'members', name: 'admin-members', component: () => import('../pages/admin/AdminMembers.vue') },
+      { path: 'users', name: 'admin-users', component: () => import('../pages/admin/AdminUsers.vue') },
+      { path: 'mcp-tokens', name: 'admin-mcp-tokens', component: () => import('../pages/admin/AdminMcpTokens.vue') },
+      { path: 'connected-apps', name: 'admin-connected-apps', component: () => import('../pages/admin/AdminConnectedApps.vue') },
+      { path: 'storage', name: 'admin-storage', component: () => import('../pages/admin/AdminStorage.vue') },
+    ],
+  },
 ]
 
 /**
  * Links sent before the pages existed keep working (plan §5). They are
  * redirected here, on the client, so e-mails already delivered stay valid:
- * `/?notification-preferences=1[&unsubscribe=<type>]` → /settings/notifications.
+ * `/?notification-preferences=1[&unsubscribe=<type>]` → /settings/notifications;
+ * `/?storage=github…` and `/?storage=github-app…` (GitHub install return,
+ * GitHubConnectController) → /admin/storage, query kept for the panels.
  */
 export function legacyLinkRedirect(to: RouteLocationNormalizedLoaded | RouteLocationNormalized): RouteLocationRaw | undefined {
   if (to.path !== '/') return undefined
@@ -53,6 +69,9 @@ export function legacyLinkRedirect(to: RouteLocationNormalizedLoaded | RouteLoca
     const query = { ...to.query }
     delete query['notification-preferences']
     return { name: 'settings-notifications', query, hash: to.hash, replace: true }
+  }
+  if (to.query.storage === 'github' || to.query.storage === 'github-app') {
+    return { name: 'admin-storage', query: to.query, hash: to.hash, replace: true }
   }
   return undefined
 }

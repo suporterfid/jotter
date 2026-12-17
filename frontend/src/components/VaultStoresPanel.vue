@@ -74,8 +74,20 @@
         <button type="button" @click="webhook = null">{{ t('vaultStores.github.close') }}</button>
       </div>
 
-      <form class="admin-form store-form" data-testid="vault-store-form" @submit.prevent="createStore">
-        <h4>{{ t('vaultStores.add') }}</h4>
+      <!-- Separate blocks (#482): list above, then Add and Move, each form collapsed until asked for. -->
+      <div class="store-block" data-testid="vault-store-add-block">
+        <div class="store-block-head">
+          <h4 id="vault-store-add-heading">{{ t('vaultStores.add') }}</h4>
+          <button
+            type="button"
+            class="secondary-btn"
+            :aria-expanded="showAddForm"
+            aria-controls="vault-store-form"
+            data-testid="vault-store-add-toggle"
+            @click="showAddForm = !showAddForm"
+          >{{ showAddForm ? t('vaultStores.hideForm') : t('vaultStores.showAddForm') }}</button>
+        </div>
+      <form v-show="showAddForm" id="vault-store-form" class="admin-form store-form" data-testid="vault-store-form" aria-labelledby="vault-store-add-heading" @submit.prevent="createStore">
         <label class="store-field">
           <span>{{ t('vaultStores.fields.driver') }}</span>
           <select v-model="form.driver" data-testid="vault-store-driver" required>
@@ -171,6 +183,7 @@
         <button type="submit" class="primary-btn" :disabled="loading" data-testid="vault-store-submit">{{ t('vaultStores.save') }}</button>
         <p v-if="formNotice" class="store-notice" role="status" data-testid="vault-store-form-notice">{{ formNotice }}</p>
       </form>
+      </div>
 
       <GitHubAdoptPanel
         v-if="github && github.installations.length > 0"
@@ -180,9 +193,20 @@
         @adopted="onAdopted"
       />
 
-      <h4>{{ t('vaultStores.moveTitle') }}</h4>
+      <div class="store-block" data-testid="vault-move-block">
+        <div class="store-block-head">
+          <h4 id="vault-move-heading">{{ t('vaultStores.moveTitle') }}</h4>
+          <button
+            type="button"
+            class="secondary-btn"
+            :aria-expanded="showMoveForm"
+            aria-controls="vault-move-form"
+            data-testid="vault-move-toggle"
+            @click="showMoveForm = !showMoveForm"
+          >{{ showMoveForm ? t('vaultStores.hideForm') : t('vaultStores.showMoveForm') }}</button>
+        </div>
       <p class="admin-note">{{ t('vaultStores.moveHelp') }}</p>
-      <form class="admin-form move-form" data-testid="vault-move-form" @submit.prevent="startMove">
+      <form v-show="showMoveForm" id="vault-move-form" class="admin-form move-form" data-testid="vault-move-form" aria-labelledby="vault-move-heading" @submit.prevent="startMove">
         <select v-model.number="moveWorkspaceId" required @change="fetchMoves">
           <option :value="null" disabled>{{ t('vaultStores.chooseWorkspace') }}</option>
           <option v-for="ws in tenantWorkspaces" :key="ws.id" :value="ws.id">{{ ws.name }}</option>
@@ -212,6 +236,7 @@
           </button>
         </li>
       </ul>
+      </div>
     </template>
   </div>
 </template>
@@ -219,6 +244,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { replaceQueryWithout } from '../router'
+import { useLeaveGuard } from '../composables/useLeaveGuard'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../services/api'
@@ -312,6 +338,9 @@ if (returning.get('storage') === 'github') {
   void replaceQueryWithout(router, 'all')
 }
 const returnedInstallation = returning.get('storage') === 'github' ? (returning.get('installation') ?? '') : ''
+// Back from installing the App: the Add form opens with that installation.
+const showAddForm = ref(returnedInstallation !== '')
+const showMoveForm = ref(false)
 // Repository access changed on github.com: GitHub came back without our state (#474).
 if (returning.get('storage') === 'github' && returning.get('notice') === 'github_access_updated') {
   notice.value = t('vaultStores.github.accessUpdated')
@@ -336,6 +365,9 @@ const emptyForm = () => ({
 const form = ref(emptyForm())
 const pathStyle = ref(false)
 const moveWarnings = ref<string[]>([])
+// A half-filled Add form (name, keys, token) is lost when leaving the page.
+const addFormDirty = computed(() => !!form.value.name || Object.values(form.value.credentials).some(Boolean))
+useLeaveGuard(() => showAddForm.value && addFormDirty.value && !loading.value, () => t('settings.leaveUnsaved'))
 
 const tenantWorkspaces = computed(() => props.workspaces.filter((ws) => ws.tenant_id === tenantId.value))
 
@@ -582,7 +614,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* AdminPanel's scoped styles stop at this component: style the controls here. */
+/* The Storage page's scoped styles stop at this component: style the controls here. */
 .tab-content :is(input:not([type="checkbox"]), select) {
   background: var(--color-canvas);
   border: 1px solid var(--color-border);
@@ -728,5 +760,20 @@ onBeforeUnmount(() => {
 progress {
   width: 8rem;
   margin-left: var(--space-1);
+}
+.store-block {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--border-width-default) solid var(--color-border-default);
+}
+.store-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.store-block-head h4 {
+  margin: 0;
 }
 </style>

@@ -44,7 +44,9 @@ test.describe('Admin Panel workspace creation', () => {
 
     await expect(panel).toContainText('E2E Admin Workspace', { timeout: 10000 })
 
-    await page.click('.close-btn')
+    // Administration is a page (#482); Back returns to the notes.
+    await expect(page).toHaveURL(/\/admin\/workspaces$/)
+    await page.click('[data-testid="page-back"]')
     await expect(panel).toBeHidden()
 
     // The workspace switcher should refresh and offer the newly created workspace.

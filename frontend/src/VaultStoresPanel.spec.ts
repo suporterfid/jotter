@@ -1,6 +1,5 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import AdminPanel from './components/AdminPanel.vue'
 import VaultStoresPanel from './components/VaultStoresPanel.vue'
 
 const apiGet = vi.fn()
@@ -33,27 +32,27 @@ describe('Vault stores (Storage tab)', () => {
     apiPost.mockResolvedValue({ data: { data: {} } })
   })
 
-  it('hides the Storage tab while only the local driver is enabled', async () => {
-    routeGets({ enabled: false, drivers: [] })
-    const wrapper = mount(AdminPanel, { props: { isOpen: false } })
-    await wrapper.setProps({ isOpen: true })
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="admin-tab-storage"]').exists()).toBe(false)
-  })
-
-  it('shows the Storage tab when a remote driver is enabled', async () => {
+  it('keeps the Add and Move forms collapsed until asked for (#482)', async () => {
     routeGets({ enabled: true, drivers: ['local', 's3'] })
-    const wrapper = mount(AdminPanel, { props: { isOpen: false } })
-    await wrapper.setProps({ isOpen: true })
+    const wrapper = mount(VaultStoresPanel, {
+      attachTo: document.body,
+      props: { tenants: [{ id: 1, slug: 'acme', name: 'Acme' }], workspaces: [], drivers: ['local', 's3'] },
+    })
+    await wrapper.find('[data-testid="vault-store-tenant"]').setValue(1)
     await flushPromises()
 
-    await wrapper.find('[data-testid="admin-tab-storage"]').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('[data-testid="admin-storage-tab"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="vault-store-access-warning"]').text()).toContain('whole workspace')
     expect(wrapper.find('[data-testid="vault-store-7"]').text()).toContain('R2')
+    expect(wrapper.find('[data-testid="vault-store-form"]').isVisible()).toBe(false)
+    expect(wrapper.find('[data-testid="vault-move-form"]').isVisible()).toBe(false)
+
+    const toggle = wrapper.find('[data-testid="vault-store-add-toggle"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('[data-testid="vault-store-form"]').isVisible()).toBe(true)
+
+    await wrapper.find('[data-testid="vault-move-toggle"]').trigger('click')
+    expect(wrapper.find('[data-testid="vault-move-form"]').isVisible()).toBe(true)
   })
 
   it('creates an S3 store without echoing credentials back into the form', async () => {

@@ -65,14 +65,12 @@
       @toggle-calendar-view="handleToggleCalendarView"
       @switch-workspace="handleSwitchWorkspace"
       @switch-tenant="handleSwitchTenant"
-      @toggle-admin-panel="isAdminPanelOpen = true"
+      @toggle-admin-panel="openAdministration"
       @open-change-password="openSettings('settings-security')"
       @open-profile="openSettings('settings-profile')"
       @open-connected-apps="openSettings('settings-connected-apps')"
       @open-notification-preferences="openSettings('settings-notifications')"
     />
-
-    <AdminPanel :is-open="isAdminPanelOpen" @close="handleCloseAdminPanel" />
 
     <!-- Main Content Area -->
     <main class="main-content">
@@ -391,7 +389,6 @@ import LinkReportViewer from './components/LinkReportViewer.vue'
 import CollectionsTableView from './components/CollectionsTableView.vue'
 import CollectionsBoardView from './components/CollectionsBoardView.vue'
 import CollectionsCalendarView from './components/CollectionsCalendarView.vue'
-import AdminPanel from './components/AdminPanel.vue'
 import {
   getWorkspaces,
   getTenants,
@@ -538,7 +535,7 @@ const currentUser = ref<AuthUser | null>(null)
 const backendVersion = ref<string | null>(null)
 const authProvider = ref<string | null>(null)
 // Settings pages read the person and report changes through this (#481).
-provide(SESSION_KEY, createSessionContext(currentUser, authProvider))
+provide(SESSION_KEY, createSessionContext(currentUser, authProvider, () => { void refreshWorkspaceList() }))
 
 /** Settings are pages now (#481): profile, security, connected apps, notifications. */
 function openSettings(name: 'settings-profile' | 'settings-security' | 'settings-connected-apps' | 'settings-notifications'): void {
@@ -605,7 +602,6 @@ const trashLoading = ref(false)
 const isLinkReportActive = ref(false)
 const linkReport = ref<LinkReport>({ broken_links: [], orphans: [] })
 
-const isAdminPanelOpen = ref(false)
 const linkReportLoading = ref(false)
 
 const notifications = ref<NotificationItem[]>([])
@@ -712,10 +708,9 @@ onMounted(async () => {
   await enterApp()
 })
 
-/** Loads the workspace and honours deep-link panels once a session exists. */
+/** Loads the workspace once a session exists. Deep links to pages are routes (#481, #482). */
 async function enterApp() {
   await initWorkspace()
-  if (['github', 'github-app'].includes(new URLSearchParams(window.location.search).get('storage') ?? '')) isAdminPanelOpen.value = true
 }
 
 onBeforeUnmount(() => {
@@ -825,10 +820,14 @@ async function handleSwitchTenant(tenantId: number) {
   }
 }
 
-async function handleCloseAdminPanel() {
-  isAdminPanelOpen.value = false
-  // A workspace may have just been created/archived in the panel; refresh
-  // so the switcher reflects it without requiring a full page reload.
+/** Administration is a page now (#482). */
+function openAdministration(): void {
+  void router.push({ name: 'admin-workspaces' })
+}
+
+// Administration created, renamed, archived or adopted a workspace: refresh
+// the switcher without a reload (#482; used to run when the modal closed).
+async function refreshWorkspaceList() {
   try {
     const list = await getWorkspaces(activeTenantId.value ?? undefined)
     workspaces.value = list
