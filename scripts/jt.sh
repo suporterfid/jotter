@@ -256,7 +256,20 @@ cmd_release_doctor() {
 # `composer install` runs first, always: vendor/ is bind-mounted and shared with
 # the dev stack, and `up` skips the install when vendor/autoload.php exists, so
 # a broken composer.lock would otherwise go unnoticed.
-CI_STEPS=("composer install --no-interaction --prefer-dist" up test e2e release release:verify)
+# composer audit / npm audit --omit=dev fail the run on any advisory in a
+# package that ships (npm dev-only advisories are left to `jt npm audit`).
+CI_STEPS=("composer install --no-interaction --prefer-dist" "composer audit --no-interaction" "npm audit --omit=dev" up test e2e release release:verify)
+
+# Summary label: the verb, plus its subcommand for composer/npm ("composer audit").
+ci_step_label() {
+  local -a words
+  read -r -a words <<< "$1"
+  if [[ "${words[0]}" == composer || "${words[0]}" == npm ]] && [[ -n "${words[1]:-}" ]]; then
+    printf '%s %s' "${words[0]}" "${words[1]}"
+  else
+    printf '%s' "${words[0]}"
+  fi
+}
 
 ci_project_name() {
   printf 'jotter-ci-%s' "$(printf '%s' "$ROOT_DIR" | sha256sum | cut -c1-12)"
@@ -323,10 +336,10 @@ cmd_ci() {
     ci_child $step 2>&1 | tee -a "$log"
     status=${PIPESTATUS[0]}
     set -e
-    lines+=("$(printf '%-15s %-6s %4ss' "${step%% *}" "$([[ $status -eq 0 ]] && echo ok || echo FAIL)" "$((SECONDS - step_start))")")
+    lines+=("$(printf '%-17s %-6s %4ss' "$(ci_step_label "$step")" "$([[ $status -eq 0 ]] && echo ok || echo FAIL)" "$((SECONDS - step_start))")")
     if [[ $status -ne 0 ]]; then
       result='failed'
-      failed_step="${step%% *}"
+      failed_step="$(ci_step_label "$step")"
       ci_dump_diagnostics 2>&1 | tee -a "$log"
       break
     fi

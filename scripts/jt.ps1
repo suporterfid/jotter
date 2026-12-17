@@ -301,7 +301,8 @@ php artisan jotter:doctor "$@"
         Invoke-Compose -Arguments $composeArgs
     }
     'ci' {
-        # Full local CI, mirroring `./scripts/jt.sh ci`: composer install, up, test,
+        # Full local CI, mirroring `./scripts/jt.sh ci`: composer install, composer
+        # audit, npm audit --omit=dev, up, test,
         # e2e, release, release:verify, then down --volumes, in an isolated
         # Compose project with the CI overrides. Summary: dist/ci/last-run.txt;
         # transcript: dist/ci/last-run.log; pass marker: dist/ci/passed-<sha>.
@@ -320,7 +321,9 @@ php artisan jotter:doctor "$@"
         }
 
         $projectName = (Get-TestComposeProjectName -RepositoryPath $RootDir) -replace '^jotter-test-', 'jotter-ci-'
-        $steps = @('composer install --no-interaction --prefer-dist', 'up', 'test', 'e2e', 'release', 'release:verify')
+        # composer audit / npm audit --omit=dev fail the run on any advisory in a
+        # package that ships (npm dev-only advisories are left to `jt npm audit`).
+        $steps = @('composer install --no-interaction --prefer-dist', 'composer audit --no-interaction', 'npm audit --omit=dev', 'up', 'test', 'e2e', 'release', 'release:verify')
 
         if ($dryRun) {
             Write-Output "jt ci (dry run): commit $($sha.Substring(0, 12)), project $projectName, dirty=$([int]$dirty)"
@@ -353,12 +356,13 @@ php artisan jotter:doctor "$@"
         try {
             foreach ($step in $steps) {
                 $parts = $step -split ' '
-                $label = $parts[0]
+                # The verb, plus its subcommand for composer/npm ("composer audit").
+                $label = if ($parts[0] -in @('composer', 'npm') -and $parts.Count -gt 1) { "$($parts[0]) $($parts[1])" } else { $parts[0] }
                 Write-Output "==> jt ci: $step"
                 $watch = [Diagnostics.Stopwatch]::StartNew()
                 $ok = $true
                 try { & $PSCommandPath @parts } catch { $ok = $false; Write-Output $_ }
-                $lines += ('{0,-15} {1,-6} {2,4}s' -f $label, $(if ($ok) { 'ok' } else { 'FAIL' }), [int]$watch.Elapsed.TotalSeconds)
+                $lines += ('{0,-17} {1,-6} {2,4}s' -f $label, $(if ($ok) { 'ok' } else { 'FAIL' }), [int]$watch.Elapsed.TotalSeconds)
                 if (-not $ok) {
                     $result = 'failed'
                     $failedStep = $label
