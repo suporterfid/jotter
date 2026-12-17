@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import LinkReportViewer from './components/LinkReportViewer.vue'
 
 const source = readFileSync('src/components/LinkReportViewer.vue', 'utf8')
@@ -25,6 +25,16 @@ describe('LinkReportViewer', () => {
     const wrapper = mount(LinkReportViewer, { props: { report: emptyReport } })
     expect(wrapper.text()).toContain('No broken')
     expect(wrapper.text()).toContain('No orphan notes')
+  })
+
+  it('renders the wikilink syntax as code without HTML in the message', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const wrapper = mount(LinkReportViewer, { props: { report: emptyReport } })
+    const empty = wrapper.get('p.panel-empty-inline')
+    expect(empty.text()).toBe('No broken [[wikilinks]] found.')
+    expect(empty.get('code').text()).toBe('[[wikilinks]]')
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('HTML')
+    warn.mockRestore()
   })
 
   it('renders a broken link group with its target ref and count', () => {

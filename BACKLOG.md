@@ -138,14 +138,14 @@ Gaps found in a code review against the LGPD, the Marco Civil da Internet and th
 
 Seen while doing block 3, not yet explained: one full `jt test` run failed `TenantProvisionCommandTest::test_provision_creates_everything_and_prints_the_password_once` with `JsonException: Syntax error` (the command's `--json` output did not parse). The test passed alone, together with the other tenant command tests, and in the next full run. It may be order- or timing-dependent around the nested `platform:bootstrap-admin` Artisan call that replaces the output buffer (see the comment in the test). Capture the raw output the next time it fails.
 
-Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue` joins the terms/privacy links with a `<template>` whose surrounding spaces Vue may collapse ("termos de usoe apolítica"); `TermsBanner.vue` uses explicit spaces instead.
+Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue` joins the terms/privacy links with a `<template>` whose surrounding spaces Vue may collapse ("termos de usoe apolítica"); `TermsBanner.vue` uses explicit spaces instead. *Fixed 2026-12-17:* the `<template>` now renders its spaces explicitly (unit test).
 
 ## Dependency hygiene
 
 - ~~**Production advisories (2026-11-10).**~~ **Fixed** (see CHANGELOG): `composer audit` and `npm audit --omit=dev` are clean.
 - **Development-only advisories (P3).** Six moderate ones remain in `eslint` 10 (`@eslint/config-array` → `minimatch`) and in `@vue/test-utils` → `js-beautify` (`editorconfig`, `glob`, `minimatch`). None ships in the release ZIP. Re-run `./scripts/jt.sh npm audit` when `eslint` or `js-beautify` publish fixes.
 - **Routine (P3).** No automated dependency alerting runs since GitHub Actions was removed: run `./scripts/jt.sh composer audit` and `./scripts/jt.sh npm audit --omit=dev` before each release, or add them to `jt ci`.
-- **`vue-i18n` 11 warns about HTML in a message** (`linkReportViewer.noBrokenLinks`: `No broken <code>[[wikilinks]]</code> found.`). A dev-console warning only; move the markup out of the message when that screen is next touched.
+- ~~**`vue-i18n` 11 warns about HTML in a message** (`linkReportViewer.noBrokenLinks`).~~ *Fixed 2026-12-17:* the message has a `{wikilinks}` slot filled by `<i18n-t>` with a `<code>` element, so no HTML lives in the locale files.
 
 ## End-to-end suite flakiness (seen 2026-11-10)
 
