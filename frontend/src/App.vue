@@ -66,38 +66,18 @@
       @switch-workspace="handleSwitchWorkspace"
       @switch-tenant="handleSwitchTenant"
       @toggle-admin-panel="isAdminPanelOpen = true"
-      @open-change-password="isChangePasswordOpen = true"
-      @open-profile="isProfileOpen = true"
-      @open-connected-apps="isConnectedAppsOpen = true"
-      @open-notification-preferences="openNotificationPreferences"
+      @open-change-password="openSettings('settings-security')"
+      @open-profile="openSettings('settings-profile')"
+      @open-connected-apps="openSettings('settings-connected-apps')"
+      @open-notification-preferences="openSettings('settings-notifications')"
     />
 
     <AdminPanel :is-open="isAdminPanelOpen" @close="handleCloseAdminPanel" />
 
-    <ChangePasswordModal v-if="isChangePasswordOpen" @close="isChangePasswordOpen = false" />
-    <ProfileModal
-      v-if="isProfileOpen && currentUser"
-      :current-name="currentUser.name"
-      :email="currentUser.email"
-      :two-factor="currentUser.two_factor"
-      :deletion-requested-at="currentUser.deletion_requested_at"
-      @updated="handleProfileUpdated"
-      @two-factor-changed="handleTwoFactorChanged"
-      @deletion-changed="handleDeletionChanged"
-      @close="isProfileOpen = false"
-    />
-    <ConnectedAppsModal v-if="isConnectedAppsOpen" @close="isConnectedAppsOpen = false" />
-
-    <NotificationPreferences
-      :is-open="isNotificationPreferencesOpen"
-      :unsubscribe-type="notificationPreferencesUnsubscribeType"
-      @close="closeNotificationPreferences"
-    />
-
     <!-- Main Content Area -->
     <main class="main-content">
       <TermsBanner :terms="currentUser?.terms" @accepted="handleTermsAccepted" />
-      <TwoFactorBanner :status="currentUser?.two_factor" @open-profile="isProfileOpen = true" />
+      <TwoFactorBanner :status="currentUser?.two_factor" />
       <PlanBanner :plan="activeTenantPlan" :plan-limit="planLimitActive" />
       <StorageBanner :storage="activeWorkspaceStorage" :sync="activeWorkspaceSync" />
       <!--
@@ -393,6 +373,7 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick, provide } f
 import { useRoute, useRouter } from 'vue-router'
 import { isPageRoute, replaceQueryWithout } from './router'
 import { DISCARD_PENDING_EDITS_KEY } from './composables/pendingEdits'
+import { SESSION_KEY, createSessionContext } from './composables/session'
 import { useI18n } from 'vue-i18n'
 import i18n from './i18n'
 import Sidebar from './components/Sidebar.vue'
@@ -411,10 +392,6 @@ import CollectionsTableView from './components/CollectionsTableView.vue'
 import CollectionsBoardView from './components/CollectionsBoardView.vue'
 import CollectionsCalendarView from './components/CollectionsCalendarView.vue'
 import AdminPanel from './components/AdminPanel.vue'
-import ChangePasswordModal from './components/ChangePasswordModal.vue'
-import ProfileModal from './components/ProfileModal.vue'
-import ConnectedAppsModal from './components/ConnectedAppsModal.vue'
-import NotificationPreferences from './components/NotificationPreferences.vue'
 import {
   getWorkspaces,
   getTenants,
@@ -455,7 +432,7 @@ import {
   updateBoard,
   deleteBoard
 } from './services/api'
-import type { Workspace, Tenant, NoteMeta, TrashNoteMeta, NoteDetail, SearchResult, AuthUser, TermsStatus, TwoFactorStatus, SearchFilters, AttachmentItem, AuditLogEntry, LinkReport, NotificationItem, CollectionPage, FolderPosition, Board, BoardColumnConfig, NotificationType, WorkspaceAnalytics as WorkspaceAnalyticsData } from './services/types'
+import type { Workspace, Tenant, NoteMeta, TrashNoteMeta, NoteDetail, SearchResult, AuthUser, TermsStatus, SearchFilters, AttachmentItem, AuditLogEntry, LinkReport, NotificationItem, CollectionPage, FolderPosition, Board, BoardColumnConfig, WorkspaceAnalytics as WorkspaceAnalyticsData } from './services/types'
 import BoardSwitcher from './components/BoardSwitcher.vue'
 import { isArchived } from './services/collectionUtils'
 import { APP_VERSION } from './version'
@@ -560,23 +537,13 @@ async function handleCloseTab(noteId: number) {
 const currentUser = ref<AuthUser | null>(null)
 const backendVersion = ref<string | null>(null)
 const authProvider = ref<string | null>(null)
-const isChangePasswordOpen = ref(false)
-const isProfileOpen = ref(false)
+// Settings pages read the person and report changes through this (#481).
+provide(SESSION_KEY, createSessionContext(currentUser, authProvider))
 
-function handleProfileUpdated(name: string) {
-  if (currentUser.value) currentUser.value = { ...currentUser.value, name }
+/** Settings are pages now (#481): profile, security, connected apps, notifications. */
+function openSettings(name: 'settings-profile' | 'settings-security' | 'settings-connected-apps' | 'settings-notifications'): void {
+  void router.push({ name })
 }
-
-function handleTwoFactorChanged(status: TwoFactorStatus) {
-  if (currentUser.value) currentUser.value = { ...currentUser.value, two_factor: status }
-}
-
-function handleDeletionChanged(requestedAt: string | null) {
-  if (currentUser.value) currentUser.value = { ...currentUser.value, deletion_requested_at: requestedAt }
-}
-const isConnectedAppsOpen = ref(false)
-const isNotificationPreferencesOpen = ref(false)
-const notificationPreferencesUnsubscribeType = ref<NotificationType | null>(null)
 const showLoginModal = ref(false)
 /** True once /auth/me (and the brand config) answered, so the sign-in screen can render. */
 const authResolved = ref(false)
@@ -613,27 +580,6 @@ async function handleToggleGraphView() {
   isGraphViewActive.value = !isGraphViewActive.value
 }
 const revealFolderRequest = ref<{ path: string; nonce: number } | null>(null)
-
-function openNotificationPreferences(): void {
-  notificationPreferencesUnsubscribeType.value = null
-  isNotificationPreferencesOpen.value = true
-}
-
-function closeNotificationPreferences(): void {
-  isNotificationPreferencesOpen.value = false
-  notificationPreferencesUnsubscribeType.value = null
-}
-
-function openNotificationPreferencesFromUrl(): void {
-  const params = new URLSearchParams(window.location.search)
-  if (params.get('notification-preferences') !== '1') return
-  const unsubscribe = params.get('unsubscribe')
-  const validTypes: NotificationType[] = ['mention', 'note_commented', 'comment_reply', 'note_edited', 'note_moved', 'note_deleted', 'vault_sync']
-  notificationPreferencesUnsubscribeType.value = validTypes.includes(unsubscribe as NotificationType)
-    ? unsubscribe as NotificationType
-    : null
-  isNotificationPreferencesOpen.value = true
-}
 
 const isSearchActive = ref(false)
 const searchQuery = ref('')
@@ -753,7 +699,8 @@ onMounted(async () => {
     setExternalEmbedAllowedHosts([])
     setBrand(null)
   }
-  if (typeof document !== 'undefined') document.title = brand.name
+  // A page route names the tab itself (PageLayout); keep its title.
+  if (typeof document !== 'undefined' && !onPageRoute.value) document.title = brand.name
   authResolved.value = true
 
   // Signed out: show only the sign-in screen and fetch nothing of the app.
@@ -768,7 +715,6 @@ onMounted(async () => {
 /** Loads the workspace and honours deep-link panels once a session exists. */
 async function enterApp() {
   await initWorkspace()
-  openNotificationPreferencesFromUrl()
   if (['github', 'github-app'].includes(new URLSearchParams(window.location.search).get('storage') ?? '')) isAdminPanelOpen.value = true
 }
 

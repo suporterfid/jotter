@@ -96,7 +96,6 @@ describe('TwoFactorBanner', () => {
     expect(mount(TwoFactorBanner, { props: { status: { ...on, required: true } } }).find('[data-testid="two-factor-banner"]').exists()).toBe(false)
 
     const wrapper = mount(TwoFactorBanner, { props: { status: { ...off, required: true } } })
-    await wrapper.find('[data-testid="two-factor-banner-open"]').trigger('click')
-    expect(wrapper.emitted('open-profile')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="two-factor-banner-open"]').attributes('href')).toBe('/settings/security')
   })
 })

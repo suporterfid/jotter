@@ -22,8 +22,9 @@ test.describe('Password management (#280)', () => {
 
     await page.click('[data-testid="user-menu-btn"]')
     await page.click('[data-testid="change-password-btn"]')
-    const modal = page.locator('[data-testid="change-password-modal"]')
-    await expect(modal).toBeVisible()
+    // Change password lives on Settings › Security (#481).
+    await expect(page).toHaveURL(/\/settings\/security$/)
+    await expect(page.locator('[data-testid="change-password-form"]')).toBeVisible()
 
     await page.fill('[data-testid="change-password-current"]', 'password12345')
     await page.fill('[data-testid="change-password-new"]', 'password12345')

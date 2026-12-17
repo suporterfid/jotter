@@ -6,6 +6,19 @@ import { currentTestRouter, withTestPageRoutes } from './testing/router'
 import { createNote, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
 
 vi.mock('./services/api', () => ({
+  // Settings pages (#481).
+  USER_DATA_EXPORT_URL: '/api/user/data-export',
+  api: { get: vi.fn().mockResolvedValue({ data: { data: [] } }), delete: vi.fn() },
+  updateProfile: vi.fn(),
+  changePassword: vi.fn(),
+  getNotificationPreferences: vi.fn().mockResolvedValue([]),
+  updateNotificationPreference: vi.fn(),
+  startTwoFactor: vi.fn(),
+  confirmTwoFactor: vi.fn(),
+  disableTwoFactor: vi.fn(),
+  regenerateRecoveryCodes: vi.fn(),
+  requestAccountDeletion: vi.fn(),
+  cancelAccountDeletion: vi.fn(),
   getWorkspaces: vi.fn().mockResolvedValue([
     { id: 1, tenant_id: 1, slug: 'default', name: 'Default Workspace' }
   ]),
@@ -446,16 +459,34 @@ describe('App workspace switching and persistence', () => {
     expect(wrapper.findComponent({ name: 'Sidebar' }).props('frontendVersion')).toBe('dev')
   })
 
-  it('passes the auth provider down to Sidebar and opens the Change Password modal on request', async () => {
+  it('passes the auth provider down to Sidebar and opens Settings › Security for Change password (#481)', async () => {
     const wrapper = mount(App)
     await flushPromises()
 
     expect(wrapper.findComponent({ name: 'Sidebar' }).props('authProvider')).toBe('local')
-    expect(wrapper.findComponent({ name: 'ChangePasswordModal' }).exists()).toBe(false)
 
     await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('open-change-password')
 
-    expect(wrapper.findComponent({ name: 'ChangePasswordModal' }).exists()).toBe(true)
+    // Page components load lazily.
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="change-password-form"]').exists()).toBe(true))
+    expect(currentTestRouter().currentRoute.value.name).toBe('settings-security')
+    // The editor stays mounted behind the page.
+    expect(wrapper.find('[data-testid="workspace-view"]').exists()).toBe(true)
+  })
+
+  it('opens each settings page from the user menu events (#481)', async () => {
+    const wrapper = mount(App)
+    await flushPromises()
+    const sidebar = wrapper.findComponent({ name: 'Sidebar' })
+
+    for (const [event, name] of [
+      ['open-profile', 'settings-profile'],
+      ['open-connected-apps', 'settings-connected-apps'],
+      ['open-notification-preferences', 'settings-notifications'],
+    ] as const) {
+      await sidebar.vm.$emit(event)
+      await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe(name))
+    }
   })
 })
 

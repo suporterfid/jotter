@@ -82,6 +82,9 @@ const qrSrc = ref('')
 const recoveryCodes = ref<string[]>([])
 
 const groupedSecret = computed(() => setup.value?.secret.match(/.{1,4}/g)?.join(' ') ?? '')
+/** True while recovery codes are on screen; the page asks before leaving (#481). */
+const codesOnScreen = computed(() => recoveryCodes.value.length > 0)
+defineExpose({ codesOnScreen })
 const codesFileUrl = computed(() => `data:text/plain;charset=utf-8,${encodeURIComponent(recoveryCodes.value.join('\n') + '\n')}`)
 
 function ask(action: Action) {
