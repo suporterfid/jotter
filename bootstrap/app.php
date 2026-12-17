@@ -29,6 +29,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // GitHub push/installation webhook (#440): no session, cookies or CSRF;
             // authenticated by its HMAC signature only.
             Route::post('/webhooks/github', \App\Http\Controllers\GitHubWebhookController::class)->name('webhooks.github');
+            // Cloud-drive OAuth stores (#525): same rules, signature checked per provider.
+            Route::match(['GET', 'POST'], '/webhooks/{provider}', \App\Http\Controllers\OAuthVaultWebhookController::class)
+                ->where('provider', '[a-z][a-z0-9_]{1,31}')->name('webhooks.oauth_vault');
         },
     )
     ->withCommands([

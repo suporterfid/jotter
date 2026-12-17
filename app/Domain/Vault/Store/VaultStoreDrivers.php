@@ -27,7 +27,7 @@ final class VaultStoreDrivers
     {
         $configured = (array) config('jotter.vault_stores.drivers', [self::LOCAL]);
 
-        return array_values(array_unique([self::LOCAL, ...array_values(array_intersect($configured, self::KNOWN))]));
+        return array_values(array_unique([self::LOCAL, ...array_values(array_intersect($configured, self::known()))]));
     }
 
     public function isEnabled(string $driver): bool
@@ -44,6 +44,32 @@ final class VaultStoreDrivers
     public function isImplemented(string $driver): bool
     {
         return in_array($driver, self::IMPLEMENTED, true);
+    }
+
+    /**
+     * Built-in drivers plus those of the registered OAuth providers (#525):
+     * an OAuth driver is created by Connect, never by the store form.
+     *
+     * @return list<string>
+     */
+    public static function known(): array
+    {
+        return array_values(array_unique([...self::KNOWN, ...app(OAuth\OAuthProviders::class)->drivers()]));
+    }
+
+    public function isOAuth(string $driver): bool
+    {
+        return app(OAuth\OAuthProviders::class)->isOAuthDriver($driver);
+    }
+
+    /**
+     * Drivers the store form may create: enabled, not OAuth.
+     *
+     * @return list<string>
+     */
+    public function formDrivers(): array
+    {
+        return array_values(array_filter($this->enabled(), fn (string $driver): bool => ! $this->isOAuth($driver)));
     }
 
     /**

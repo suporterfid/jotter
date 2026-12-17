@@ -95,6 +95,12 @@ enum AuditEvent: string
     case VAULT_STORE_FAILED = 'vault_store.failed';
     case VAULT_STORE_GITHUB_INSTALLED = 'vault_store.github_installed';
     case VAULT_STORE_GITHUB_ADOPTED = 'vault_store.github_adopted';
+    case VAULT_STORE_OAUTH_CONNECTED = 'vault_store.oauth_connected';
+    case VAULT_STORE_OAUTH_RECONNECTED = 'vault_store.oauth_reconnected';
+    case VAULT_STORE_OAUTH_DISCONNECTED = 'vault_store.oauth_disconnected';
+    case VAULT_STORE_REAUTH_REQUIRED = 'vault_store.reauth_required';
+    case OAUTH_APP_REGISTERED = 'vault_store.oauth_app_registered';
+    case OAUTH_APP_FORGOTTEN = 'vault_store.oauth_app_forgotten';
     case VAULT_REMOTE_ERASED = 'vault.remote_erased';
 
     case SYSTEM_AUDIT_PRUNED = 'system.audit_pruned';

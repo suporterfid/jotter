@@ -126,6 +126,35 @@ return [
         ))),
     ],
 
+    // Cloud-drive vault stores over OAuth (#525, decision O1/O2). The app of
+    // each provider: .env wins over the one saved in Administration → Storage.
+    'oauth_vaults' => [
+        'apps' => [
+            'dropbox' => [
+                'client_id' => env('JOTTER_DROPBOX_APP_KEY') ?: null,
+                'client_secret' => env('JOTTER_DROPBOX_APP_SECRET') ?: null,
+                // Dropbox signs webhooks with the app secret.
+                'webhook_secret' => env('JOTTER_DROPBOX_APP_SECRET') ?: null,
+            ],
+            'microsoft' => [
+                'client_id' => env('JOTTER_MICROSOFT_CLIENT_ID') ?: null,
+                'client_secret' => env('JOTTER_MICROSOFT_CLIENT_SECRET') ?: null,
+                'webhook_secret' => env('JOTTER_MICROSOFT_WEBHOOK_SECRET') ?: null,
+            ],
+            'google' => [
+                'client_id' => env('JOTTER_GOOGLE_DRIVE_CLIENT_ID') ?: null,
+                'client_secret' => env('JOTTER_GOOGLE_DRIVE_CLIENT_SECRET') ?: null,
+                'webhook_secret' => env('JOTTER_GOOGLE_DRIVE_WEBHOOK_SECRET') ?: null,
+            ],
+        ],
+        // Seconds: connect / whole request, for token and account calls.
+        'connect_timeout' => (int) env('JOTTER_OAUTH_VAULT_CONNECT_TIMEOUT', 3),
+        'timeout' => (int) env('JOTTER_OAUTH_VAULT_TIMEOUT', 10),
+        // Webhook pull limits (plan §4.4): time and files handled after the response.
+        'webhook_pull_seconds' => (int) env('JOTTER_OAUTH_VAULT_WEBHOOK_PULL_SECONDS', 20),
+        'webhook_pull_files' => (int) env('JOTTER_OAUTH_VAULT_WEBHOOK_PULL_FILES', 200),
+    ],
+
     'trash' => [
         'retention_days' => (int) env('JOTTER_TRASH_RETENTION_DAYS', 30),
         'purge_batch_size' => (int) env('JOTTER_TRASH_PURGE_BATCH', 100),

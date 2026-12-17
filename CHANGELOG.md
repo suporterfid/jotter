@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — common OAuth base for cloud-drive vault stores (#525) — 2026-12-17
+
+- **OAuth client base** in `App\Domain\Vault\Store\OAuth` (decision "Cloud-drive vault stores over OAuth", O1/O2): an `OAuthProvider` contract, Connect with a single-use `state` (hash only, 10 minutes, bound to the tenant and the admin) and PKCE S256 always, Reconnect that must return with the same account, Disconnect that revokes the token. One store per connected account.
+- **Tokens:** only the refresh token is stored (encrypted in `vault_stores.credentials`); access tokens are cached encrypted until 5 minutes before they expire and refreshed under a per-store lock, keeping rotated refresh tokens. A revoked grant turns the store `reauth_required` and its workspaces read-only (423) until Reconnect.
+- **Operator apps** per provider in `oauth_app_registrations` (secrets encrypted), from `/api/admin/oauth-vault-apps`; `.env` wins.
+- **Webhook** `GET|POST /webhooks/{provider}`: no session or CSRF, body ≤ 1 MB, provider signature, `pull_pending` and a pull after the response.
+- **Doctor** check `oauth_vault`; the store form refuses OAuth drivers. No provider ships yet: Dropbox comes with #526, which also adds the Storage page buttons.
+
 ### Security — dependency audit in `jt ci` — 2026-12-17
 
 - **`jt ci`** (`scripts/jt.sh` and `scripts/jt.ps1`) now runs `composer audit` and `npm audit --omit=dev` after `composer install`. Any advisory in a package that ships fails the run. The summary labels those steps `composer install`, `composer audit` and `npm audit`.
