@@ -59,22 +59,22 @@ test.describe('Password management (#280)', () => {
     await page.click('[data-testid="admin-panel-btn"]')
     const panel = page.locator('[data-testid="admin-panel"]')
     await expect(panel).toBeVisible()
-    await panel.locator('.tab-btn', { hasText: 'Users' }).click()
+    await page.click('[data-testid="page-section-admin-users"]')
 
     const email = `e2e-reset-target-${Date.now()}@example.com`
-    await panel.locator('input[placeholder="Full Name"]').fill('Reset Target')
-    await panel.locator('input[placeholder="Email"]').fill(email)
-    await panel.locator('input[placeholder="Password"]').fill('initial-password-123')
-    await panel.locator('button[type="submit"]', { hasText: 'Create User' }).click()
+    await page.fill('[data-testid="admin-new-user-name"]', 'Reset Target')
+    await page.fill('[data-testid="admin-new-user-email"]', email)
+    await page.fill('[data-testid="admin-new-user-password"]', 'initial-password-123')
+    await page.click('[data-testid="admin-new-user-submit"]')
     await expect(panel).toContainText(email, { timeout: 10000 })
 
-    page.once('dialog', (dialog) => dialog.accept('a-brand-new-password'))
-    const userRow = panel.locator('.admin-list-item', { hasText: email })
+    // The new password goes in a password field in the row (#482), not a prompt.
+    const userRow = panel.locator('[data-testid^="admin-user-"]', { hasText: email })
     await userRow.locator('[data-testid="admin-reset-password-btn"]').click()
+    await userRow.locator('[data-testid="admin-reset-password-input"]').fill('a-brand-new-password')
+    await userRow.locator('[data-testid="admin-reset-password-submit"]').click()
 
-    // No direct UI confirmation of success beyond the absence of an error
-    // banner -- assert that, and that the row is still present/unchanged.
-    await expect(panel.locator('.admin-error-banner')).toHaveCount(0)
-    await expect(userRow).toBeVisible()
+    await expect(panel.locator('[data-testid="admin-notice"]')).toContainText(email, { timeout: 10000 })
+    await expect(panel.locator('[data-testid="admin-error"]')).toHaveCount(0)
   })
 })

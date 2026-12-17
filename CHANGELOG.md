@@ -4,6 +4,17 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Administration is a page — 2026-12-17
+
+- **Administration** opens as a page instead of a modal (#482, epic #478): one route per section, `/admin/workspaces` (default for `/admin`), `/members`, `/users`, `/mcp-tokens`, `/connected-apps` and `/storage`. Reloading keeps the section. Each section loads only its own data when it opens, instead of everything at once.
+- **People who are not administrators** who open `/admin` go back to their notes; the server still authorizes every call.
+- **Workspace switcher** refreshes as soon as a workspace is created, edited, archived or adopted from GitHub, instead of when the panel closed.
+- **Users, members, MCP tokens and connected apps** are tables from 769 px wide and one card per row below that. Every field has a visible label. The pending count stays on the Users section.
+- **Reset password** is a password field in the user's row with a confirmation, instead of `window.prompt()`, which showed the new password in clear text.
+- **MCP tokens**: a freshly issued token is shown above the list with "I copied the token"; leaving the page while it is on screen asks first. Leaving a half-filled form (workspace, user, storage) asks too.
+- **Storage**: the list, "Add storage" and "Move a workspace" are separate blocks, with the forms collapsed until asked for. The GitHub install return (`/?storage=github…`, `/?storage=github-app…`) redirects to `/admin/storage` with the organization and installation selected and the Add form open. Leaving the page stops the move polling.
+- The tab title follows the section even when the section list arrives after the page.
+
 ### Settings are pages — 2026-12-17
 
 - **Settings** open as pages instead of modals (#481, epic #478): `/settings/profile` (name and "Your data"), `/settings/security` (change password and two-step verification), `/settings/connected-apps` and `/settings/notifications`. `/settings` opens Notifications. The user menu items and the two-step verification banner link there; the editor stays open behind the page, and Back returns to it. Profile and Security exist only for local accounts, as before.

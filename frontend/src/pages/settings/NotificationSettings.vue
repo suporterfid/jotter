@@ -91,7 +91,7 @@ async function handleUnsubscribeRequest(): Promise<void> {
 }
 </script>
 
-<style scoped src="./settings.css"></style>
+<style scoped src="../page-forms.css"></style>
 <style scoped>
 .notification-preferences-list {
   display: flex;

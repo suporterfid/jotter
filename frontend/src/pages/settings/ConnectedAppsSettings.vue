@@ -80,7 +80,7 @@ async function revoke(grant: ConnectedApp) {
 onMounted(load)
 </script>
 
-<style scoped src="./settings.css"></style>
+<style scoped src="../page-forms.css"></style>
 <style scoped>
 .grant-list {
   list-style: none;

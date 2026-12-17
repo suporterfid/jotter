@@ -83,4 +83,4 @@ async function submit() {
 }
 </script>
 
-<style scoped src="./settings.css"></style>
+<style scoped src="../page-forms.css"></style>

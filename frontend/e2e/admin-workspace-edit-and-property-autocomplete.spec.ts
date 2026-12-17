@@ -44,7 +44,7 @@ test.describe('Admin workspace edit and property-name autocomplete (#282)', () =
     // Edit button, but switch to page-level testids once editing starts --
     // the row's static text disappears once it becomes an input, so a
     // hasText-filtered locator would stop resolving.
-    const row = panel.locator('.admin-list-item', { hasText: uniqueName })
+    const row = panel.locator('[data-testid^="admin-ws-"]', { hasText: uniqueName })
     await row.locator('[data-testid="admin-edit-workspace-btn"]').click()
     await page.fill('[data-testid="admin-edit-workspace-name"]', 'Renamed Workspace')
     await page.click('[data-testid="admin-edit-workspace-save"]')
