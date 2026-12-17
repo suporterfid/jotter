@@ -173,7 +173,7 @@
               class="more-menu-item"
               data-testid="import-workspace-btn"
               role="menuitem"
-              @click="closeMoreMenuAnd(() => { showImportModal = true })"
+              @click="closeMoreMenuAnd(openImportPage)"
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -417,39 +417,6 @@
       </form>
     </div>
 
-    <!-- Import Workspace Dialog -->
-    <div v-if="showImportModal" class="modal-overlay" @click.self="closeImportModal">
-      <form class="modal-card" @submit.prevent="handleImportSubmit">
-        <h3>{{ t('sidebar.importWorkspaceArchive') }}</h3>
-        <p class="modal-desc" v-html="t('sidebar.importDesc')"></p>
-        <input
-          ref="importFileInputRef"
-          data-testid="import-file-input"
-          type="file"
-          accept=".zip"
-          class="modal-input"
-          required
-          @change="onImportFileSelected"
-        />
-        <label class="modal-checkbox-label">
-          <span>{{ t('sidebar.importSource') }}</span>
-          <select v-model="importSource" class="modal-input" data-testid="import-source-select">
-            <option value="generic">{{ t('sidebar.importSourceGeneric') }}</option>
-            <option value="obsidian">{{ t('sidebar.importSourceObsidian') }}</option>
-            <option value="notion">{{ t('sidebar.importSourceNotion') }}</option>
-          </select>
-        </label>
-        <label class="modal-checkbox-label">
-          <input v-model="importOverwrite" type="checkbox" data-testid="import-overwrite-checkbox" />
-          <span>{{ t('sidebar.overwriteExisting') }}</span>
-        </label>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="closeImportModal">{{ t('sidebar.cancel') }}</button>
-          <button type="submit" class="btn-primary" data-testid="import-submit-btn" :disabled="!importFile">{{ t('sidebar.import') }}</button>
-        </div>
-      </form>
-    </div>
-
     <!-- Administration shortcut: its own row, so the header and footer keep their width -->
     <button
       v-if="currentUser?.is_admin"
@@ -499,9 +466,11 @@
 <script setup lang="ts">
 import { ref, computed, provide, onMounted, onBeforeUnmount, watch, useTemplateRef, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import type { NoteMeta, AuthUser, NotificationItem, FolderPosition, SortItem, Workspace, Tenant } from '../services/types'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 import NoteTreeNode from './NoteTreeNode.vue'
 import type { TreeFolder, TreeNode } from './NoteTreeNode.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -513,7 +482,6 @@ import BrandMark from './BrandMark.vue'
 import BrandFooter from './BrandFooter.vue'
 import { brand } from '../services/brand'
 import { moveNote, reorderNoteTree } from '../services/api'
-import type { ImportSource } from '../services/api'
 import { createNoteTreeSortable, type NoteTreeSortableHandle } from '../composables/useNoteTreeSortable'
 import { useCollapsiblePanel } from '../composables/useCollapsiblePanel'
 
@@ -549,7 +517,6 @@ const emit = defineEmits<{
   (e: 'toggle-audit-log'): void
   (e: 'toggle-analytics'): void
   (e: 'toggle-trash'): void
-  (e: 'import-workspace', archive: File, overwrite: boolean, source: ImportSource): void
   (e: 'export-workspace'): void
   (e: 'export-workspace-pdf'): void
   (e: 'toggle-link-report'): void
@@ -582,7 +549,6 @@ const sortBy = ref<'recent' | 'name' | 'path' | 'manual'>('recent')
 const showNewNoteModal = ref(false)
 const newNotePath = ref('')
 const newNoteTemplatePath = ref('')
-const showImportModal = ref(false)
 const showMoreMenu = ref(false)
 const showNotifications = ref(false)
 const notifications = computed(() => props.notifications ?? [])
@@ -618,10 +584,12 @@ function closeMoreMenuAnd(action: () => void) {
   showMoreMenu.value = false
   action()
 }
-const importFile = ref<File | null>(null)
-const importOverwrite = ref(false)
-const importSource = ref<ImportSource>('generic')
-const importFileInputRef = ref<HTMLInputElement | null>(null)
+
+/** Import is a page now (#483), for the workspace open in the sidebar. */
+function openImportPage() {
+  if (!props.workspaceId) return
+  void router.push({ name: 'workspace-import', params: { workspaceId: props.workspaceId } })
+}
 
 const availableTemplates = computed(() =>
   props.notes.filter(n => n.path.startsWith('_templates/'))
@@ -825,25 +793,6 @@ function handleCreateNote() {
   newNotePath.value = ''
   newNoteTemplatePath.value = ''
   showNewNoteModal.value = false
-}
-
-function onImportFileSelected(event: Event) {
-  const target = event.target as HTMLInputElement
-  importFile.value = target.files?.[0] ?? null
-}
-
-function closeImportModal() {
-  showImportModal.value = false
-  importFile.value = null
-  importOverwrite.value = false
-  importSource.value = 'generic'
-  if (importFileInputRef.value) importFileInputRef.value.value = ''
-}
-
-function handleImportSubmit() {
-  if (!importFile.value) return
-  emit('import-workspace', importFile.value, importOverwrite.value, importSource.value)
-  closeImportModal()
 }
 </script>
 
@@ -1416,16 +1365,6 @@ function handleImportSubmit() {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   margin-bottom: var(--space-2);
-}
-
-.modal-checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  margin-top: var(--space-3);
-  margin-bottom: var(--space-4);
 }
 
 .modal-input {
