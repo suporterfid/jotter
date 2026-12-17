@@ -49,6 +49,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { TrashNoteMeta } from '../services/types'
+import { confirmAction } from '../composables/confirm'
 
 const { t, locale } = useI18n()
 
@@ -73,8 +74,8 @@ function formatDate(iso: string | null): string {
   }
 }
 
-function confirmPermanentDelete(noteId: number) {
-  if (window.confirm(t('app.confirmPermanentlyDeleteNote'))) {
+async function confirmPermanentDelete(noteId: number) {
+  if (await confirmAction(t('app.confirmPermanentlyDeleteNote'), { confirmLabel: t('dialog.delete'), danger: true })) {
     emit('permanently-delete-note', noteId)
   }
 }

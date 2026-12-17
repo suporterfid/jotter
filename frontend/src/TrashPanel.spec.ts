@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import TrashPanel from './components/TrashPanel.vue'
 import type { TrashNoteMeta } from './services/types'
 
@@ -30,7 +31,7 @@ describe('TrashPanel', () => {
   })
 
   it('emits permanently-delete-note only after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = mockConfirm().mockReturnValue(true)
     const wrapper = mount(TrashPanel, { props: { notes: [deletedNote] } })
 
     await wrapper.find('[data-testid="trash-permanent-delete-btn"]').trigger('click')

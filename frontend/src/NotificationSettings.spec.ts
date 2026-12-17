@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import { defineComponent, h } from 'vue'
 import { RouterView } from 'vue-router'
 import NotificationSettings from './pages/settings/NotificationSettings.vue'
@@ -46,7 +47,7 @@ describe('Notification settings page (#481)', () => {
   })
 
   it('confirms an unsubscribe request, turns the category off and drops the parameter', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = mockConfirm().mockReturnValue(true)
 
     await mountAt('/settings/notifications?unsubscribe=mention')
 
@@ -56,7 +57,7 @@ describe('Notification settings page (#481)', () => {
   })
 
   it('ignores an unknown unsubscribe type', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirm = mockConfirm().mockReturnValue(true)
 
     await mountAt('/settings/notifications?unsubscribe=nope')
 

@@ -2,6 +2,7 @@ import { config, enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach } from 'vitest'
 import i18n from './i18n'
 import { resetTestRouter, testRouterPlugin } from './testing/router'
+import { answerConfirm, setConfirmInterceptor } from './composables/confirm'
 
 // Reuse the app's actual i18n singleton (not a separate instance) so tests that
 // import `i18n` directly observe the same locale ref that mounted components
@@ -37,4 +38,6 @@ beforeEach(() => {
 afterEach(() => {
   removeRightDrawerTarget()
   resetTestRouter()
+  setConfirmInterceptor(null)
+  answerConfirm(false)
 })

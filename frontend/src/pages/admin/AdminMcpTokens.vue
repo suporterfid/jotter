@@ -129,6 +129,7 @@ import { useLeaveGuard } from '../../composables/useLeaveGuard'
 import { api, getTenants } from '../../services/api'
 import type { Tenant } from '../../services/types'
 import { extractErrorMessage, formatDate, type AdminUserRow } from './adminContext'
+import { confirmAction } from '../../composables/confirm'
 
 // Administration › MCP tokens, /admin/mcp-tokens (#482). A freshly issued
 // token is shown once: leaving the page while it is on screen asks first.
@@ -256,7 +257,7 @@ async function createMcpToken() {
 }
 
 async function revokeMcpToken(token: MachineTokenRow) {
-  if (!confirm(t('adminPanel.mcpRevokeConfirm', { name: token.name }))) return
+  if (!(await confirmAction(t('adminPanel.mcpRevokeConfirm', { name: token.name }), { confirmLabel: t('dialog.revoke'), danger: true }))) return
   loading.value = true
   error.value = ''
   try {

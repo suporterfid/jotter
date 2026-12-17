@@ -7,7 +7,7 @@
         <button type="button" class="btn-cover-action" data-testid="remove-cover-btn" @click="clearCover">{{ t('noteEditor.remove') }}</button>
       </div>
     </div>
-    <CoverImageModal
+    <CoverImageDialog
       v-if="isEditingCover && workspaceId"
       :workspace-id="workspaceId"
       @set-cover="setCover"
@@ -700,7 +700,7 @@ import PropertiesPanel from './PropertiesPanel.vue'
 import ChecklistPanel from './ChecklistPanel.vue'
 import ActivityPanel from './ActivityPanel.vue'
 import CommentsPanel from './CommentsPanel.vue'
-import CoverImageModal from './CoverImageModal.vue'
+import CoverImageDialog from './CoverImageDialog.vue'
 import SlashMenu from './SlashMenu.vue'
 import NoteEditorWysiwyg from './NoteEditorWysiwyg.vue'
 import OutlinePanel from './OutlinePanel.vue'

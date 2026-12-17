@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import { defineComponent, h, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import { SESSION_KEY, createSessionContext } from './composables/session'
@@ -261,7 +262,7 @@ describe('Administration pages (#482)', () => {
         if (url === '/admin/users/5') users = users.filter(u => u.id !== 5)
         return Promise.resolve({ data: {} })
       })
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+      const confirm = mockConfirm().mockReturnValueOnce(false).mockReturnValueOnce(true)
       const { wrapper } = await mountAt('/admin/users')
 
       await wrapper.find('[data-testid="admin-delete-user-5"]').trigger('click')
@@ -269,7 +270,7 @@ describe('Administration pages (#482)', () => {
 
       await wrapper.find('[data-testid="admin-delete-user-5"]').trigger('click')
       await flushPromises()
-      expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('joe@acme.test'))
+      expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining('joe@acme.test'), expect.objectContaining({ danger: true }))
       expect(apiDelete).toHaveBeenCalledWith('/admin/users/5')
       expect(wrapper.find('[data-testid="admin-delete-user-5"]').exists()).toBe(false)
     })
@@ -330,9 +331,9 @@ describe('Administration pages (#482)', () => {
       })
       expect(wrapper.find('[data-testid="admin-mcp-token-value"]').text()).toBe('jt_mkt_x')
 
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const confirm = mockConfirm().mockReturnValue(false)
       await router.push({ name: 'admin-users' })
-      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('token'))
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('token'), expect.anything())
       expect(router.currentRoute.value.name).toBe('admin-mcp-tokens')
 
       await wrapper.find('[data-testid="admin-mcp-issued-done"]').trigger('click')
@@ -350,7 +351,7 @@ describe('Administration pages (#482)', () => {
         { id: 5, client_name: null, redirect_hosts: ['chatgpt.com'], user_email: null, workspaces: ['brain'], scopes: ['mcp:read'], client_slug: null, expires_at: null, last_used_at: null },
       ]
       apiGet.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/admin/oauth-grants' ? grants : [] } }))
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+      const confirm = mockConfirm().mockReturnValue(true)
       const { wrapper } = await mountAt('/admin/connected-apps')
 
       expect(wrapper.find('[data-testid="admin-app-4"]').text()).toContain('Claude')
@@ -363,7 +364,7 @@ describe('Administration pages (#482)', () => {
       await wrapper.find('[data-testid="admin-app-revoke-4"]').trigger('click')
       await flushPromises()
 
-      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('joe@acme.test'))
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('joe@acme.test'), expect.anything())
       expect(apiDelete).toHaveBeenCalledWith('/admin/oauth-grants/4')
       expect(wrapper.find('[data-testid="admin-app-4"]').exists()).toBe(false)
     })

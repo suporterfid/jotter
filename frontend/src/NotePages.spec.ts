@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import { defineComponent, h, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import { WORKSPACE_BRIDGE_KEY, type WorkspaceBridge } from './composables/workspaceBridge'
@@ -145,7 +146,7 @@ describe('Version history page (#483)', () => {
   })
 
   it('restores after confirmation and hands back to the workspace', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const confirmSpy = mockConfirm().mockReturnValue(true)
     const { wrapper, bridge } = await mountAt('/workspaces/3/notes/7/history')
 
     await wrapper.findAll('[data-testid="revision-item"]')[0].trigger('click')
@@ -160,7 +161,7 @@ describe('Version history page (#483)', () => {
   })
 
   it('does not restore when the confirmation is declined, and shows a restore failure on the page', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const confirmSpy = mockConfirm().mockReturnValueOnce(false).mockReturnValueOnce(true)
     restoreNoteRevision.mockRejectedValueOnce({ response: { data: { message: 'Locked' } } })
     const { wrapper, bridge } = await mountAt('/workspaces/3/notes/7/history')
 

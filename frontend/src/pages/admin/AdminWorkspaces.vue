@@ -83,6 +83,7 @@ import { api, getTenants } from '../../services/api'
 import { formatBytes } from '../../services/formatBytes'
 import type { Tenant } from '../../services/types'
 import { extractErrorMessage, useAdminContext } from './adminContext'
+import { confirmAction } from '../../composables/confirm'
 
 // Administration › Workspaces, /admin/workspaces (#482).
 interface WorkspaceRow {
@@ -173,7 +174,7 @@ async function saveEditWorkspace(id: number) {
 }
 
 async function archiveWorkspace(id: number) {
-  if (!confirm(t('adminPanel.confirmArchive'))) return
+  if (!(await confirmAction(t('adminPanel.confirmArchive'), { danger: true }))) return
   loading.value = true
   try {
     await api.post(`/admin/workspaces/${id}/archive`)

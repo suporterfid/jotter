@@ -309,7 +309,7 @@ describe('NoteEditor cover image', () => {
       props: { note: makeNote(), allNotes: [], workspaceId: 1 },
     })
     await wrapper.find('[data-testid="add-cover-btn"]').trigger('click')
-    expect(wrapper.findComponent({ name: 'CoverImageModal' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'CoverImageDialog' }).exists()).toBe(true)
   })
 
   it('sets the cover property when the modal emits set-cover', async () => {
@@ -317,7 +317,7 @@ describe('NoteEditor cover image', () => {
       props: { note: makeNote(), allNotes: [], workspaceId: 1 },
     })
     await wrapper.find('[data-testid="add-cover-btn"]').trigger('click')
-    await wrapper.findComponent({ name: 'CoverImageModal' }).vm.$emit('set-cover', 'https://example.com/banner.jpg')
+    await wrapper.findComponent({ name: 'CoverImageDialog' }).vm.$emit('set-cover', 'https://example.com/banner.jpg')
     expect(setNoteProperty).toHaveBeenCalledWith(1, 1, 'cover', 'https://example.com/banner.jpg')
   })
 

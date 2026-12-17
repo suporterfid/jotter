@@ -136,9 +136,10 @@ import { useI18n } from 'vue-i18n'
 import { useLeaveGuard } from '../../composables/useLeaveGuard'
 import { adminResetPassword, api } from '../../services/api'
 import { countPending, extractErrorMessage, formatDate, useAdminContext, type AdminUserRow } from './adminContext'
+import { confirmAction } from '../../composables/confirm'
 
 // Administration › Users, /admin/users (#482). The password reset is an
-// inline password field in the user's row, not window.prompt().
+// inline password field in the user's row, not a browser prompt.
 const { t } = useI18n()
 const { pendingCount } = useAdminContext()
 const error = ref('')
@@ -188,14 +189,14 @@ async function run(action: () => Promise<unknown>, fallback: string): Promise<bo
 }
 
 async function decideSignup(u: AdminUserRow, decision: 'approve' | 'reject') {
-  if (decision === 'reject' && !confirm(t('adminPanel.rejectConfirm', { name: u.name, email: u.email }))) return
+  if (decision === 'reject' && !(await confirmAction(t('adminPanel.rejectConfirm', { name: u.name, email: u.email }), { danger: true }))) return
   if (await run(() => api.post(`/admin/users/${u.id}/${decision}`), t('adminPanel.failedUpdateUser'))) await fetchUsers()
 }
 
 // Account deletion (#390, LGPD): memberships, tokens and grants go; comments
 // and history stay in the workspace without the person's name.
 async function deleteUser(u: AdminUserRow) {
-  if (!confirm(t('adminPanel.deleteUserConfirm', { name: u.name, email: u.email }))) return
+  if (!(await confirmAction(t('adminPanel.deleteUserConfirm', { name: u.name, email: u.email }), { confirmLabel: t('dialog.delete'), danger: true }))) return
   if (await run(() => api.delete(`/admin/users/${u.id}`), t('adminPanel.failedUpdateUser'))) await fetchUsers()
 }
 

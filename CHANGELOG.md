@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Dialogs and confirmations — 2026-12-17
+
+- **Confirmations** (delete a note, an attachment, a board or a user; revoke a link, a token or an app; archive a workspace; move or roll back storage; restore a version; unsubscribe; leave a page with unsaved work) are asked in the app's own dialog instead of the browser's (#484, epic #478). The dialog names the action on its button ("Delete", "Revoke"), styles destructive ones in red, and starts with the focus on Cancel, so Enter alone never confirms. Closing or reloading the tab still gets the browser's own warning.
+- **New note** and **Cover image** open on a native dialog: Esc closes them, focus stays inside and returns to the button that opened them, and they sit above the sidebar on phones. Every field has a label. A failed cover upload now says so in the dialog instead of only in the console.
+- **Command palette** is announced as a dialog, its field has a label, the highlighted result is announced while moving with the arrows, and it no longer overflows a 375 px screen.
+- The duplicated modal styles are gone.
+
 ### Version history and import are pages — 2026-12-17
 
 - **Version history** opens as a page instead of a modal (#483, epic #478): `/workspaces/{workspace}/notes/{note}/history`. From 1024 px the list of versions sits beside one area that switches between **Content** and **Compare**; below that, the list opens the version, with "Back to versions". Versions are buttons, so the whole flow works by keyboard, and added and removed lines are announced as such.

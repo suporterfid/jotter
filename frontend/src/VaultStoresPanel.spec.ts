@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import VaultStoresPanel from './components/VaultStoresPanel.vue'
 
 const apiGet = vi.fn()
@@ -112,7 +113,7 @@ describe('Vault stores (Storage tab)', () => {
       return Promise.resolve({ data: { data: [] } })
     })
     apiPost.mockResolvedValue({ data: { data: { id: 3 }, warnings: ['R2: bucket versioning is off'] } })
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    mockConfirm().mockReturnValue(true)
     const wrapper = mount(VaultStoresPanel, {
       props: { tenants: [{ id: 1, slug: 'acme', name: 'Acme' }], workspaces: [{ id: 4, tenant_id: 1, slug: 'docs', name: 'Docs' }], drivers: ['local', 's3'] },
     })

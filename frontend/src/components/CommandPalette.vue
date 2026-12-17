@@ -2,56 +2,71 @@
   <Teleport to="body">
     <Transition name="fade">
       <div v-if="isOpen" class="command-palette-backdrop" @click.self="close">
-        <div class="command-palette-modal">
+        <div class="command-palette-modal" role="dialog" aria-modal="true" :aria-label="t('commandPalette.dialogLabel')" data-testid="command-palette">
           <!-- Input Header -->
           <div class="palette-header">
-            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
+            <label :for="inputId" class="visually-hidden">{{ t('commandPalette.inputLabel') }}</label>
             <input
+              :id="inputId"
               ref="searchInputRef"
               v-model="query"
               type="text"
               class="palette-input"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="totalItemsCount > 0"
+              :aria-controls="listId"
+              :aria-activedescendant="totalItemsCount > 0 ? optionId(selectedIndex) : undefined"
+              autocomplete="off"
+              data-testid="command-palette-input"
               :placeholder="t('commandPalette.inputPlaceholder')"
               @keydown.down.prevent="navigate(1)"
               @keydown.up.prevent="navigate(-1)"
               @keydown.enter.prevent="selectActive"
               @keydown.esc.prevent="close"
             />
-            <kbd class="shortcut-badge">ESC</kbd>
+            <kbd class="shortcut-badge" aria-hidden="true">ESC</kbd>
           </div>
 
           <!-- Options List -->
-          <div class="palette-results">
+          <div :id="listId" class="palette-results" role="listbox" :aria-label="t('commandPalette.resultsLabel')">
             <!-- Quick Actions Group -->
-            <div v-if="filteredActions.length > 0" class="group-section">
-              <div class="group-label">{{ t('commandPalette.quickActions') }}</div>
+            <div v-if="filteredActions.length > 0" class="group-section" role="group" :aria-labelledby="`${listId}-actions`">
+              <div :id="`${listId}-actions`" class="group-label">{{ t('commandPalette.quickActions') }}</div>
               <div
                 v-for="(action, index) in filteredActions"
+                :id="optionId(index)"
                 :key="action.id"
+                role="option"
+                :aria-selected="selectedIndex === index"
                 :class="['palette-item', { active: selectedIndex === index }]"
                 @click="executeAction(action)"
                 @mouseenter="selectedIndex = index"
               >
-                <span class="item-icon">{{ action.icon }}</span>
+                <span class="item-icon" aria-hidden="true">{{ action.icon }}</span>
                 <span class="item-title">{{ action.title }}</span>
-                <kbd v-if="action.shortcut" class="item-kbd">{{ action.shortcut }}</kbd>
+                <kbd v-if="action.shortcut" class="item-kbd" aria-hidden="true">{{ action.shortcut }}</kbd>
               </div>
             </div>
 
             <!-- Notes Matching Group -->
-            <div v-if="filteredNotes.length > 0" class="group-section">
-              <div class="group-label">{{ t('commandPalette.notesCount', { count: filteredNotes.length }) }}</div>
+            <div v-if="filteredNotes.length > 0" class="group-section" role="group" :aria-labelledby="`${listId}-notes`">
+              <div :id="`${listId}-notes`" class="group-label">{{ t('commandPalette.notesCount', { count: filteredNotes.length }) }}</div>
               <div
                 v-for="(note, nIndex) in filteredNotes"
+                :id="optionId(filteredActions.length + nIndex)"
                 :key="note.id"
+                role="option"
+                :aria-selected="selectedIndex === filteredActions.length + nIndex"
                 :class="['palette-item', { active: selectedIndex === filteredActions.length + nIndex }]"
                 @click="selectNoteItem(note)"
                 @mouseenter="selectedIndex = filteredActions.length + nIndex"
               >
-                <svg class="item-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <svg class="item-icon-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
                 </svg>
@@ -61,13 +76,13 @@
             </div>
 
             <!-- Empty Results State -->
-            <div v-if="filteredActions.length === 0 && filteredNotes.length === 0" class="no-results">
+            <div v-if="filteredActions.length === 0 && filteredNotes.length === 0" class="no-results" role="status">
               {{ t('commandPalette.noResults', { query }) }}
             </div>
           </div>
 
           <!-- Footer Hints -->
-          <div class="palette-footer">
+          <div class="palette-footer" aria-hidden="true">
             <span class="hint-item"><kbd>↑</kbd> <kbd>↓</kbd> {{ t('commandPalette.navigate') }}</span>
             <span class="hint-item"><kbd>↵</kbd> {{ t('commandPalette.select') }}</span>
             <span class="hint-item"><kbd>esc</kbd> {{ t('commandPalette.dismiss') }}</span>
@@ -79,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteMeta } from '../services/types'
 
@@ -101,6 +116,11 @@ const isOpen = ref(false)
 const query = ref('')
 const selectedIndex = ref(0)
 const searchInputRef = ref<HTMLInputElement | null>(null)
+const inputId = `command-palette-input-${useId()}`
+const listId = `command-palette-list-${useId()}`
+function optionId(index: number): string {
+  return `${listId}-option-${index}`
+}
 
 interface ActionItem {
   id: string
@@ -230,11 +250,12 @@ defineExpose({ open, close })
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 10vh;
+  padding: 10vh var(--space-4) var(--space-4);
 }
 
 .command-palette-modal {
-  width: min(90vw, 640px);
+  width: min(100%, 640px);
+  min-width: 0;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -259,6 +280,7 @@ defineExpose({ open, close })
 
 .palette-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   color: var(--color-text);
@@ -298,6 +320,7 @@ defineExpose({ open, close })
 
 .palette-item {
   display: flex;
+  min-width: 0;
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
@@ -325,6 +348,7 @@ defineExpose({ open, close })
 
 .item-title {
   flex: 1;
+  min-width: 0;
   font-size: 0.925rem;
   font-weight: 500;
   white-space: nowrap;
@@ -333,6 +357,12 @@ defineExpose({ open, close })
 }
 
 .item-path {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.775rem;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
@@ -358,7 +388,8 @@ defineExpose({ open, close })
 .palette-footer {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   padding: var(--space-2) var(--space-4);
   background: var(--color-surface-emphasis);
   border-top: 1px solid var(--color-border);
@@ -380,6 +411,15 @@ defineExpose({ open, close })
   font-size: 0.65rem;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .fade-enter-active,

@@ -30,6 +30,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../services/api'
+import { confirmAction } from '../../composables/confirm'
 
 // OAuth apps the person connected (#428), /settings/connected-apps (#481).
 interface ConnectedApp {
@@ -65,7 +66,7 @@ async function load() {
 }
 
 async function revoke(grant: ConnectedApp) {
-  if (!confirm(t('connectedApps.revokeConfirm', { name: grant.client_name || t('connectedApps.unnamed') }))) return
+  if (!(await confirmAction(t('connectedApps.revokeConfirm', { name: grant.client_name || t('connectedApps.unnamed') }), { confirmLabel: t('dialog.revoke'), danger: true }))) return
   loading.value = true
   try {
     await api.delete(`/user/oauth-grants/${grant.id}`)

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockConfirm } from './testing/confirm'
 import { defineComponent, h, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import { SESSION_KEY, createSessionContext } from './composables/session'
@@ -84,9 +85,9 @@ describe('Settings pages (#481)', () => {
     await flushPromises()
     expect(wrapper.find('[data-testid="two-factor-codes"]').exists()).toBe(true)
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = mockConfirm().mockReturnValue(false)
     await router.push({ name: 'workspace' })
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('recovery codes'))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('recovery codes'), expect.anything())
     expect(router.currentRoute.value.name).toBe('settings-security')
 
     await router.push({ name: 'settings-notifications' })
@@ -106,7 +107,7 @@ describe('Settings pages (#481)', () => {
     await flushPromises()
     await wrapper.find('[data-testid="two-factor-codes-done"]').trigger('click')
 
-    const confirm = vi.spyOn(window, 'confirm')
+    const confirm = mockConfirm()
     await router.push({ name: 'workspace' })
     expect(confirm).not.toHaveBeenCalled()
     expect(router.currentRoute.value.name).toBe('workspace')
@@ -116,9 +117,9 @@ describe('Settings pages (#481)', () => {
     const { wrapper, router } = await mountAt('/settings/profile')
     await wrapper.find('[data-testid="profile-name"]').setValue('Joana')
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const confirm = mockConfirm().mockReturnValue(false)
     await router.push({ name: 'workspace' })
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('not saved'))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('not saved'), expect.anything())
     expect(router.currentRoute.value.name).toBe('settings-profile')
   })
 })

@@ -252,6 +252,7 @@ import type { Tenant } from '../services/types'
 import GitHubAppPanel from './GitHubAppPanel.vue'
 import GitHubAdoptPanel from './GitHubAdoptPanel.vue'
 import StatusBadge, { type StatusBadgeStatus } from './ds/StatusBadge.vue'
+import { confirmAction } from '../composables/confirm'
 
 interface VaultStoreRow {
   id: number
@@ -527,7 +528,7 @@ async function testStore(store: VaultStoreRow) {
 }
 
 async function deleteStore(store: VaultStoreRow) {
-  if (!window.confirm(t('vaultStores.deleteConfirm', { name: store.name }))) return
+  if (!(await confirmAction(t('vaultStores.deleteConfirm', { name: store.name }), { confirmLabel: t('dialog.delete'), danger: true }))) return
   loading.value = true
   try {
     await api.delete(`/admin/vault-stores/${store.id}`)
@@ -563,7 +564,7 @@ function schedulePolling() {
 
 async function startMove() {
   if (!moveWorkspaceId.value) return
-  if (!window.confirm(t('vaultStores.moveConfirm'))) return
+  if (!(await confirmAction(t('vaultStores.moveConfirm')))) return
   loading.value = true
   error.value = ''
   try {
@@ -581,7 +582,7 @@ async function startMove() {
 }
 
 async function rollback(move: VaultMoveRow) {
-  if (!window.confirm(t('vaultStores.rollbackConfirm'))) return
+  if (!(await confirmAction(t('vaultStores.rollbackConfirm')))) return
   loading.value = true
   error.value = ''
   try {
