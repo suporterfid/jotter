@@ -7,10 +7,15 @@ use App\Domain\Vault\Store\OAuth\OAuthClientCredentials;
 use App\Domain\Vault\Store\OAuth\OAuthError;
 use App\Domain\Vault\Store\OAuth\OAuthProvider;
 use App\Domain\Vault\Store\OAuth\OAuthTokens;
+use App\Domain\Vault\Store\OAuth\OAuthWebhookReceiver;
+use App\Models\TenantVaultStore;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Dropbox as an OAuth vault provider (#526, plan §5.1, decision O4/O5).
@@ -22,10 +27,15 @@ use Illuminate\Support\Facades\Http;
  * - The read-only probe at connect time is `users/get_current_account` plus a
  *   one-entry `files/list_folder` of the app folder (checks the file scopes).
  *
+ * - Webhook (#528, plan §5.4): `GET /webhooks/dropbox?challenge=…` echoes the
+ *   challenge as text/plain; a `POST` is signed with `X-Dropbox-Signature`
+ *   (HMAC-SHA256 of the body with the app secret) and only lists account ids;
+ *   the changes are always read with Jotter's own token (DropboxSync).
+ *
  * Endpoints are fixed here (overridable only by the operator's config, for
  * tests), never by a tenant.
  */
-class DropboxOAuthProvider implements OAuthProvider
+class DropboxOAuthProvider implements OAuthProvider, OAuthWebhookReceiver
 {
     public const NAME = 'dropbox';
 
@@ -107,6 +117,47 @@ class DropboxOAuthProvider implements OAuthProvider
             'account_name' => $account->name,
             'account_email' => $account->email,
         ], static fn ($value): bool => $value !== null && $value !== '');
+    }
+
+    public function verification(Request $request): ?HttpResponse
+    {
+        if (! $request->isMethod('GET')) {
+            return null;
+        }
+        $challenge = $request->query('challenge');
+        if (! is_string($challenge) || $challenge === '' || strlen($challenge) > 512) {
+            return null;
+        }
+
+        return response($challenge, 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function storesFor(Request $request, OAuthClientCredentials $client): ?Collection
+    {
+        $secret = $client->webhookSecret !== null && $client->webhookSecret !== '' ? $client->webhookSecret : $client->clientSecret;
+        $signature = strtolower(trim((string) $request->header('X-Dropbox-Signature', '')));
+        if ($secret === '' || $signature === '' || ! hash_equals(hash_hmac('sha256', $request->getContent(), $secret), $signature)) {
+            return null;
+        }
+
+        $payload = json_decode($request->getContent(), true);
+        $accounts = is_array($payload) ? (array) ($payload['list_folder']['accounts'] ?? []) : [];
+        $accounts = array_values(array_filter($accounts, 'is_string'));
+        if ($accounts === []) {
+            return collect();
+        }
+
+        return TenantVaultStore::query()->where('driver', self::NAME)->orderBy('id')->get()
+            ->filter(fn (TenantVaultStore $store): bool => in_array((string) ($store->settings['account_id'] ?? ''), $accounts, true))
+            ->values();
+    }
+
+    public function pull(TenantVaultStore $store, int $maxFiles, float $deadline): void
+    {
+        app(DropboxSync::class)->pull($store, $maxFiles, $deadline);
     }
 
     /**
