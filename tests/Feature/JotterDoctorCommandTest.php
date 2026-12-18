@@ -328,6 +328,11 @@ final class JotterDoctorCommandTest extends TestCase
         $patched = InstanceDoctor::phpSecurityStatus('8.3.38', $day('2026-12-18'));
         $this->assertTrue($patched['passed']);
         $this->assertStringNotContainsString('support ends', $patched['message']);
+        $this->assertStringContainsString('built and tested on PHP 8.5', $patched['message']);
+
+        $standard = InstanceDoctor::phpSecurityStatus('8.5.14', $day('2026-12-18'));
+        $this->assertTrue($standard['passed']);
+        $this->assertSame('PHP 8.5.14 has the latest known security fixes.', $standard['message']);
 
         $nearEnd = InstanceDoctor::phpSecurityStatus('8.2.37', $day('2026-12-18'));
         $this->assertTrue($nearEnd['passed']);
@@ -337,6 +342,7 @@ final class JotterDoctorCommandTest extends TestCase
         $ended = InstanceDoctor::phpSecurityStatus('8.2.37', $day('2027-01-01'));
         $this->assertFalse($ended['passed']);
         $this->assertStringContainsString('stopped receiving security fixes on 2026-12-31', $ended['message']);
+        $this->assertStringContainsString('Move the site to PHP 8.5.', $ended['message']);
 
         $this->assertFalse(InstanceDoctor::phpSecurityStatus('8.1.34', $day('2026-12-18'))['passed']);
         $this->assertTrue(InstanceDoctor::phpSecurityStatus('8.7.0', $day('2026-12-18'))['passed']);

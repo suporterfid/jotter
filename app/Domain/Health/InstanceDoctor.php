@@ -46,6 +46,9 @@ final class InstanceDoctor
         '8.6' => '2030-12-31',
     ];
 
+    /** The branch every Jotter environment runs and `jt ci` tests (dev, CI, release build, production). */
+    public const STANDARD_PHP_BRANCH = '8.5';
+
     /** A branch this close to its end of security support gets a heads-up in the message. */
     public const PHP_EOL_NOTICE_DAYS = 60;
 
@@ -566,12 +569,12 @@ final class InstanceDoctor
 
             return $newer
                 ? ['passed' => true, 'message' => sprintf('PHP %s is newer than the releases this check knows.', $version), 'details' => $details]
-                : ['passed' => false, 'message' => sprintf('PHP %s no longer receives security fixes. Move the site to PHP %s or later.', $version, self::PATCHED_PHP_RELEASES['8.3']), 'details' => $details];
+                : ['passed' => false, 'message' => sprintf('PHP %s no longer receives security fixes. Move the site to PHP %s.', $version, self::STANDARD_PHP_BRANCH), 'details' => $details];
         }
 
         $end = CarbonImmutable::parse($endsOn)->endOfDay();
         if ($today->greaterThan($end)) {
-            return ['passed' => false, 'message' => sprintf('PHP %s stopped receiving security fixes on %s. Move the site to PHP 8.3 or later.', $branch, $endsOn), 'details' => $details];
+            return ['passed' => false, 'message' => sprintf('PHP %s stopped receiving security fixes on %s. Move the site to PHP %s.', $branch, $endsOn, self::STANDARD_PHP_BRANCH), 'details' => $details];
         }
 
         if (version_compare($version, $patched, '<')) {
@@ -580,8 +583,11 @@ final class InstanceDoctor
 
         $daysLeft = (int) $today->diffInDays($end, true);
         $message = $daysLeft <= self::PHP_EOL_NOTICE_DAYS
-            ? sprintf('PHP %s has the latest known security fixes; PHP %s security support ends on %s. Plan the move to a newer branch.', $version, $branch, $endsOn)
+            ? sprintf('PHP %s has the latest known security fixes; PHP %s security support ends on %s. Move the site to PHP %s.', $version, $branch, $endsOn, self::STANDARD_PHP_BRANCH)
             : sprintf('PHP %s has the latest known security fixes.', $version);
+        if ($branch !== self::STANDARD_PHP_BRANCH && $daysLeft > self::PHP_EOL_NOTICE_DAYS) {
+            $message .= sprintf(' Jotter is built and tested on PHP %s.', self::STANDARD_PHP_BRANCH);
+        }
 
         return ['passed' => true, 'message' => $message, 'details' => $details];
     }
