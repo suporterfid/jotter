@@ -170,6 +170,11 @@ final class InstanceBackup
                 : [false, 'bucket versioning on'];
         }
 
+        if ($driver === \App\Domain\Vault\Store\VaultStoreDrivers::DROPBOX) {
+            // Plan §5.6: the customer's Dropbox keeps file versions (30 days or more, by plan).
+            return [false, 'Dropbox keeps the file versions'];
+        }
+
         return [false, 'the repository history is its backup'];
     }
 
@@ -209,6 +214,7 @@ final class InstanceBackup
 
         // The repositories are the truth for remote workspaces: rebuild their sync state from them.
         app(\App\Domain\Vault\Store\GitHub\GitHubLifecycle::class)->afterRestore();
+        app(\App\Domain\Vault\Store\Dropbox\DropboxLifecycle::class)->afterRestore();
 
         $log = new ErasureLog;
         $erasureEntries = ErasureLog::merge($log->entries(), $archiveErasures, $extraErasures);

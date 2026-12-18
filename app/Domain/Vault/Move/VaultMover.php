@@ -4,10 +4,16 @@ namespace App\Domain\Vault\Move;
 
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
+use App\Domain\Vault\Store\Dropbox\DropboxContentHash;
+use App\Domain\Vault\Store\Dropbox\DropboxSync;
+use App\Domain\Vault\Store\Dropbox\DropboxVaultStore;
+use App\Domain\Vault\Store\S3\S3BucketInspector;
+use App\Domain\Vault\Store\S3\S3VaultStore;
 use App\Domain\Vault\Store\StoreEntry;
 use App\Domain\Vault\Store\VaultStore;
 use App\Domain\Vault\Store\VaultStoreDrivers;
 use App\Domain\Vault\Store\VaultStoreResolver;
+use App\Domain\Vault\VaultReindexer;
 use App\Models\Attachment;
 use App\Models\Note;
 use App\Models\TenantVaultStore;
@@ -80,6 +86,18 @@ final class VaultMover
             }
         }
 
+        if ($target !== null && $target->driver === VaultStoreDrivers::DROPBOX && $target->status !== TenantVaultStore::STATUS_OK && $target->status !== TenantVaultStore::STATUS_UNTESTED) {
+            throw new VaultMoveRefused('the Dropbox store is not connected (status '.$target->status.'); reconnect or test it first.');
+        }
+        if ($workspace->vaultStore?->driver === VaultStoreDrivers::DROPBOX) {
+            // Bring edits made in Dropbox in first, so the copy starts from what the folder holds now.
+            $pulled = app(DropboxSync::class)->pull($workspace->vaultStore);
+            if (! in_array($pulled['status'], ['pulled'], true)) {
+                throw new VaultMoveRefused('the Dropbox folder could not be read first ('.$pulled['status'].').');
+            }
+            $workspace->refresh();
+        }
+
         $toPrefix = $target === null ? '' : $this->prefixFor($workspace, $target);
         $source = $this->resolver->for($workspace);
         $destination = $target === null ? $this->resolver->local($workspace) : $this->resolver->forStore($target, $workspace, $toPrefix);
@@ -94,14 +112,18 @@ final class VaultMover
             $this->releaseStaleLocalCopy($workspace, $actorId);
         }
 
+        if ($destination instanceof DropboxVaultStore) {
+            $this->dropboxPreflight($source, $destination, $bytes);
+        }
+
         $this->probe($destination);
         if ($destination->list('', null, 1)->entries !== []) {
             throw new VaultMoveRefused('the destination is not empty.');
         }
         if ($target !== null && $target->driver === VaultStoreDrivers::S3) {
             // §6.4: backups only leave an S3 workspace out when its bucket keeps old versions.
-            $state = app(\App\Domain\Vault\Store\S3\S3BucketInspector::class)->inspect($target);
-            $this->warnings = \App\Domain\Vault\Store\S3\S3BucketInspector::warnings($state, (string) $target->name);
+            $state = app(S3BucketInspector::class)->inspect($target);
+            $this->warnings = S3BucketInspector::warnings($state, (string) $target->name);
         }
 
         $move = DB::transaction(function () use ($workspace, $target, $toPrefix, $files, $bytes, $actorId): VaultMove {
@@ -331,7 +353,7 @@ final class VaultMover
         ]);
 
         if ($extras) {
-            app(\App\Domain\Vault\VaultReindexer::class)->reindex($workspace->fresh());
+            app(VaultReindexer::class)->reindex($workspace->fresh());
         }
     }
 
@@ -396,6 +418,7 @@ final class VaultMover
         try {
             $hash = hash_init('sha256');
             $md5 = hash_init('md5');
+            $dropbox = new DropboxContentHash;
             while (! feof($in)) {
                 $chunk = fread($in, 1024 * 1024);
                 if ($chunk === false) {
@@ -403,10 +426,12 @@ final class VaultMover
                 }
                 hash_update($hash, $chunk);
                 hash_update($md5, $chunk);
+                $dropbox->update($chunk);
                 fwrite($buffer, $chunk);
             }
             $expected = hash_final($hash);
             $md5 = hash_final($md5);
+            $contentHash = $dropbox->final();
             rewind($buffer);
 
             $written = $destination->writeStream($entry->path, $buffer);
@@ -415,8 +440,19 @@ final class VaultMover
             fclose($buffer);
         }
 
-        if ($destination instanceof \App\Domain\Vault\Store\S3\S3VaultStore && $this->verifiedOnS3($destination, $entry->path, $expected, $md5 ?? null)) {
+        if ($destination instanceof S3VaultStore && $this->verifiedOnS3($destination, $entry->path, $expected, $md5 ?? null)) {
             return $written;
+        }
+        if ($destination instanceof DropboxVaultStore) {
+            // Plan §5.3: the content_hash Dropbox answered the upload with, against the one computed here.
+            $remote = $destination->contentHash($entry->path);
+            if ($remote !== null) {
+                if (! hash_equals($contentHash, $remote)) {
+                    throw new \RuntimeException("Verification failed for [{$entry->path}]: Dropbox's content_hash differs after the copy.");
+                }
+
+                return $written;
+            }
         }
 
         $check = $destination->readStream($entry->path);
@@ -441,7 +477,7 @@ final class VaultMover
      * (single-part PUT without KMS). When the ETag is not an MD5, the caller
      * falls back to reading the object back.
      */
-    private function verifiedOnS3(\App\Domain\Vault\Store\S3\S3VaultStore $destination, string $path, string $sha256, ?string $md5): bool
+    private function verifiedOnS3(S3VaultStore $destination, string $path, string $sha256, ?string $md5): bool
     {
         $stored = $destination->storedSha256($path);
         if ($stored === null || ! hash_equals($sha256, $stored)) {
@@ -451,6 +487,43 @@ final class VaultMover
         $etag = $destination->stat($path)?->version;
 
         return $md5 !== null && $etag !== null && preg_match('/^[0-9a-f]{32}$/', $etag) === 1 && hash_equals($md5, $etag);
+    }
+
+    /**
+     * Dropbox is case-insensitive and has a quota: two source paths that only
+     * differ in case would land on one file, and a full account fails halfway.
+     *
+     * @throws VaultMoveRefused
+     */
+    private function dropboxPreflight(VaultStore $source, DropboxVaultStore $destination, int $bytes): void
+    {
+        $seen = [];
+        $twins = [];
+        $cursor = null;
+        do {
+            $page = $source->list('', $cursor, 1000);
+            foreach ($page->entries as $entry) {
+                $lower = mb_strtolower(\Normalizer::normalize($entry->path, \Normalizer::FORM_C) ?: $entry->path);
+                if (isset($seen[$lower])) {
+                    $twins[] = $seen[$lower].' / '.$entry->path;
+                } else {
+                    $seen[$lower] = $entry->path;
+                }
+            }
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+        if ($twins !== []) {
+            throw new VaultMoveRefused('Dropbox does not tell apart paths that only differ in case; rename one of each pair first: '.implode('; ', array_slice($twins, 0, 10)).(count($twins) > 10 ? ' (and '.(count($twins) - 10).' more)' : '').'.');
+        }
+
+        try {
+            $free = $destination->spaceAvailable();
+        } catch (\Throwable $exception) {
+            throw new VaultMoveRefused('the Dropbox account could not be checked: '.$exception->getMessage());
+        }
+        if ($free !== null && $free < $bytes) {
+            throw new VaultMoveRefused("the Dropbox account has {$free} bytes free and the workspace needs {$bytes}.");
+        }
     }
 
     /**
