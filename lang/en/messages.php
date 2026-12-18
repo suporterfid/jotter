@@ -98,6 +98,7 @@ return [
     'github_sync_restored' => ':path was deleted on GitHub while it was being edited in Jotter. The Jotter edit was kept and the file is back.',
     'github_sync_untrashed' => ':path was edited on GitHub after it was deleted in Jotter. The GitHub edit was kept and the note left the trash.',
     'github_store_failed' => 'The GitHub repository of store ":name" stopped working. The workspace is read-only until an administrator reconnects it.',
+    'dropbox_mass_deletion' => "Dropbox reported :count of :total files of store \":name\" deleted at once. Nothing was removed in Jotter and the store is paused. If the files really were deleted, an operator runs vault:pull --store with --accept-deletions; otherwise restore them in Dropbox and test the connection.",
     'github_flush_failing' => 'Changes to store ":name" could not be sent to GitHub for 24 hours. They are kept and will be sent once GitHub answers.',
     'github_not_enabled' => 'GitHub storage is not enabled on this installation.',
     'github_not_in_beta' => 'GitHub storage is in beta and not yet available for this organization.',
