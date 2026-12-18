@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — edits made in Dropbox come into Jotter (#528) — 2026-12-18
+
+- **Webhook `/webhooks/dropbox`:** the `GET` verification echoes `challenge` as `text/plain` with `nosniff`; a `POST` must carry `X-Dropbox-Signature` (HMAC-SHA256 of the body with the app secret, constant-time compare). The payload only names accounts; Jotter reads the changes with its own token.
+- **Pull** (`DropboxSync`): `list_folder/continue` from each workspace's cursor until `has_more=false`. An expired cursor (`reset`), or a workspace never listed, compares a full listing with the index. Changed notes are projected with a revision by `dropbox`. A `rev` Jotter already has (its own write, a repeated delivery) is skipped, so nothing is duplicated. Deleted files and folders send their notes to the trash; a file that comes back restores its note.
+- **Mass-deletion guard:** a pull that would remove more than half of a workspace's files (10 or more indexed) applies nothing, the store turns `failed`, its workspaces turn read-only, and the organization's admins get a notification. `vault:pull --store=ID --accept-deletions` applies it once confirmed.
+- **Polling:** `vault:pull` (every 5 minutes, and every minute with `--pending`) now covers Dropbox stores, for instances without a public URL.
+- Case changes and NFD names from macOS map to the same note; unsafe paths, Paper docs and files over 150 MB are skipped and listed in the doctor warnings.
+
 ### Added — Dropbox vault driver (#527) — 2026-12-18
 
 - **`DropboxVaultStore`** (`App\Domain\Vault\Store\Dropbox`): a workspace lives in its own folder of the Dropbox App folder. Writes are synchronous (decision O3): `files/upload` with `mode=update` + `rev` when a version is expected, `add` for "must not exist", always `strict_conflict` and never `autorename`. A stale `rev` is a 409 and nothing is written over an edit made in Dropbox.
