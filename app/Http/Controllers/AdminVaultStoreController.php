@@ -42,6 +42,13 @@ final class AdminVaultStoreController extends Controller
             'enabled' => $this->drivers->remoteEnabled(),
             'drivers' => $this->drivers->remoteEnabled() ? $this->drivers->enabled() : [],
             'implemented' => VaultStoreDrivers::IMPLEMENTED,
+            // OAuth providers whose driver is on (#525): the Storage page offers Connect.
+            'oauth' => $this->drivers->remoteEnabled() ? array_map(static fn (\App\Domain\Vault\Store\OAuth\OAuthProvider $provider): array => [
+                'provider' => $provider->name(),
+                'label' => $provider->label(),
+                'driver' => $provider->driver(),
+                'app_configured' => app(\App\Domain\Vault\Store\OAuth\OAuthAppCredentials::class)->for($provider->name()) !== null,
+            ], app(\App\Domain\Vault\Store\OAuth\OAuthProviders::class)->allEnabled()) : [],
         ]]);
     }
 
@@ -60,7 +67,7 @@ final class AdminVaultStoreController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:191', Rule::unique('vault_stores', 'name')->where('tenant_id', $tenant->id)],
-            'driver' => ['required', 'string', Rule::in($this->drivers->enabled())],
+            'driver' => ['required', 'string', Rule::in($this->drivers->formDrivers())],
             'settings' => ['required', 'array'],
             'credentials' => ['sometimes', 'array'],
         ]);
@@ -92,6 +99,10 @@ final class AdminVaultStoreController extends Controller
     public function update(Request $request, TenantVaultStore $vaultStore): JsonResponse
     {
         $this->authorizeTenant($request, $vaultStore->tenant);
+        if ($this->drivers->isOAuth((string) $vaultStore->driver) && ($request->has('settings') || $request->has('credentials'))) {
+            // OAuth stores get their account and token from Connect / Reconnect only (#525).
+            throw ValidationException::withMessages(['credentials' => [__('messages.oauth_store_use_reconnect')]]);
+        }
 
         $validated = $request->validate(array_merge([
             'name' => ['sometimes', 'string', 'max:191', Rule::unique('vault_stores', 'name')->where('tenant_id', $vaultStore->tenant_id)->ignore($vaultStore->id)],
