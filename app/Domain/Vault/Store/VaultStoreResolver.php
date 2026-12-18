@@ -64,6 +64,8 @@ class VaultStoreResolver
             // D1: one repository per workspace, so the prefix is always '' on GitHub.
             VaultStoreDrivers::GITHUB => app(GitHub\GitHubStoreFactory::class)->store($record, $workspace),
             VaultStoreDrivers::S3 => app(S3\S3StoreFactory::class)->store($record, $workspace, $prefix),
+            // Cloud drives over OAuth (#527): one store per account, a folder per workspace, like S3.
+            VaultStoreDrivers::DROPBOX => app(Dropbox\DropboxStoreFactory::class)->store($record, $workspace, $prefix),
             default => throw new StoreUnavailable("Vault driver [{$record->driver}] is not available in this version of Jotter."),
         };
     }
