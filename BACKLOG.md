@@ -160,7 +160,7 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 
 - ~~**PHP security releases of 17 Dec 2026.**~~ *Done 2026-12-18:* Docker images pinned to PHP 8.2.37; doctor checks `php_security` and `database_charset`; `X-Powered-By` removed. Production already ran PHP 8.3.38. See CHANGELOG.
 - ~~**PHP 8.2 end of life on 2026-12-31.**~~ *Decided 2026-12-18 (owner): PHP 8.5 on every environment.* Dev, `jt ci` and release images on `php:8.5.14-*`; production site and cron on PHP 8.5.
-- **Minimum PHP no longer tested (P3, needs an owner decision).** `composer.json` still says `"php": "^8.2"`, but every environment runs 8.5, so code that needs 8.3+ would only break on an older host. Options: raise the floor to `^8.5` (spec §14.5, drops older hosts), or pin `config.platform.php` to 8.2 so `composer update` keeps 8.2-compatible packages.
+- ~~**Minimum PHP no longer tested.**~~ *Decided 2026-12-18 (owner): floor raised to `"php": "^8.5"`.* `composer.json`/`composer.lock` platform `^8.5`, doctor `php_version` fails below 8.5.0; hosts on 8.2–8.4 must move to 8.5 before upgrading.
 - **Routine (P3).** Raise `InstanceDoctor::PATCHED_PHP_RELEASES` and the Docker pins on each PHP security release (php.net/ChangeLog-8.php); `composer audit` does not cover the PHP binary itself.
 
 ## End-to-end suite flakiness (seen 2026-11-10)

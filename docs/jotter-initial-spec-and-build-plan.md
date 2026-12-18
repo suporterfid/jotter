@@ -45,7 +45,7 @@ Jotter is one of three small self-hosting tools: **Jotter** (knowledge), **Grand
 
 ## 2. Architecture & stack decisions
 
-- **Backend:** PHP 8.2+, **Laravel 12** (modular monolith). Chosen to match `taskconnect` so deploy-by-zip, `public/` web root, Artisan commands, migrations, and the Docker dev loop are shared muscle memory. (GrandpaSSOn's framework-less style is fine for a tiny broker; Jotter's feature surface justifies a framework.)
+- **Backend:** PHP 8.5+ (raised from 8.2 on 2026-12-18), **Laravel 12** (modular monolith). Chosen to match `taskconnect` so deploy-by-zip, `public/` web root, Artisan commands, migrations, and the Docker dev loop are shared muscle memory. (GrandpaSSOn's framework-less style is fine for a tiny broker; Jotter's feature surface justifies a framework.)
 - **Frontend:** **Vue 3 SPA** built with **Vite**, in `frontend/` — same as `taskconnect`.
 - **Data:** **MySQL 8.0+** for the *index* (notes metadata, links, tags, search) + app state. **The vault itself is `.md` files** (local disk by default; S3-compatible bucket or Git repository per workspace since the 2026-11-13 decision), never in the DB.
 - **Search:** MySQL `FULLTEXT` (InnoDB). No dependency on SQLite FTS5 (not guaranteed on shared hosts).
@@ -299,7 +299,7 @@ The roadmap's *Scope and baseline* describes Jotter as "a lightweight notes prod
 
 That baseline does not describe this repository:
 
-- This Jotter is a **self-hosted PHP 8.2 / Laravel 12 + Vue 3 server application for cPanel-style shared hosting** (§2). It is not offline-first, has no Material You surface, and **does not do realtime collaboration** — §3 N1 excludes it and §4 explains why (no websockets, no long-running processes).
+- This Jotter is a **self-hosted PHP 8.5 / Laravel 12 + Vue 3 server application for cPanel-style shared hosting** (§2). It is not offline-first, has no Material You surface, and **does not do realtime collaboration** — §3 N1 excludes it and §4 explains why (no websockets, no long-running processes).
 - **The roadmap's top six near-term priorities are delivered in this repository**: full-text search, nested folders, tags, backlinks, attachments, and version history. The roadmap's gap summary is historical context only; see §14.3 for the authoritative state.
 
 The offline-first, Material You, and realtime-collaboration signals suggest the gap analysis was drawn from a different product carrying the same name. Plan from §14.3's delivered-state column, not from the roadmap's gap summary.
