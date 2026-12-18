@@ -432,7 +432,10 @@ async function connectOAuth(provider: OAuthProviderInfo, store?: VaultStoreRow) 
 }
 
 async function disconnectOAuth(store: VaultStoreRow) {
-  if (!(await confirmAction(t('vaultStores.oauth.disconnectConfirm', { name: store.name }), { danger: true }))) return
+  const question = store.workspaces > 0
+    ? t('vaultStores.oauth.disconnectConfirmInUse', { name: store.name, count: store.workspaces })
+    : t('vaultStores.oauth.disconnectConfirm', { name: store.name })
+  if (!(await confirmAction(question, { danger: true }))) return
   loading.value = true
   error.value = ''
   try {

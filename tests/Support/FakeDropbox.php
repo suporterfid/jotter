@@ -40,6 +40,9 @@ final class FakeDropbox
 
     public string $accountId = 'dbid:FAKE1';
 
+    /** users/get_space_usage: bytes allocated to the account (null = an allocation Jotter cannot read). */
+    public ?int $allocated = 2 * 1024 * 1024 * 1024;
+
     /** When set, list_folder pages hold at most this many entries, whatever `limit` asks. */
     public ?int $pageSize = null;
 
@@ -104,6 +107,16 @@ final class FakeDropbox
         $this->expireNext = true;
     }
 
+    public bool $revoked = false;
+
+    private function revoke(): mixed
+    {
+        $this->revoked = true;
+        $this->tokens = [];
+
+        return Http::response(null);
+    }
+
     public function count(string $route): int
     {
         return $this->calls[$route] ?? 0;
@@ -161,7 +174,13 @@ final class FakeDropbox
             'files/list_folder' => $this->listFolder($args),
             'files/list_folder/continue' => $this->listContinue($args),
             'users/get_current_account' => Http::response(['account_id' => $this->accountId, 'name' => ['display_name' => 'Fake'], 'email' => 'fake@example.com']),
-            'auth/token/revoke' => Http::response(null),
+            'auth/token/revoke' => $this->revoke(),
+            'users/get_space_usage' => Http::response([
+                'used' => array_sum(array_map(static fn (array $file): int => strlen($file['body']), $this->files)),
+                'allocation' => $this->allocated === null
+                    ? ['.tag' => 'other']
+                    : ['.tag' => 'individual', 'allocated' => $this->allocated],
+            ]),
             default => Http::response(['error_summary' => 'unknown route '.$route], 400),
         };
     }

@@ -355,6 +355,37 @@ class DropboxVaultStore implements VaultStore
         );
     }
 
+    /** Dropbox's `content_hash` of a file as last written or seen (index), for `vault:move` checks. */
+    public function contentHash(string $path): ?string
+    {
+        $path = $this->normalize($path);
+        if ($this->record->id === null) {
+            return null;
+        }
+        $hash = VaultRemoteFile::query()->where('vault_store_id', $this->record->id)->where('path', $this->key($path))->value('content_hash');
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
+    /**
+     * Free bytes in the account (`users/get_space_usage`), or null when Dropbox
+     * does not say (team space with no per-member quota).
+     */
+    public function spaceAvailable(): ?int
+    {
+        $usage = $this->call(fn (): array => $this->client->rpc('users/get_space_usage'));
+        $allocation = (array) ($usage['allocation'] ?? []);
+
+        return match ((string) ($allocation['.tag'] ?? '')) {
+            'individual' => isset($allocation['allocated']) ? max(0, (int) $allocation['allocated'] - (int) ($usage['used'] ?? 0)) : null,
+            // A team member: their own limit when the admin set one, else what the team has left.
+            'team' => (int) ($allocation['user_within_team_space_allocated'] ?? 0) > 0
+                ? max(0, (int) $allocation['user_within_team_space_allocated'] - (int) ($allocation['user_within_team_space_used_cached'] ?? 0))
+                : (isset($allocation['allocated']) ? max(0, (int) $allocation['allocated'] - (int) ($allocation['used'] ?? 0)) : null),
+            default => null,
+        };
+    }
+
     /**
      * Load the index of this workspace prefix from Dropbox once (recursive
      * `list_folder`), keeping the change cursor for the pull (#528).

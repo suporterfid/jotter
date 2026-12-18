@@ -212,8 +212,11 @@ class DropboxSync
             if ($event['entry'] === null) {
                 $deleted += $this->applyDelete($store, $workspace, $event['path']);
             } else {
-                $markdown = $this->applyFile($store, $workspace, $event['path'], $event['entry'], $known) || $markdown;
-                $applied++;
+                $outcome = $this->applyFile($store, $workspace, $event['path'], $event['entry'], $known);
+                if ($outcome !== null) {
+                    $applied++;
+                    $markdown = $markdown || $outcome;
+                }
             }
         }
 
@@ -283,13 +286,16 @@ class DropboxSync
     }
 
     /**
+     * Null when the index already has this rev (Jotter's own write, a repeated
+     * delivery); otherwise whether a note was projected.
+     *
      * @param  array<string, mixed>  $entry
      * @param  array<string, string>  $known
      */
-    private function applyFile(DropboxVaultStore $store, Workspace $workspace, string $path, array $entry, array $known): bool
+    private function applyFile(DropboxVaultStore $store, Workspace $workspace, string $path, array $entry, array $known): ?bool
     {
         if (($known[$path] ?? null) === (string) $entry['rev']) {
-            return false;
+            return null;
         }
 
         return DB::transaction(function () use ($store, $workspace, $path, $entry): bool {

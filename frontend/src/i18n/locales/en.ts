@@ -595,7 +595,8 @@ export default {
       appMissing: 'An instance administrator must set up the {provider} app first (below, or in .env).',
       reconnect: 'Reconnect',
       disconnect: 'Disconnect',
-      disconnectConfirm: 'Disconnect "{name}"? Jotter forgets its authorization. The files stay in the account; its workspaces become read-only until you reconnect or move them back.',
+      disconnectConfirm: 'Disconnect "{name}"? Jotter revokes its authorization and forgets its index. The files stay in the account.',
+      disconnectConfirmInUse: '{count} workspace(s) still use "{name}". Move them to the local folder first ("Move a workspace" below): once disconnected, Jotter cannot read them until you reconnect. Disconnect anyway? The files stay in the account.',
       reauthHelp: 'This drive no longer accepts Jotter’s authorization. Reconnect with the same account.',
       result: {
         connected: 'Connected. The store is listed below.',
