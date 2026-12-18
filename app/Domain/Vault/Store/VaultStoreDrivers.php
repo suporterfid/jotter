@@ -15,6 +15,9 @@ final class VaultStoreDrivers
 
     public const GITHUB = 'github';
 
+    /** Registered by DropboxOAuthProvider (#526); not in KNOWN, which lists the drivers that need no OAuth app. */
+    public const DROPBOX = 'dropbox';
+
     public const KNOWN = [self::LOCAL, self::S3, self::GITHUB];
 
     /** Drivers with a VaultStore implementation in this version. */
@@ -44,6 +47,16 @@ final class VaultStoreDrivers
     public function isImplemented(string $driver): bool
     {
         return in_array($driver, self::IMPLEMENTED, true);
+    }
+
+    /**
+     * Drivers whose files carry a provider version (S3 ETag, Dropbox `rev`):
+     * saves are conditional on the version just seen, and the version is kept
+     * in notes/attachments.remote_version so a reindex skips unchanged files.
+     */
+    public static function tracksRemoteVersion(string $driver): bool
+    {
+        return in_array($driver, [self::S3, self::DROPBOX], true);
     }
 
     /**

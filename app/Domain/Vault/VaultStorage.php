@@ -54,9 +54,10 @@ final class VaultStorage
         $quota = app(\App\Domain\Quota\WorkspaceQuota::class);
         $quota->assertCanGrow($workspace, $delta);
 
-        // S3 (#446): write only over the object just seen (If-Match), so an edit made
-        // directly in the bucket meanwhile is refused (409), never overwritten.
-        $expected = $store->driver() === Store\VaultStoreDrivers::S3 ? ($before?->version ?? '') : null;
+        // S3 (#446) and Dropbox (#527): write only over the file just seen (If-Match / rev),
+        // so an edit made directly in the bucket or the Dropbox folder meanwhile is refused (409).
+        $versioned = Store\VaultStoreDrivers::tracksRemoteVersion($store->driver());
+        $expected = $versioned ? ($before?->version ?? '') : null;
         $entry = $store->write($relative, $contents, $expected);
         $quota->recordDelta($workspace, $delta);
 
@@ -64,8 +65,8 @@ final class VaultStorage
 
         $note = $this->projector->project($workspace, $relative, $document);
         $this->revisions->recordRevision($note, $contents, $actorId);
-        if ($store->driver() === Store\VaultStoreDrivers::S3 && $entry->version !== null) {
-            // The ETag we wrote: vault:reindex skips the object until someone else changes it.
+        if ($versioned && $entry->version !== null) {
+            // The ETag / rev we wrote: vault:reindex skips the object until someone else changes it.
             Note::query()->whereKey($note->id)->toBase()->update(['remote_version' => $entry->version]);
             $note->remote_version = $entry->version;
         }
