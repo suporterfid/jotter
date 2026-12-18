@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — flaky page-load unit tests — 2026-12-18
+
+- **Frontend tests** that wait for a lazily loaded page give it 5 seconds instead of 1 (`PAGE_LOAD_WAIT`), and Vitest's per-test timeout is 15 seconds. `App.spec.ts` "opens Settings › Security for Change password" had failed once under load on `jt ci`.
+
 ### Security — dependency audit in `jt ci` — 2026-12-17
 
 - **`jt ci`** (`scripts/jt.sh` and `scripts/jt.ps1`) now runs `composer audit` and `npm audit --omit=dev` after `composer install`. Any advisory in a package that ships fails the run. The summary labels those steps `composer install`, `composer audit` and `npm audit`.
