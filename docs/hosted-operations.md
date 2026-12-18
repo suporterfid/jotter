@@ -125,7 +125,30 @@ disk: notes, attachments, `_templates`) and `workspaces/<slug>/backup.json`
 (the same JSON document `GET /api/workspaces/{id}/export?format=json`
 produces), plus `tenant.json` (tenant, plan, workspaces, memberships, users
 tied to the tenant). Never write it under the document root; the command
-refuses to. Audit: `tenant.exported`.
+refuses to. Audit: `tenant.exported` (its metadata says whether the ZIP is
+encrypted; the password is never recorded).
+
+To hand the archive to a customer, encrypt it:
+
+```sh
+php artisan tenant:export acme --to=/home/user/exports/acme.zip --encrypt
+```
+
+Every entry is AES-256 encrypted, and the command prints a generated
+24-character password once (also in `--json` output, as `password`). Send the
+password by a different channel than the file. To choose the password, put it
+in an environment variable and pass the variable's name, so it never shows in
+the shell history or the process list:
+
+```sh
+read -rs EXPORT_PASSWORD && export EXPORT_PASSWORD
+php artisan tenant:export acme --to=/home/user/exports/acme.zip --encrypt --password-env=EXPORT_PASSWORD
+```
+
+It needs at least 12 characters. The customer opens the ZIP with 7-Zip,
+WinRAR or Keka; the ZIP support built into Windows and macOS may not open AES
+archives. File and folder names inside stay readable, because the ZIP format
+does not encrypt them.
 
 ## Remove a tenant
 

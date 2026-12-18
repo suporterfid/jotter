@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — encrypted tenant export — 2026-12-18
+
+- **`tenant:export --encrypt`** AES-256 encrypts every entry of the ZIP, so it can go to a customer (LGPD portability) and open in 7-Zip, WinRAR or Keka. The command generates a 24-character password and prints it once (also in `--json`). With `--password-env=NAME` it reads the password, of at least 12 characters, from that environment variable instead, so it stays out of the shell history and the process list. The `tenant.exported` audit records whether the ZIP is encrypted, never the password. Entry names stay readable, because ZIP does not encrypt them.
+
 ### Security — PHP security releases of 17 December 2026 — 2026-12-18
 
 - **Docker images** pinned to `php:8.2.37-apache` (dev and `jt ci`) and `php:8.2.37-cli` (release vendor stage). The floating `php:8.2-*` tags let a cached image keep PHP 8.2.35, without the 17 Dec 2026 fixes: mod_php use-after-free and memory corruption (CVE-2026-151113, CVE-2026-150630, the dev image runs mod_php), mysqlnd gb18030 escaping bypass (CVE-2026-151070), shell escaping bypass (CVE-2026-128988), JIT and opcache crashes, and others.
