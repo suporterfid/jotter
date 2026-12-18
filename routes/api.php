@@ -96,6 +96,13 @@ Route::middleware('workspace.authorization')->group(function (): void {
     Route::get('/admin/github/manifest', [\App\Http\Controllers\GitHubConnectController::class, 'manifest']);
     Route::get('/admin/github/manifest/callback', [\App\Http\Controllers\GitHubConnectController::class, 'manifestCallback']);
     Route::get('/github/setup', [\App\Http\Controllers\GitHubConnectController::class, 'setup']);
+    // Cloud-drive vault stores over OAuth (#525).
+    Route::get('/admin/oauth-vault-apps', [\App\Http\Controllers\OAuthVaultConnectController::class, 'apps']);
+    Route::put('/admin/oauth-vault-apps/{provider}', [\App\Http\Controllers\OAuthVaultConnectController::class, 'saveApp'])->where('provider', '[a-z][a-z0-9_]{1,31}');
+    Route::delete('/admin/oauth-vault-apps/{provider}', [\App\Http\Controllers\OAuthVaultConnectController::class, 'forgetApp'])->where('provider', '[a-z][a-z0-9_]{1,31}');
+    Route::post('/admin/tenants/{tenant}/oauth/{provider}/connect', [\App\Http\Controllers\OAuthVaultConnectController::class, 'connect'])->whereNumber('tenant')->where('provider', '[a-z][a-z0-9_]{1,31}');
+    Route::post('/admin/vault-stores/{vaultStore}/oauth/disconnect', [\App\Http\Controllers\OAuthVaultConnectController::class, 'disconnect'])->whereNumber('vaultStore');
+    Route::get('/oauth/{provider}/callback', [\App\Http\Controllers\OAuthVaultConnectController::class, 'callback'])->where('provider', '[a-z][a-z0-9_]{1,31}');
 
     Route::get('/admin/workspaces/{workspace}/members', [\App\Http\Controllers\AdminMembershipController::class, 'index']);
     Route::post('/admin/workspaces/{workspace}/members', [\App\Http\Controllers\AdminMembershipController::class, 'store'])->middleware('workspace.write');

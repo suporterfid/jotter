@@ -2,7 +2,7 @@
 
 # Same PHP as docker/php/Dockerfile. The composer:2 image ships its own PHP,
 # which moves on its own schedule and broke the lock file's platform check (#461).
-FROM php:8.2-cli AS vendor
+FROM php:8.2.37-cli AS vendor
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \

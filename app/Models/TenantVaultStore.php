@@ -22,6 +22,9 @@ class TenantVaultStore extends Model
 
     public const STATUS_FAILED = 'failed';
 
+    /** OAuth store whose grant was revoked or disconnected: read-only until Reconnect (#525). */
+    public const STATUS_REAUTH_REQUIRED = 'reauth_required';
+
     protected $table = 'vault_stores';
 
     protected $fillable = [

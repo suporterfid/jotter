@@ -47,11 +47,11 @@ One instance serving several existing brain repositories (one workspace per GitH
 
 Plan: `docs/20261217-jotter-oauth-cloud-drive-vaults-plan.md`. Extends the "Pluggable vault stores" decision with OAuth-connected drivers. One PR per phase, each merged before the next.
 
-1. **#521 — common OAuth base + Dropbox** (≈ 12–17 days): #523 decision record (O1–O9) → #524 spike D-V1–D-V8 (parallel) → #525 OAuth base (provider app registrations, connect/callback with `state` + PKCE, token refresh with a lock, `reauth_required`, generic webhook) → #526 connect → #527 `DropboxVaultStore` (synchronous writes with `rev`) → #528 webhook + cursor + mass-deletion guard → #529 `vault:move` and lifecycle → #530 launch (guide, legal text, beta, Dropbox production status).
+1. **#521 — common OAuth base + Dropbox** (≈ 12–17 days): #523 decision record (O1–O9) → #524 spike D-V1–D-V8 (parallel) → ~~#525 OAuth base~~ **implemented 2026-12-17** (provider app registrations, connect/callback with `state` + PKCE, token refresh with a lock, `reauth_required`, generic webhook; Storage page buttons move to #526) → #526 connect → #527 `DropboxVaultStore` (synchronous writes with `rev`) → #528 webhook + cursor + mass-deletion guard → #529 `vault:move` and lifecycle → #530 launch (guide, legal text, beta, Dropbox production status).
 2. **#522 — OneDrive / SharePoint** (on hold until Dropbox is in beta; #531–#533): App folder scope, `If-Match`, delta query, daily subscription renewal.
 3. **#534 — Google Drive as a live vault with the `drive.file` scope** (on hold, after OneDrive; owner decision 2026-12-17): files created outside Jotter are invisible to that scope, so a **Bring files from Drive** button (Google Picker) imports them; the full `drive` scope stays refused (restricted-scope security assessment). Plan §7.
 
-Decision #523 recorded 2026-12-17 (O1–O9). **Next:** #525 (OAuth base); **owner:** register a Dropbox test app for the spike #524.
+Decision #523 recorded 2026-12-17 (O1–O9); #525 implemented 2026-12-17. **Next:** #526 (Dropbox connect + Storage page buttons); **owner:** register a Dropbox test app for the spike #524.
 
 ## Pluggable vault stores epic (#429, planned 2026-11-13)
 
@@ -157,6 +157,10 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 - **Development-only advisories (P3).** Six moderate ones remain in `eslint` 10 (`@eslint/config-array` → `minimatch`) and in `@vue/test-utils` → `js-beautify` (`editorconfig`, `glob`, `minimatch`). None ships in the release ZIP. Re-run `./scripts/jt.sh npm audit` when `eslint` or `js-beautify` publish fixes.
 - ~~**Routine (P3).** No automated dependency alerting since GitHub Actions was removed.~~ *Done 2026-12-17:* `jt ci` now runs `composer audit` and `npm audit --omit=dev` right after `composer install`, so a new advisory in a shipped package fails the run. Adding them found 50 Composer advisories published 2026-12 (Laravel 12.75, Symfony 7.4.2x, Guzzle, phpseclib, league/commonmark, masterminds/html5, Pint); all were fixed by patch/minor updates in the same PR (Laravel 12.77, Symfony 7.4.27, Guzzle 7.19.1, phpseclib 3.0.59). npm production deps were clean.
 - ~~**`vue-i18n` 11 warns about HTML in a message** (`linkReportViewer.noBrokenLinks`).~~ *Fixed 2026-12-17:* the message has a `{wikilinks}` slot filled by `<i18n-t>` with a `<code>` element, so no HTML lives in the locale files.
+
+- ~~**PHP security releases of 17 Dec 2026.**~~ *Done 2026-12-18:* Docker images pinned to PHP 8.2.37; doctor checks `php_security` and `database_charset`; `X-Powered-By` removed. Production already ran PHP 8.3.38. See CHANGELOG.
+- **PHP 8.2 end of life on 2026-12-31 (P2, needs an owner decision).** After that date 8.2 gets no security fixes and `php_security` warns on every 8.2 installation. Options: move the dev, `jt ci` and release images to PHP 8.3 and keep `"php": "^8.2"` for existing hosts, or also raise the floor to `^8.3` (spec §14.5 decision, since it drops 8.2 hosts). Production already runs 8.3.
+- **Routine (P3).** Raise `InstanceDoctor::PATCHED_PHP_RELEASES` and the Docker pins on each PHP security release (php.net/ChangeLog-8.php); `composer audit` does not cover the PHP binary itself.
 
 ## End-to-end suite flakiness (seen 2026-11-10)
 

@@ -39,6 +39,14 @@ final class WebServerConfigTest extends TestCase
         }
     }
 
+    public function test_the_front_controller_drops_the_php_version_header(): void
+    {
+        $index = (string) file_get_contents(dirname(__DIR__, 2).'/public/index.php');
+
+        $this->assertStringContainsString("header_remove('X-Powered-By');", $index);
+        $this->assertLessThan(strpos($index, 'vendor/autoload.php'), strpos($index, 'header_remove'));
+    }
+
     public function test_the_detector_catches_the_usual_dot_path_rules(): void
     {
         $this->assertTrue(self::deniesDotPaths('RewriteRule (^|/)\\. - [F]'));

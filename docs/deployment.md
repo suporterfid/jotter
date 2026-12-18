@@ -38,7 +38,7 @@ To rehearse an installation before touching a host, extract the newest ZIP into
 3. Create `app/.env` from `app/.env.example` and provide unique production values. Never upload a development `.env`.
 4. Point the domain's document root at `app/public/`.
 5. Ensure `storage/` and `bootstrap/cache/` are writable by PHP.
-6. Run `php artisan key:generate` once, then the installer with the host's PHP 8.2+ CLI:
+6. Run `php artisan key:generate` once, then the installer with the host's PHP 8.2+ CLI (pick the newest patch release the host offers; `jotter:doctor` warns below 8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1, and on 8.2 after its end of life on 2026-12-31):
    ```bash
    php artisan jotter:install --admin-email=you@example.com --password-file=$HOME/jotter-admin-password
    ```

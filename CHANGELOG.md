@@ -8,9 +8,25 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 - **`tenant:export --encrypt`** AES-256 encrypts every entry of the ZIP, so it can go to a customer (LGPD portability) and open in 7-Zip, WinRAR or Keka. The command generates a 24-character password and prints it once (also in `--json`). With `--password-env=NAME` it reads the password, of at least 12 characters, from that environment variable instead, so it stays out of the shell history and the process list. The `tenant.exported` audit records whether the ZIP is encrypted, never the password. Entry names stay readable, because ZIP does not encrypt them.
 
+### Security — PHP security releases of 17 December 2026 — 2026-12-18
+
+- **Docker images** pinned to `php:8.2.37-apache` (dev and `jt ci`) and `php:8.2.37-cli` (release vendor stage). The floating `php:8.2-*` tags let a cached image keep PHP 8.2.35, without the 17 Dec 2026 fixes: mod_php use-after-free and memory corruption (CVE-2026-151113, CVE-2026-150630, the dev image runs mod_php), mysqlnd gb18030 escaping bypass (CVE-2026-151070), shell escaping bypass (CVE-2026-128988), JIT and opcache crashes, and others.
+- **Doctor** check `php_security` (warning): the running PHP is older than the patched release of its branch (8.2.37, 8.3.38, 8.4.29, 8.5.14, 8.6.1), or its branch is past the end of security support (8.2 on 2026-12-31). A warning, not a failure, because on shared hosting the host owns the PHP binary.
+- **Doctor** check `database_charset`: `DB_CHARSET` set to `gb18030` (CVE-2026-151070) or another escaping-unsafe multibyte charset (`gbk`, `big5`, `sjis`, `cp932`, …) fails; any other charset than `utf8mb4` warns.
+- **`public/index.php`** drops the `X-Powered-By` header, which advertised the exact PHP version (`PHP/8.3.38` in production); a shared host does not let a site turn `expose_php` off.
+- Checked and not affected: the application never calls `escapeshellarg`/`escapeshellcmd`, `setlocale`, `virtual()`, SOAP, PDO_Firebird or `DateTimeZone::getTransitions()`; the connection charset defaults to `utf8mb4`; opcache JIT is off in the Docker image (`opcache.jit_buffer_size` 0). Production (Hostinger, PHP 8.3.38) already had the fixed PHP.
+
 ### Fixed — flaky page-load unit tests — 2026-12-18
 
 - **Frontend tests** that wait for a lazily loaded page give it 5 seconds instead of 1 (`PAGE_LOAD_WAIT`), and Vitest's per-test timeout is 15 seconds. `App.spec.ts` "opens Settings › Security for Change password" had failed once under load on `jt ci`.
+
+### Added — common OAuth base for cloud-drive vault stores (#525) — 2026-12-17
+
+- **OAuth client base** in `App\Domain\Vault\Store\OAuth` (decision "Cloud-drive vault stores over OAuth", O1/O2): an `OAuthProvider` contract, Connect with a single-use `state` (hash only, 10 minutes, bound to the tenant and the admin) and PKCE S256 always, Reconnect that must return with the same account, Disconnect that revokes the token. One store per connected account.
+- **Tokens:** only the refresh token is stored (encrypted in `vault_stores.credentials`); access tokens are cached encrypted until 5 minutes before they expire and refreshed under a per-store lock, keeping rotated refresh tokens. A revoked grant turns the store `reauth_required` and its workspaces read-only (423) until Reconnect.
+- **Operator apps** per provider in `oauth_app_registrations` (secrets encrypted), from `/api/admin/oauth-vault-apps`; `.env` wins.
+- **Webhook** `GET|POST /webhooks/{provider}`: no session or CSRF, body ≤ 1 MB, provider signature, `pull_pending` and a pull after the response.
+- **Doctor** check `oauth_vault`; the store form refuses OAuth drivers. No provider ships yet: Dropbox comes with #526, which also adds the Storage page buttons.
 
 ### Security — dependency audit in `jt ci` — 2026-12-17
 
