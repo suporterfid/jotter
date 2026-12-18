@@ -315,4 +315,56 @@ final class JotterDoctorCommandTest extends TestCase
         $this->assertStringContainsString('old@example.com', $check['message']);
         $this->assertSame([$old->id], $check['details']['overdue_user_ids']);
     }
+
+    public function test_php_security_status_follows_the_december_2026_releases_and_end_of_life(): void
+    {
+        $day = fn (string $date) => \Carbon\CarbonImmutable::parse($date);
+
+        $old = InstanceDoctor::phpSecurityStatus('8.3.37', $day('2026-12-18'));
+        $this->assertFalse($old['passed']);
+        $this->assertStringContainsString('8.3.38 or later', $old['message']);
+        $this->assertStringContainsString('CVE-2026-151070', $old['message']);
+
+        $patched = InstanceDoctor::phpSecurityStatus('8.3.38', $day('2026-12-18'));
+        $this->assertTrue($patched['passed']);
+        $this->assertStringNotContainsString('support ends', $patched['message']);
+
+        $nearEnd = InstanceDoctor::phpSecurityStatus('8.2.37', $day('2026-12-18'));
+        $this->assertTrue($nearEnd['passed']);
+        $this->assertStringContainsString('security support ends on 2026-12-31', $nearEnd['message']);
+
+        $this->assertTrue(InstanceDoctor::phpSecurityStatus('8.2.37', $day('2026-12-31'))['passed']);
+        $ended = InstanceDoctor::phpSecurityStatus('8.2.37', $day('2027-01-01'));
+        $this->assertFalse($ended['passed']);
+        $this->assertStringContainsString('stopped receiving security fixes on 2026-12-31', $ended['message']);
+
+        $this->assertFalse(InstanceDoctor::phpSecurityStatus('8.1.34', $day('2026-12-18'))['passed']);
+        $this->assertTrue(InstanceDoctor::phpSecurityStatus('8.7.0', $day('2026-12-18'))['passed']);
+    }
+
+    public function test_doctor_reports_php_security_as_a_warning_never_a_failure(): void
+    {
+        $this->healthyProductionConfig();
+
+        $check = array_column(app(InstanceDoctor::class)->run()->toArray()['checks'], null, 'id')['php_security'];
+
+        $this->assertSame('warning', $check['severity']);
+        $this->assertSame(PHP_VERSION, $check['details']['version']);
+    }
+
+    public function test_doctor_fails_on_an_escaping_unsafe_database_charset(): void
+    {
+        $this->healthyProductionConfig();
+        $byId = fn (): array => array_column(app(InstanceDoctor::class)->run()->toArray()['checks'], null, 'id');
+        $connection = (string) config('database.default');
+
+        $this->assertSame('pass', $byId()['database_charset']['status']);
+
+        config(["database.connections.{$connection}.charset" => 'GB18030']);
+        $this->assertSame('fail', $byId()['database_charset']['status']);
+        $this->assertStringContainsString('CVE-2026-151070', $byId()['database_charset']['message']);
+
+        config(["database.connections.{$connection}.charset" => 'latin1']);
+        $this->assertSame('warn', $byId()['database_charset']['status']);
+    }
 }

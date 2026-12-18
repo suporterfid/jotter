@@ -17,6 +17,47 @@ final class InstanceDoctor
 {
     public const MINIMUM_PHP_VERSION = '8.2.0';
 
+    /**
+     * First release of each branch with the PHP security fixes of 17 Dec 2026
+     * (among them CVE-2026-151070 mysqlnd gb18030 escaping, CVE-2026-128988 shell
+     * escaping, CVE-2026-151113 and CVE-2026-150630 in mod_php). Raise these when
+     * a later security release lands.
+     *
+     * @var array<string, string>
+     */
+    public const PATCHED_PHP_RELEASES = [
+        '8.2' => '8.2.37',
+        '8.3' => '8.3.38',
+        '8.4' => '8.4.29',
+        '8.5' => '8.5.14',
+        '8.6' => '8.6.1',
+    ];
+
+    /**
+     * Last day of upstream security support per branch (php.net/supported-versions).
+     *
+     * @var array<string, string>
+     */
+    public const PHP_SECURITY_SUPPORT_ENDS = [
+        '8.2' => '2026-12-31',
+        '8.3' => '2027-12-31',
+        '8.4' => '2028-12-31',
+        '8.5' => '2029-12-31',
+        '8.6' => '2030-12-31',
+    ];
+
+    /** A branch this close to its end of security support gets a heads-up in the message. */
+    public const PHP_EOL_NOTICE_DAYS = 60;
+
+    /**
+     * Connection charsets whose multibyte sequences can hide a quote from the
+     * client-side escaping of emulated prepares (CVE-2026-151070 for gb18030;
+     * the others are the classic escaping-unsafe sets).
+     *
+     * @var list<string>
+     */
+    public const UNSAFE_DATABASE_CHARSETS = ['gb18030', 'gbk', 'gb2312', 'big5', 'sjis', 'cp932', 'eucjpms'];
+
     /** A deletion request this old is half-way to the 30 days the privacy policy promises. */
     public const DELETION_REQUEST_WARN_DAYS = 15;
 
@@ -70,6 +111,7 @@ final class InstanceDoctor
 
         $checks = [
             $this->checkPhpVersion(),
+            $this->checkPhpSecurity(),
             $this->checkRequiredExtensions(),
             $this->checkRecommendedExtensions(),
             $this->checkInstanceSlug(),
@@ -86,6 +128,7 @@ final class InstanceDoctor
             $this->checkVaultOutsideDocumentRoot(),
             $this->checkVaultDiskSpace(),
             $databaseCheck,
+            $this->checkDatabaseCharset(),
             $this->checkPendingMigrations($databaseCheck->passed),
             $this->checkInstalled($databaseCheck->passed),
             $this->checkMailer(),
@@ -494,6 +537,82 @@ final class InstanceDoctor
         return $ok
             ? DoctorCheck::pass('php_version', 'PHP version', true, 'PHP '.PHP_VERSION, ['version' => PHP_VERSION])
             : DoctorCheck::fail('php_version', 'PHP version', true, sprintf('PHP %s is below the required %s.', PHP_VERSION, self::MINIMUM_PHP_VERSION), ['version' => PHP_VERSION]);
+    }
+
+    private function checkPhpSecurity(): DoctorCheck
+    {
+        $status = self::phpSecurityStatus(PHP_VERSION, CarbonImmutable::today());
+
+        return $status['passed']
+            ? DoctorCheck::pass('php_security', 'PHP security updates', false, $status['message'], $status['details'])
+            : DoctorCheck::fail('php_security', 'PHP security updates', false, $status['message'], $status['details']);
+    }
+
+    /**
+     * Pure so it can be tested against any version and date. A warning, never a
+     * failure: on shared hosting the PHP binary belongs to the host.
+     *
+     * @return array{passed: bool, message: string, details: array<string, mixed>}
+     */
+    public static function phpSecurityStatus(string $version, CarbonImmutable $today): array
+    {
+        $branch = implode('.', array_slice(explode('.', $version), 0, 2));
+        $patched = self::PATCHED_PHP_RELEASES[$branch] ?? null;
+        $endsOn = self::PHP_SECURITY_SUPPORT_ENDS[$branch] ?? null;
+        $details = ['version' => $version, 'branch' => $branch, 'patched_release' => $patched, 'security_support_ends' => $endsOn];
+
+        if ($patched === null || $endsOn === null) {
+            $newer = version_compare($branch, array_key_last(self::PATCHED_PHP_RELEASES), '>');
+
+            return $newer
+                ? ['passed' => true, 'message' => sprintf('PHP %s is newer than the releases this check knows.', $version), 'details' => $details]
+                : ['passed' => false, 'message' => sprintf('PHP %s no longer receives security fixes. Move the site to PHP %s or later.', $version, self::PATCHED_PHP_RELEASES['8.3']), 'details' => $details];
+        }
+
+        $end = CarbonImmutable::parse($endsOn)->endOfDay();
+        if ($today->greaterThan($end)) {
+            return ['passed' => false, 'message' => sprintf('PHP %s stopped receiving security fixes on %s. Move the site to PHP 8.3 or later.', $branch, $endsOn), 'details' => $details];
+        }
+
+        if (version_compare($version, $patched, '<')) {
+            return ['passed' => false, 'message' => sprintf('PHP %s lacks the security fixes of 17 Dec 2026 (CVE-2026-151070, CVE-2026-128988, CVE-2026-151113, CVE-2026-150630 and others). Ask the host for PHP %s or later.', $version, $patched), 'details' => $details];
+        }
+
+        $daysLeft = (int) $today->diffInDays($end, true);
+        $message = $daysLeft <= self::PHP_EOL_NOTICE_DAYS
+            ? sprintf('PHP %s has the latest known security fixes; PHP %s security support ends on %s. Plan the move to a newer branch.', $version, $branch, $endsOn)
+            : sprintf('PHP %s has the latest known security fixes.', $version);
+
+        return ['passed' => true, 'message' => $message, 'details' => $details];
+    }
+
+    /**
+     * CVE-2026-151070: with a gb18030 connection, mysqlnd's escaping (and so
+     * PDO_MySQL's emulated prepares, Laravel's default) can be bypassed into SQL
+     * injection. The charset comes from DB_CHARSET.
+     */
+    private function checkDatabaseCharset(): DoctorCheck
+    {
+        $name = (string) config('database.default');
+        $connection = (array) config("database.connections.{$name}", []);
+        $driver = (string) ($connection['driver'] ?? '');
+
+        if (! in_array($driver, ['mysql', 'mariadb'], true)) {
+            return DoctorCheck::pass('database_charset', 'Database connection charset', true, sprintf('Not a MySQL connection (%s).', $driver), ['driver' => $driver]);
+        }
+
+        $charset = strtolower(trim((string) ($connection['charset'] ?? '')));
+        $details = ['driver' => $driver, 'charset' => $charset];
+
+        if (in_array($charset, self::UNSAFE_DATABASE_CHARSETS, true)) {
+            return DoctorCheck::fail('database_charset', 'Database connection charset', true, sprintf("DB_CHARSET '%s' lets crafted input slip past query escaping (CVE-2026-151070). Set DB_CHARSET=utf8mb4.", $charset), $details);
+        }
+
+        if ($charset !== 'utf8mb4') {
+            return DoctorCheck::fail('database_charset', 'Database connection charset', false, sprintf("DB_CHARSET is '%s'; use utf8mb4.", $charset === '' ? '(empty)' : $charset), $details);
+        }
+
+        return DoctorCheck::pass('database_charset', 'Database connection charset', true, 'utf8mb4', $details);
     }
 
     private function checkRequiredExtensions(): DoctorCheck
