@@ -1,5 +1,5 @@
 import { config, mount, flushPromises } from '@vue/test-utils'
-import { currentTestRouter } from './testing/router'
+import { currentTestRouter, PAGE_LOAD_WAIT } from './testing/router'
 import { defineComponent } from 'vue'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -447,7 +447,7 @@ describe('NoteEditor autosave', () => {
     await wrapper.find('[data-testid="history-btn"]').trigger('click')
 
     expect(wrapper.emitted('update-note')).toEqual([[1, '# Test Note\nunsaved']])
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'), PAGE_LOAD_WAIT)
     expect(router.currentRoute.value.params).toEqual({ workspaceId: '1', noteId: '1' })
 
     // The debounce was cleared by the flush: nothing is sent twice.

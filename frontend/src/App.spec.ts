@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockConfirm } from './testing/confirm'
 import App from './App.vue'
 import PageLayout from './components/PageLayout.vue'
-import { currentTestRouter, withTestPageRoutes } from './testing/router'
+import { currentTestRouter, withTestPageRoutes, PAGE_LOAD_WAIT } from './testing/router'
 import { createNote, getNoteRevisions, restoreNoteRevision, getMe, logout, setUnauthenticatedHandler, getWorkspaces, getAuthConfig, getTenants, getNotes, getNote, updateNote, deleteNote, getNotifications, getTrash, restoreTrashNote, permanentlyDeleteTrashNote, queueWorkspacePdfExport, getWorkspacePdfExport, downloadWorkspacePdfExport } from './services/api'
 
 vi.mock('./services/api', () => ({
@@ -240,13 +240,13 @@ describe('App Component', () => {
 
       await wrapper.find('[data-testid="markdown-textarea"]').setValue('# Welcome, edited')
       await wrapper.find('[data-testid="history-btn"]').trigger('click')
-      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'))
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('note-history'), PAGE_LOAD_WAIT)
       expect(updateNote).toHaveBeenCalledWith(1, 10, '# Welcome, edited', baseHash)
       await flushPromises()
       // The page waits for the save, so "Current content" is what was typed.
       expect(getNoteRevisions).not.toHaveBeenCalled()
       finishSave(savedNote)
-      await vi.waitFor(() => expect(wrapper.findAll('[data-testid="revision-item"]')).toHaveLength(1))
+      await vi.waitFor(() => expect(wrapper.findAll('[data-testid="revision-item"]')).toHaveLength(1), PAGE_LOAD_WAIT)
       expect(getNoteRevisions).toHaveBeenCalledWith(1, 10)
 
       // The server now holds the restored version.
@@ -257,7 +257,7 @@ describe('App Component', () => {
       await wrapper.find('[data-testid="revision-item"]').trigger('click')
       await flushPromises()
       await wrapper.find('[data-testid="revision-restore-btn"]').trigger('click')
-      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('workspace'))
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('workspace'), PAGE_LOAD_WAIT)
       await flushPromises()
 
       expect(restoreNoteRevision).toHaveBeenCalledWith(1, 10, 5)
@@ -543,7 +543,7 @@ describe('App workspace switching and persistence', () => {
     await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('open-change-password')
 
     // Page components load lazily.
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="change-password-form"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="change-password-form"]').exists()).toBe(true), PAGE_LOAD_WAIT)
     expect(currentTestRouter().currentRoute.value.name).toBe('settings-security')
     // The editor stays mounted behind the page.
     expect(wrapper.find('[data-testid="workspace-view"]').exists()).toBe(true)
@@ -579,7 +579,7 @@ describe('App workspace switching and persistence', () => {
     await wrapper.find('[data-testid="more-actions-btn"]').trigger('click')
     await wrapper.find('[data-testid="import-workspace-btn"]').trigger('click')
 
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="import-form"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="import-form"]').exists()).toBe(true), PAGE_LOAD_WAIT)
     expect(currentTestRouter().currentRoute.value.name).toBe('workspace-import')
     expect(currentTestRouter().currentRoute.value.params).toEqual({ workspaceId: '1' })
     wrapper.unmount()
@@ -592,8 +592,8 @@ describe('App workspace switching and persistence', () => {
 
     await wrapper.findComponent({ name: 'Sidebar' }).vm.$emit('toggle-admin-panel')
 
-    await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe('admin-workspaces'))
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="admin-panel"]').exists()).toBe(true))
+    await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe('admin-workspaces'), PAGE_LOAD_WAIT)
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="admin-panel"]').exists()).toBe(true), PAGE_LOAD_WAIT)
   })
 
   it('opens each settings page from the user menu events (#481)', async () => {
@@ -607,7 +607,7 @@ describe('App workspace switching and persistence', () => {
       ['open-notification-preferences', 'settings-notifications'],
     ] as const) {
       await sidebar.vm.$emit(event)
-      await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe(name))
+      await vi.waitFor(() => expect(currentTestRouter().currentRoute.value.name).toBe(name), PAGE_LOAD_WAIT)
     }
   })
 })

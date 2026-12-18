@@ -5,7 +5,7 @@ import { defineComponent, h, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import { SESSION_KEY, createSessionContext } from './composables/session'
 import type { AuthUser } from './services/types'
-import { currentTestRouter } from './testing/router'
+import { currentTestRouter, PAGE_LOAD_WAIT } from './testing/router'
 
 const apiGet = vi.fn()
 const apiPost = vi.fn()
@@ -44,7 +44,7 @@ async function mountAt(url: string, { admin = true } = {}) {
   })
   const router = currentTestRouter()
   await router.isReady()
-  await vi.waitFor(() => expect(router.currentRoute.value.matched.length).toBeGreaterThan(0))
+  await vi.waitFor(() => expect(router.currentRoute.value.matched.length).toBeGreaterThan(0), PAGE_LOAD_WAIT)
   await flushPromises()
   await flushPromises()
   return { wrapper, router, refreshWorkspaces }
@@ -83,7 +83,7 @@ describe('Administration pages (#482)', () => {
     it('leaves /admin/storage for Workspaces when storage is off', async () => {
       routeGets({ '/admin/vault-stores/config': { enabled: false, drivers: [] } })
       const { router } = await mountAt('/admin/storage')
-      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('admin-workspaces'))
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('admin-workspaces'), PAGE_LOAD_WAIT)
     })
 
     it('sends a person who is not an administrator back to the notes', async () => {
@@ -242,7 +242,7 @@ describe('Administration pages (#482)', () => {
       expect(wrapper.find('[data-testid="page-section-badge-admin-users"]').text()).toBe('1')
 
       await router.push({ name: 'admin-users' })
-      await vi.waitFor(() => expect(wrapper.find('[data-testid="admin-pending-9"]').exists()).toBe(true))
+      await vi.waitFor(() => expect(wrapper.find('[data-testid="admin-pending-9"]').exists()).toBe(true), PAGE_LOAD_WAIT)
       expect(wrapper.find('[data-testid="admin-pending-9"]').text()).toContain('maria@example.com')
 
       await wrapper.find('[data-testid="admin-approve-9"]').trigger('click')

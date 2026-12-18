@@ -32,3 +32,9 @@ export function resetTestRouter(): void {
   extraPages = []
   lastRouter = null
 }
+
+/**
+ * vi.waitFor options for anything that waits on a lazily loaded page: the
+ * default 1 s is too short on a loaded CI host (seen on `jt ci`, 2026-12-17).
+ */
+export const PAGE_LOAD_WAIT = { timeout: 5000 }
