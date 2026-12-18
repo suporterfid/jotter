@@ -40,8 +40,16 @@ final class FakeDropbox
 
     public string $accountId = 'dbid:FAKE1';
 
+    /** users/get_space_usage: bytes allocated to the account (null = an allocation Jotter cannot read). */
+    public ?int $allocated = 2 * 1024 * 1024 * 1024;
+
     /** When set, list_folder pages hold at most this many entries, whatever `limit` asks. */
     public ?int $pageSize = null;
+
+    /** @var list<array<string, mixed>> the change feed: metadata of every change, in order */
+    private array $log = [];
+
+    private bool $resetCursors = false;
 
     public static function install(): self
     {
@@ -57,6 +65,33 @@ final class FakeDropbox
         return $this->store($path, $body)['rev'];
     }
 
+    /** Someone deletes a file or a folder in the Dropbox app. */
+    public function deleteExternal(string $path): void
+    {
+        $key = mb_strtolower($path);
+        if (isset($this->files[$key])) {
+            unset($this->files[$key]);
+        } else {
+            foreach (array_keys($this->files) as $file) {
+                if (str_starts_with($file, $key.'/')) {
+                    unset($this->files[$file]);
+                }
+            }
+            foreach (array_keys($this->folders) as $folder) {
+                if ($folder === $key || str_starts_with($folder, $key.'/')) {
+                    unset($this->folders[$folder]);
+                }
+            }
+        }
+        $this->log[] = ['.tag' => 'deleted', 'path_display' => $path, 'path_lower' => $key, 'name' => basename($path)];
+    }
+
+    /** Every cursor Dropbox handed out expires (`reset`). */
+    public function resetCursors(): void
+    {
+        $this->resetCursors = true;
+    }
+
     public function body(string $path): ?string
     {
         return $this->files[mb_strtolower($path)]['body'] ?? null;
@@ -70,6 +105,16 @@ final class FakeDropbox
     public function expireAccessTokens(): void
     {
         $this->expireNext = true;
+    }
+
+    public bool $revoked = false;
+
+    private function revoke(): mixed
+    {
+        $this->revoked = true;
+        $this->tokens = [];
+
+        return Http::response(null);
     }
 
     public function count(string $route): int
@@ -129,7 +174,13 @@ final class FakeDropbox
             'files/list_folder' => $this->listFolder($args),
             'files/list_folder/continue' => $this->listContinue($args),
             'users/get_current_account' => Http::response(['account_id' => $this->accountId, 'name' => ['display_name' => 'Fake'], 'email' => 'fake@example.com']),
-            'auth/token/revoke' => Http::response(null),
+            'auth/token/revoke' => $this->revoke(),
+            'users/get_space_usage' => Http::response([
+                'used' => array_sum(array_map(static fn (array $file): int => strlen($file['body']), $this->files)),
+                'allocation' => $this->allocated === null
+                    ? ['.tag' => 'other']
+                    : ['.tag' => 'individual', 'allocated' => $this->allocated],
+            ]),
             default => Http::response(['error_summary' => 'unknown route '.$route], 400),
         };
     }
@@ -204,6 +255,7 @@ final class FakeDropbox
             }
             $metadata = $this->metadata($this->files[$key]);
             unset($this->files[$key]);
+            $this->log[] = ['.tag' => 'deleted', 'path_display' => $metadata['path_display'], 'path_lower' => $key, 'name' => $metadata['name']];
 
             return Http::response(['metadata' => $metadata]);
         }
@@ -218,6 +270,7 @@ final class FakeDropbox
                     unset($this->folders[$folder]);
                 }
             }
+            $this->log[] = ['.tag' => 'deleted', 'path_display' => (string) $args['path'], 'path_lower' => $key, 'name' => basename((string) $args['path'])];
 
             return Http::response(['metadata' => ['.tag' => 'folder', 'path_lower' => $key]]);
         }
@@ -239,6 +292,7 @@ final class FakeDropbox
             return $this->error(409, 'to/conflict/file/');
         }
         $body = $this->files[$from]['body'];
+        $this->log[] = ['.tag' => 'deleted', 'path_display' => $this->files[$from]['display'], 'path_lower' => $from, 'name' => basename($from)];
         unset($this->files[$from]);
 
         return Http::response(['metadata' => $this->metadata($this->store($to, $body))]);
@@ -287,9 +341,12 @@ final class FakeDropbox
         $limit = $this->pageSize ?? max(1, (int) ($args['limit'] ?? 2000));
         $pages = array_chunk($entries, $limit) ?: [[]];
         $this->pages = $pages;
+        $this->pageRoot = $root;
 
         return $this->page(0);
     }
+
+    private string $pageRoot = '';
 
     /** @var list<list<array<string, mixed>>> */
     private array $pages = [];
@@ -299,7 +356,29 @@ final class FakeDropbox
      */
     private function listContinue(array $args): mixed
     {
-        return $this->page((int) substr((string) $args['cursor'], strlen('page-')));
+        $cursor = (string) $args['cursor'];
+        if (str_starts_with($cursor, 'page-')) {
+            return $this->page((int) substr($cursor, strlen('page-')));
+        }
+        if ($this->resetCursors) {
+            return $this->error(409, 'reset/');
+        }
+        // c:<log position>:<root>
+        [, $position, $root] = explode(':', $cursor, 3) + [null, '0', ''];
+        $root = (string) base64_decode((string) $root);
+        $entries = [];
+        foreach (array_slice($this->log, (int) $position) as $entry) {
+            if ($root === '' || str_starts_with((string) $entry['path_lower'], $root.'/') || $entry['path_lower'] === $root) {
+                $entries[] = $entry;
+            }
+        }
+
+        return Http::response(['entries' => $entries, 'cursor' => $this->feedCursor($root), 'has_more' => false]);
+    }
+
+    private function feedCursor(string $root): string
+    {
+        return 'c:'.count($this->log).':'.base64_encode($root);
     }
 
     private function page(int $index): mixed
@@ -308,7 +387,7 @@ final class FakeDropbox
 
         return Http::response([
             'entries' => $this->pages[$index] ?? [],
-            'cursor' => $more ? 'page-'.($index + 1) : 'final-'.$this->revCounter,
+            'cursor' => $more ? 'page-'.($index + 1) : $this->feedCursor($this->pageRoot),
             'has_more' => $more,
         ]);
     }
@@ -320,12 +399,15 @@ final class FakeDropbox
     {
         $this->addFolders(dirname($path));
 
-        return $this->files[mb_strtolower($path)] = [
+        $file = $this->files[mb_strtolower($path)] = [
             'display' => $path,
             'body' => $body,
             'rev' => sprintf('%012x', ++$this->revCounter),
             'modified' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
+        $this->log[] = $this->metadata($file);
+
+        return $file;
     }
 
     /** Create $path and its parents as folders (Dropbox creates them on upload). */

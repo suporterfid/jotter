@@ -411,7 +411,8 @@ describe('Vault stores (Storage tab)', () => {
       await wrapper.find('[data-testid="vault-store-disconnect-12"]').trigger('click')
       await flushPromises()
 
-      expect(confirm).toHaveBeenCalled()
+      // The store still holds a workspace: the question says to move it to the local folder first (#529).
+      expect(confirm.mock.calls[0][0]).toContain('Move them to the local folder first')
       expect(apiPost).toHaveBeenCalledWith('/admin/vault-stores/12/oauth/disconnect')
     })
 

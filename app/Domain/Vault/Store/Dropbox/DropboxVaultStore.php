@@ -355,6 +355,37 @@ class DropboxVaultStore implements VaultStore
         );
     }
 
+    /** Dropbox's `content_hash` of a file as last written or seen (index), for `vault:move` checks. */
+    public function contentHash(string $path): ?string
+    {
+        $path = $this->normalize($path);
+        if ($this->record->id === null) {
+            return null;
+        }
+        $hash = VaultRemoteFile::query()->where('vault_store_id', $this->record->id)->where('path', $this->key($path))->value('content_hash');
+
+        return is_string($hash) && $hash !== '' ? $hash : null;
+    }
+
+    /**
+     * Free bytes in the account (`users/get_space_usage`), or null when Dropbox
+     * does not say (team space with no per-member quota).
+     */
+    public function spaceAvailable(): ?int
+    {
+        $usage = $this->call(fn (): array => $this->client->rpc('users/get_space_usage'));
+        $allocation = (array) ($usage['allocation'] ?? []);
+
+        return match ((string) ($allocation['.tag'] ?? '')) {
+            'individual' => isset($allocation['allocated']) ? max(0, (int) $allocation['allocated'] - (int) ($usage['used'] ?? 0)) : null,
+            // A team member: their own limit when the admin set one, else what the team has left.
+            'team' => (int) ($allocation['user_within_team_space_allocated'] ?? 0) > 0
+                ? max(0, (int) $allocation['user_within_team_space_allocated'] - (int) ($allocation['user_within_team_space_used_cached'] ?? 0))
+                : (isset($allocation['allocated']) ? max(0, (int) $allocation['allocated'] - (int) ($allocation['used'] ?? 0)) : null),
+            default => null,
+        };
+    }
+
     /**
      * Load the index of this workspace prefix from Dropbox once (recursive
      * `list_folder`), keeping the change cursor for the pull (#528).
@@ -376,7 +407,16 @@ class DropboxVaultStore implements VaultStore
                 if ($state->seeded_at !== null) {
                     return;
                 }
-                [$files, $cursor] = $this->listEverything();
+                [$entries, $cursor] = $this->fullListing();
+                $files = [];
+                foreach ($entries as $relative => $entry) {
+                    $files[] = [
+                        'path' => $this->key($relative),
+                        'rev' => (string) $entry['rev'],
+                        'content_hash' => isset($entry['content_hash']) ? (string) $entry['content_hash'] : null,
+                        'size' => (int) ($entry['size'] ?? 0),
+                    ];
+                }
 
                 DB::transaction(function () use ($files, $cursor, $state): void {
                     $query = VaultRemoteFile::query()->where('vault_store_id', $this->record->id);
@@ -401,16 +441,16 @@ class DropboxVaultStore implements VaultStore
     }
 
     /**
-     * Every downloadable file under the workspace folder.
+     * Every downloadable file under the workspace folder, keyed by workspace
+     * path, and the change cursor to continue from. Unsafe paths are skipped.
      *
-     * @return array{0: list<array{path: string, rev: string, content_hash: ?string, size: int}>, 1: ?string}
+     * @return array{0: array<string, array<string, mixed>>, 1: ?string, 2: list<string>}
      */
-    private function listEverything(): array
+    public function fullListing(): array
     {
-        $root = $this->dropboxPath('');
         try {
             $page = $this->call(fn (): array => $this->client->rpc('files/list_folder', [
-                'path' => $root,
+                'path' => $this->dropboxPath(''),
                 'recursive' => true,
                 'include_deleted' => false,
                 'include_non_downloadable_files' => false,
@@ -419,27 +459,25 @@ class DropboxVaultStore implements VaultStore
         } catch (DropboxApiError $error) {
             if ($error->notFound()) {
                 // The workspace folder does not exist yet: an empty vault.
-                return [[], null];
+                return [[], null, []];
             }
             throw $error;
         }
 
         $files = [];
+        $ignored = [];
         while (true) {
             foreach ((array) ($page['entries'] ?? []) as $entry) {
                 if (($entry['.tag'] ?? '') !== 'file' || ! isset($entry['rev'])) {
                     continue;
                 }
-                $relative = $this->relativeFromDropbox((string) ($entry['path_display'] ?? ''));
-                if ($relative === null) {
-                    continue;
+                $display = (string) ($entry['path_display'] ?? '');
+                $relative = $this->relativeFromDropbox($display);
+                if ($relative !== null) {
+                    $files[$relative] = (array) $entry;
+                } else {
+                    $ignored[] = $display;
                 }
-                $files[] = [
-                    'path' => $this->key($relative),
-                    'rev' => (string) $entry['rev'],
-                    'content_hash' => isset($entry['content_hash']) ? (string) $entry['content_hash'] : null,
-                    'size' => (int) ($entry['size'] ?? 0),
-                ];
             }
             if (! ($page['has_more'] ?? false)) {
                 break;
@@ -448,7 +486,109 @@ class DropboxVaultStore implements VaultStore
             $page = $this->call(fn (): array => $this->client->rpc('files/list_folder/continue', ['cursor' => $cursor]));
         }
 
-        return [$files, isset($page['cursor']) ? (string) $page['cursor'] : null];
+        return [$files, isset($page['cursor']) ? (string) $page['cursor'] : null, $ignored];
+    }
+
+    /**
+     * Download a file Dropbox reported, by the path Dropbox gave (pull, #528):
+     * it may differ from Jotter's path in case or Unicode form.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public function readReported(string $path, array $entry): string
+    {
+        $remote = (string) ($entry['path_lower'] ?? $entry['path_display'] ?? $this->dropboxPath($path));
+        [$body, $metadata] = $this->call(fn (): array => $this->client->download($remote));
+        $this->forget($path);
+        if ($metadata !== []) {
+            $this->stats[$path] = $this->indexFile($path, $metadata);
+        }
+        $this->remember($path, $body);
+
+        return $body;
+    }
+
+    /**
+     * One page of changes after $cursor (`list_folder/continue`).
+     *
+     * @return array{entries: list<array<string, mixed>>, cursor: string, has_more: bool}
+     *
+     * @throws DropboxApiError `reset/` when the cursor expired: list everything again
+     */
+    public function changesSince(string $cursor): array
+    {
+        $page = $this->call(fn (): array => $this->client->rpc('files/list_folder/continue', ['cursor' => $cursor]));
+
+        return [
+            'entries' => array_values((array) ($page['entries'] ?? [])),
+            'cursor' => (string) ($page['cursor'] ?? $cursor),
+            'has_more' => (bool) ($page['has_more'] ?? false),
+        ];
+    }
+
+    /**
+     * Record a file Dropbox reported (pull, #528) in the index and drop the memo.
+     *
+     * @param  array<string, mixed>  $metadata
+     */
+    public function rememberRemote(string $path, array $metadata): StoreEntry
+    {
+        $this->forget($path);
+
+        return $this->indexFile($path, $metadata);
+    }
+
+    /** Forget a file or a whole folder Dropbox reported deleted; returns the index paths removed (workspace-relative). */
+    public function forgetRemote(string $path): array
+    {
+        $this->bodies = [];
+        $this->stats = [];
+        if ($this->record->id === null) {
+            return [];
+        }
+        $key = $this->key($path);
+        $rows = VaultRemoteFile::query()->where('vault_store_id', $this->record->id)
+            ->where(fn ($q) => $q->whereRaw('LOWER(path) = ?', [mb_strtolower($key)])
+                ->orWhereRaw('LOWER(path) LIKE ?', [self::likeEscape(mb_strtolower($key)).'/%']))
+            ->get(['id', 'path']);
+        VaultRemoteFile::query()->whereIn('id', $rows->pluck('id'))->delete();
+
+        return $rows->map(fn ($row): ?string => $this->relative((string) $row->path))->filter()->values()->all();
+    }
+
+    /**
+     * The indexed workspace files: path => rev.
+     *
+     * @return array<string, string>
+     */
+    public function indexedRevs(): array
+    {
+        $query = VaultRemoteFile::query()->where('vault_store_id', $this->record->id);
+        if ($this->prefix !== '') {
+            $query->where('path', 'like', self::likeEscape($this->prefix).'/%');
+        }
+        $out = [];
+        foreach ($query->get(['path', 'rev']) as $row) {
+            $relative = $this->relative((string) $row->path);
+            if ($relative !== null) {
+                $out[$relative] = (string) $row->rev;
+            }
+        }
+
+        return $out;
+    }
+
+    /** The index path that matches $path ignoring case (Dropbox is case-insensitive), or $path. */
+    public function indexedPath(string $path): string
+    {
+        if ($this->record->id === null) {
+            return $path;
+        }
+        $key = $this->key($path);
+        $found = VaultRemoteFile::query()->where('vault_store_id', $this->record->id)
+            ->whereRaw('LOWER(path) = ?', [mb_strtolower($key)])->value('path');
+
+        return $found === null ? $path : ($this->relative((string) $found) ?? $path);
     }
 
     /**
@@ -588,7 +728,7 @@ class DropboxVaultStore implements VaultStore
     }
 
     /** A `path_display` from Dropbox back to a workspace path, or null outside it or unsafe. */
-    private function relativeFromDropbox(string $display): ?string
+    public function relativeFromDropbox(string $display): ?string
     {
         $display = ltrim($display, '/');
         // Dropbox is case-insensitive: the workspace folder may come back with another case.

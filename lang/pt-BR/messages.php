@@ -98,6 +98,7 @@ return [
     'github_sync_restored' => ':path foi apagado no GitHub enquanto era editado no Jotter. A edição do Jotter foi mantida e o arquivo voltou.',
     'github_sync_untrashed' => ':path foi editado no GitHub depois de ser apagado no Jotter. A edição do GitHub foi mantida e a nota saiu da lixeira.',
     'github_store_failed' => 'O repositório GitHub do armazenamento ":name" parou de funcionar. O workspace fica só para leitura até um administrador reconectá-lo.',
+    'dropbox_mass_deletion' => "O Dropbox informou :count de :total arquivos do armazenamento \":name\" apagados de uma vez. Nada foi removido no Jotter e o armazenamento está pausado. Se os arquivos foram mesmo apagados, um operador roda vault:pull --store com --accept-deletions; senão, restaure-os no Dropbox e teste a conexão.",
     'github_flush_failing' => 'As alterações do armazenamento ":name" não chegam ao GitHub há 24 horas. Elas estão guardadas e serão enviadas quando o GitHub responder.',
     'github_not_enabled' => 'O armazenamento no GitHub não está ativado nesta instalação.',
     'github_not_in_beta' => 'O armazenamento no GitHub está em beta e ainda não foi liberado para esta organização.',

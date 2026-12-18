@@ -9,6 +9,22 @@ All notable changes to Jotter will be documented here. Decision records live in 
 - **`composer.json`** requires `"php": "^8.5"` (was `^8.2`), matching the version every environment runs and tests (owner decision, 2026-12-18). On PHP 8.2–8.4 the release now stops at Composer's platform check; move the host to 8.5 before upgrading.
 - **Doctor** `php_version` fails below 8.5.0.
 
+### Added — move a workspace to and from Dropbox, lifecycle (#529) — 2026-12-18
+
+- **`vault:move` local ↔ Dropbox** (and from Administration → Storage → Move a workspace). Each copy is checked against the `content_hash` Dropbox answered the upload with, computed locally in 4 MiB blocks, so nothing is downloaded again. Moving away from Dropbox pulls the folder first, so edits made there are not lost.
+- **Preflight:** paths that only differ in case are refused and listed (Dropbox would merge them); so are files over 150 MB, an account without enough free space (`users/get_space_usage`), and a store that is not connected.
+- **LGPD:** `tenant:delete` revokes the Dropbox token and forgets the index; the files stay in the customer's Dropbox (decision O8), and the deletion plan and audit name where. Disconnect warns when workspaces still use the store and points to "Move a workspace" first.
+- **Backups** skip Dropbox workspaces ("Dropbox keeps the file versions") unless `--with-remote-vaults`; a restore forgets the Dropbox index so the next pull reloads it.
+- Not done: batched uploads (`upload_session/finish_batch`) wait for the spike's D-V4 numbers; moves upload one file at a time with the rate-limit retries of #527.
+
+### Added — edits made in Dropbox come into Jotter (#528) — 2026-12-18
+
+- **Webhook `/webhooks/dropbox`:** the `GET` verification echoes `challenge` as `text/plain` with `nosniff`; a `POST` must carry `X-Dropbox-Signature` (HMAC-SHA256 of the body with the app secret, constant-time compare). The payload only names accounts; Jotter reads the changes with its own token.
+- **Pull** (`DropboxSync`): `list_folder/continue` from each workspace's cursor until `has_more=false`. An expired cursor (`reset`), or a workspace never listed, compares a full listing with the index. Changed notes are projected with a revision by `dropbox`. A `rev` Jotter already has (its own write, a repeated delivery) is skipped, so nothing is duplicated. Deleted files and folders send their notes to the trash; a file that comes back restores its note.
+- **Mass-deletion guard:** a pull that would remove more than half of a workspace's files (10 or more indexed) applies nothing, the store turns `failed`, its workspaces turn read-only, and the organization's admins get a notification. `vault:pull --store=ID --accept-deletions` applies it once confirmed.
+- **Polling:** `vault:pull` (every 5 minutes, and every minute with `--pending`) now covers Dropbox stores, for instances without a public URL.
+- Case changes and NFD names from macOS map to the same note; unsafe paths, Paper docs and files over 150 MB are skipped and listed in the doctor warnings.
+
 ### Changed — PHP 8.5 on every environment — 2026-12-18
 
 - **Docker images** on `php:8.5.14-apache` (dev and `jt ci`) and `php:8.5.14-cli` (release vendor stage), replacing 8.2.37. The production site and its cron entry move to PHP 8.5 too (owner decision, 2026-12-18), so dev, CI, the release build and production run the same branch.

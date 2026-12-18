@@ -595,7 +595,8 @@ export default {
       appMissing: 'Um administrador da instância precisa configurar o app do {provider} antes (abaixo ou no .env).',
       reconnect: 'Reconectar',
       disconnect: 'Desconectar',
-      disconnectConfirm: 'Desconectar "{name}"? O Jotter esquece a autorização. Os arquivos ficam na conta; os workspaces dele ficam só para leitura até você reconectar ou movê-los de volta.',
+      disconnectConfirm: 'Desconectar "{name}"? O Jotter revoga a autorização e esquece o índice. Os arquivos ficam na conta.',
+      disconnectConfirmInUse: '{count} workspace(s) ainda usam "{name}". Mova-os para a pasta local antes ("Mover um workspace", abaixo): depois de desconectar, o Jotter não consegue lê-los até você reconectar. Desconectar mesmo assim? Os arquivos ficam na conta.',
       reauthHelp: 'Este drive não aceita mais a autorização do Jotter. Reconecte com a mesma conta.',
       result: {
         connected: 'Conectado. O armazenamento está na lista abaixo.',

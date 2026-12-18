@@ -8,7 +8,6 @@ use App\Domain\Vault\Store\OAuth\OAuthConnector;
 use App\Domain\Vault\Store\OAuth\OAuthProviders;
 use App\Domain\Vault\Store\StoreUnavailable;
 use App\Domain\Vault\Store\StoreVersionConflict;
-use App\Domain\Vault\Store\VaultStoreDrivers;
 use App\Domain\Vault\Store\VaultStoreResolver;
 use App\Domain\Vault\Store\WorkspaceStorageReadOnly;
 use App\Domain\Vault\VaultStorage;
@@ -280,10 +279,5 @@ class DropboxVaultBehaviourTest extends TestCase
         $this->assertDatabaseMissing('vault_remote_cursors', ['vault_store_id' => $this->store->id]);
         $this->assertSame('a', $this->dropbox->body($this->dropboxPath('a.md')));
         $this->assertSame(TenantVaultStore::STATUS_REAUTH_REQUIRED, $this->store->fresh()->status);
-    }
-
-    public function test_moving_a_workspace_to_dropbox_stays_refused_until_the_move_phase(): void
-    {
-        $this->assertFalse((new VaultStoreDrivers)->isImplemented('dropbox'));
     }
 }

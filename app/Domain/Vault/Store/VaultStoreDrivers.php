@@ -21,7 +21,7 @@ final class VaultStoreDrivers
     public const KNOWN = [self::LOCAL, self::S3, self::GITHUB];
 
     /** Drivers with a VaultStore implementation in this version. */
-    public const IMPLEMENTED = [self::LOCAL, self::S3, self::GITHUB];
+    public const IMPLEMENTED = [self::LOCAL, self::S3, self::GITHUB, self::DROPBOX];
 
     /**
      * @return list<string>
