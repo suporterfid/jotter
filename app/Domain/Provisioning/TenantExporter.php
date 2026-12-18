@@ -27,11 +27,27 @@ final class TenantExporter
         private readonly AuditRecorder $auditRecorder = new AuditRecorder,
     ) {}
 
+    /** Shortest password accepted for an encrypted export. */
+    public const MIN_PASSWORD_LENGTH = 12;
+
     /**
-     * @return array{path: string, workspaces: int, files: int, bytes: int}
+     * With a password, every entry is AES-256 encrypted (WinZip AES), which
+     * 7-Zip, WinRAR and Keka open; the built-in ZIP support of Windows and
+     * macOS may not. Entry names stay readable: ZIP does not encrypt them.
+     *
+     * @return array{path: string, workspaces: int, files: int, bytes: int, encrypted: bool}
      */
-    public function export(Tenant $tenant, string $zipPath): array
+    public function export(Tenant $tenant, string $zipPath, ?string $password = null): array
     {
+        if ($password !== null) {
+            if (! self::supportsEncryption()) {
+                throw new \RuntimeException('This PHP zip extension cannot write AES-256 encrypted ZIPs (libzip without encryption support).');
+            }
+            if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
+                throw new \InvalidArgumentException(sprintf('The export password must have at least %d characters.', self::MIN_PASSWORD_LENGTH));
+            }
+        }
+
         @mkdir(dirname($zipPath), 0755, true);
         $zip = new ZipArchive;
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -62,13 +78,29 @@ final class TenantExporter
 
         $zip->addFromString('tenant.json', (string) json_encode($this->manifest($tenant, $manifestWorkspaces), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         $files++;
-        $zip->close();
+
+        if ($password !== null) {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                if (! $zip->setEncryptionIndex($i, ZipArchive::EM_AES_256, $password)) {
+                    $zip->close();
+                    @unlink($zipPath);
+
+                    throw new \RuntimeException('Unable to encrypt the export ZIP.');
+                }
+            }
+        }
+
+        if (! $zip->close()) {
+            @unlink($zipPath);
+
+            throw new \RuntimeException("Unable to write export ZIP at {$zipPath}.");
+        }
 
         $this->auditRecorder->record(
             event: AuditEvent::TENANT_EXPORTED,
             tenantId: $tenant->id,
             actorId: 'cli:tenant:export',
-            metadata: ['tenant_slug' => $tenant->slug, 'workspaces' => count($manifestWorkspaces), 'files' => $files],
+            metadata: ['tenant_slug' => $tenant->slug, 'workspaces' => count($manifestWorkspaces), 'files' => $files, 'encrypted' => $password !== null],
         );
 
         return [
@@ -76,7 +108,13 @@ final class TenantExporter
             'workspaces' => count($manifestWorkspaces),
             'files' => $files,
             'bytes' => (int) filesize($zipPath),
+            'encrypted' => $password !== null,
         ];
+    }
+
+    public static function supportsEncryption(): bool
+    {
+        return defined(ZipArchive::class.'::EM_AES_256') && method_exists(ZipArchive::class, 'setEncryptionIndex');
     }
 
     private function addVault(ZipArchive $zip, Workspace $workspace, string $prefix): int

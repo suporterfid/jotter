@@ -90,4 +90,86 @@ final class TenantExportCommandTest extends TestCase
             ->assertFailed();
         $this->assertFileDoesNotExist(public_path('acme.zip'));
     }
+
+    public function test_encrypt_writes_aes_256_entries_and_prints_the_generated_password_once(): void
+    {
+        $this->seedTenantWithOneNote();
+
+        $to = $this->scratch.'/out/acme-encrypted.zip';
+        $this->assertSame(0, Artisan::call('tenant:export', ['slug' => 'acme', '--to' => $to, '--encrypt' => true, '--json' => true]));
+        $summary = json_decode(Artisan::output(), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertTrue($summary['encrypted']);
+        $this->assertIsString($summary['password']);
+        $this->assertSame(24, strlen($summary['password']));
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($to));
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $this->assertSame(ZipArchive::EM_AES_256, $zip->statIndex($i)['encryption_method'], (string) $zip->getNameIndex($i));
+        }
+        $this->assertFalse($zip->getFromName('workspaces/docs/vault/readme.md'), 'readable without the password');
+        $zip->setPassword($summary['password']);
+        $this->assertSame("# Readme\n", $zip->getFromName('workspaces/docs/vault/readme.md'));
+        $this->assertSame('acme', json_decode((string) $zip->getFromName('tenant.json'), true)['tenant']['slug']);
+        $zip->close();
+
+        $audit = AuditLog::query()->where('event', 'tenant.exported')->latest('id')->firstOrFail();
+        $this->assertTrue($audit->metadata['encrypted']);
+        $this->assertStringNotContainsString($summary['password'], (string) json_encode($audit->metadata));
+    }
+
+    public function test_password_env_reads_the_password_by_variable_name_and_never_prints_it(): void
+    {
+        $this->seedTenantWithOneNote();
+        putenv('JOTTER_TEST_EXPORT_PASSWORD=correct-horse-battery');
+
+        try {
+            $to = $this->scratch.'/out/acme-env.zip';
+            $this->assertSame(0, Artisan::call('tenant:export', ['slug' => 'acme', '--to' => $to, '--encrypt' => true, '--password-env' => 'JOTTER_TEST_EXPORT_PASSWORD']));
+            $output = Artisan::output();
+            $this->assertStringContainsString('Encrypted with AES-256', $output);
+            $this->assertStringNotContainsString('correct-horse-battery', $output);
+
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($to));
+            $zip->setPassword('correct-horse-battery');
+            $this->assertSame("# Readme\n", $zip->getFromName('workspaces/docs/vault/readme.md'));
+            $zip->close();
+        } finally {
+            putenv('JOTTER_TEST_EXPORT_PASSWORD');
+        }
+    }
+
+    public function test_encryption_options_refuse_short_missing_or_orphan_passwords(): void
+    {
+        $this->seedTenantWithOneNote();
+        $to = $this->scratch.'/out/refused.zip';
+
+        $this->artisan('tenant:export', ['slug' => 'acme', '--to' => $to, '--password-env' => 'ANY'])
+            ->expectsOutputToContain('--password-env needs --encrypt.')
+            ->assertFailed();
+
+        $this->artisan('tenant:export', ['slug' => 'acme', '--to' => $to, '--encrypt' => true, '--password-env' => 'JOTTER_TEST_UNSET_PASSWORD'])
+            ->expectsOutputToContain('is not set')
+            ->assertFailed();
+
+        putenv('JOTTER_TEST_EXPORT_PASSWORD=short');
+        try {
+            $this->artisan('tenant:export', ['slug' => 'acme', '--to' => $to, '--encrypt' => true, '--password-env' => 'JOTTER_TEST_EXPORT_PASSWORD'])
+                ->expectsOutputToContain('at least 12 characters')
+                ->assertFailed();
+        } finally {
+            putenv('JOTTER_TEST_EXPORT_PASSWORD');
+        }
+
+        $this->assertFileDoesNotExist($to);
+    }
+
+    private function seedTenantWithOneNote(): void
+    {
+        $tenant = Tenant::create(['slug' => 'acme', 'name' => 'Acme', 'plan_status' => 'active', 'plan_seats' => 3]);
+        $workspace = Workspace::create(['tenant_id' => $tenant->id, 'slug' => 'docs', 'name' => 'Docs', 'vault_path' => $this->scratch.'/vault']);
+        app(VaultStorage::class)->write($workspace, 'readme.md', "# Readme\n");
+    }
 }

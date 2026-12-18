@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — encrypted tenant export — 2026-12-18
+
+- **`tenant:export --encrypt`** AES-256 encrypts every entry of the ZIP, so it can go to a customer (LGPD portability) and open in 7-Zip, WinRAR or Keka. The command generates a 24-character password and prints it once (also in `--json`). With `--password-env=NAME` it reads the password, of at least 12 characters, from that environment variable instead, so it stays out of the shell history and the process list. The `tenant.exported` audit records whether the ZIP is encrypted, never the password. Entry names stay readable, because ZIP does not encrypt them.
+
 ### Fixed — flaky page-load unit tests — 2026-12-18
 
 - **Frontend tests** that wait for a lazily loaded page give it 5 seconds instead of 1 (`PAGE_LOAD_WAIT`), and Vitest's per-test timeout is 15 seconds. `App.spec.ts` "opens Settings › Security for Change password" had failed once under load on `jt ci`.
