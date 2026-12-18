@@ -41,7 +41,7 @@ Only local providers may perform work in v0. Jotter must remain fully useful wit
 - Work must fit ordinary PHP execution, memory, upload, inode, and disk quotas.
 - Deployment is a zip containing `vendor/` and built public assets, followed by migrations.
 
-Docker is a development and build tool only. Production runs PHP 8.5, the version the Docker images and `jt ci` use (the minimum stays 8.2), MySQL 8, and a document root pointed at `public/`.
+Docker is a development and build tool only. Production runs PHP 8.5, the version the Docker images and `jt ci` use (also the minimum: `composer.json` requires `^8.5`), MySQL 8, and a document root pointed at `public/`.
 
 ## Scope boundary
 

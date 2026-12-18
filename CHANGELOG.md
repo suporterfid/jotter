@@ -4,11 +4,15 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — minimum PHP 8.5 — 2026-12-18
+
+- **`composer.json`** requires `"php": "^8.5"` (was `^8.2`), matching the version every environment runs and tests (owner decision, 2026-12-18). On PHP 8.2–8.4 the release now stops at Composer's platform check; move the host to 8.5 before upgrading.
+- **Doctor** `php_version` fails below 8.5.0.
+
 ### Changed — PHP 8.5 on every environment — 2026-12-18
 
 - **Docker images** on `php:8.5.14-apache` (dev and `jt ci`) and `php:8.5.14-cli` (release vendor stage), replacing 8.2.37. The production site and its cron entry move to PHP 8.5 too (owner decision, 2026-12-18), so dev, CI, the release build and production run the same branch.
 - **Doctor** `php_security` names PHP 8.5 as the branch to move to, and notes on another supported branch that Jotter is built and tested on 8.5.
-- The minimum stays `"php": "^8.2"` in `composer.json`; 8.2–8.4 are no longer tested (see `BACKLOG.md`).
 
 ### Added — Dropbox vault driver (#527) — 2026-12-18
 

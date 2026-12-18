@@ -348,6 +348,14 @@ final class JotterDoctorCommandTest extends TestCase
         $this->assertTrue(InstanceDoctor::phpSecurityStatus('8.7.0', $day('2026-12-18'))['passed']);
     }
 
+    public function test_the_doctor_minimum_php_matches_composer_and_the_standard_branch(): void
+    {
+        $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+
+        $this->assertSame('^'.InstanceDoctor::STANDARD_PHP_BRANCH, $composer['require']['php']);
+        $this->assertSame(InstanceDoctor::STANDARD_PHP_BRANCH.'.0', InstanceDoctor::MINIMUM_PHP_VERSION);
+    }
+
     public function test_doctor_reports_php_security_as_a_warning_never_a_failure(): void
     {
         $this->healthyProductionConfig();

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class InstanceDoctor
 {
-    public const MINIMUM_PHP_VERSION = '8.2.0';
+    public const MINIMUM_PHP_VERSION = '8.5.0';
 
     /**
      * First release of each branch with the PHP security fixes of 17 Dec 2026

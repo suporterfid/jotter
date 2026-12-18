@@ -60,7 +60,7 @@ self-host at any time.
 
 ## Self-hosting on shared PHP hosting
 
-Jotter targets ordinary PHP + MySQL 8 shared hosting (PHP 8.5 is the standard and the version every environment runs; 8.2+ still installs): no daemons, no
+Jotter targets ordinary PHP + MySQL 8 shared hosting (PHP 8.5 or newer: the minimum and the version every environment runs): no daemons, no
 workers, one cron entry. Build the release ZIP with `./scripts/jt.sh release`,
 upload, point the document root at `public/`, run migrations, add the cron,
 and check the installation with `php artisan jotter:doctor`. Full guide:
