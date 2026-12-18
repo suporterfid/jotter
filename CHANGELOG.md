@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — PHP 8.5 on every environment — 2026-12-18
+
+- **Docker images** on `php:8.5.14-apache` (dev and `jt ci`) and `php:8.5.14-cli` (release vendor stage), replacing 8.2.37. The production site and its cron entry move to PHP 8.5 too (owner decision, 2026-12-18), so dev, CI, the release build and production run the same branch.
+- **Doctor** `php_security` names PHP 8.5 as the branch to move to, and notes on another supported branch that Jotter is built and tested on 8.5.
+- The minimum stays `"php": "^8.2"` in `composer.json`; 8.2–8.4 are no longer tested (see `BACKLOG.md`).
+
 ### Added — connect Dropbox from the Storage page (#526) — 2026-12-18
 
 - **Dropbox provider** (`App\Domain\Vault\Store\Dropbox\DropboxOAuthProvider`): App folder access, offline refresh token, scopes `account_info.read files.metadata.read files.content.read files.content.write`; Connect reads the account (`users/get_current_account`) and probes the App folder; Disconnect revokes the token. Enabled when `dropbox` is in `JOTTER_VAULT_DRIVERS` and the app key/secret are set (`.env` or Administration → Storage).
