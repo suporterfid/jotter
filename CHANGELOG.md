@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — connect Dropbox from the Storage page (#526) — 2026-12-18
+
+- **Dropbox provider** (`App\Domain\Vault\Store\Dropbox\DropboxOAuthProvider`): App folder access, offline refresh token, scopes `account_info.read files.metadata.read files.content.read files.content.write`; Connect reads the account (`users/get_current_account`) and probes the App folder; Disconnect revokes the token. Enabled when `dropbox` is in `JOTTER_VAULT_DRIVERS` and the app key/secret are set (`.env` or Administration → Storage).
+- **Storage page:** "Connect Dropbox" per organization, Reconnect and Disconnect on the store card, a warning when the grant was revoked (`reauth_required`), and a panel to register each provider app (redirect and webhook URLs to copy). The Add form no longer offers OAuth drivers.
+- **Test** on an OAuth store checks the account still answers and is the same one; a store waiting for Reconnect keeps its status.
+- Notes are not stored in Dropbox yet: `DropboxVaultStore` comes with #527, and moving a workspace there is refused until then.
+
 ### Added — encrypted tenant export — 2026-12-18
 
 - **`tenant:export --encrypt`** AES-256 encrypts every entry of the ZIP, so it can go to a customer (LGPD portability) and open in 7-Zip, WinRAR or Keka. The command generates a 24-character password and prints it once (also in `--json`). With `--password-env=NAME` it reads the password, of at least 12 characters, from that environment variable instead, so it stays out of the shell history and the process list. The `tenant.exported` audit records whether the ZIP is encrypted, never the password. Entry names stay readable, because ZIP does not encrypt them.

@@ -29,7 +29,7 @@ const storageConfig = ref<StorageConfig>({ enabled: false, drivers: [] })
 const storageConfigLoaded = ref(false)
 const pendingCount = ref(0)
 
-provide(ADMIN_CONTEXT_KEY, { storageConfig, storageConfigLoaded, pendingCount, workspacesChanged: refreshWorkspaces })
+provide(ADMIN_CONTEXT_KEY, { storageConfig, storageConfigLoaded, pendingCount, workspacesChanged: refreshWorkspaces, reloadStorageConfig: () => loadStorageConfig() })
 
 const sections = computed<PageSection[]>(() => [
   { name: 'admin-workspaces', label: t('adminPanel.workspaces') },

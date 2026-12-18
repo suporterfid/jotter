@@ -5,6 +5,7 @@
     <p class="admin-note vault-warning" data-testid="vault-store-access-warning">{{ t('vaultStores.directAccessWarning') }}</p>
 
     <GitHubAppPanel v-if="drivers.includes('github')" />
+    <OAuthAppsPanel v-if="oauthProviders.length" @changed="emit('oauthAppsChanged')" />
 
     <div v-if="error" class="admin-error-banner">{{ error }}</div>
 
@@ -51,11 +52,27 @@
           >
             {{ testResults[store.id].message }}
           </p>
+          <p v-else-if="store.status === 'reauth_required'" class="store-test-result store-test-failed" :data-testid="`vault-store-reauth-${store.id}`">{{ t('vaultStores.oauth.reauthHelp') }}</p>
           <p v-else-if="store.last_error" class="store-test-result store-test-failed">{{ store.last_error }}</p>
           <div class="store-actions">
             <button class="primary-btn" :disabled="loading" :data-testid="`vault-store-test-${store.id}`" @click="testStore(store)">
               {{ testingId === store.id ? t('vaultStores.testing') : t('vaultStores.test') }}
             </button>
+            <template v-if="oauthFor(store)">
+              <button
+                :class="store.status === 'reauth_required' ? 'primary-btn' : 'secondary-btn'"
+                :disabled="loading"
+                :data-testid="`vault-store-reconnect-${store.id}`"
+                @click="connectOAuth(oauthFor(store)!, store)"
+              >{{ t('vaultStores.oauth.reconnect') }}</button>
+              <button
+                v-if="store.status !== 'reauth_required'"
+                class="secondary-btn"
+                :disabled="loading"
+                :data-testid="`vault-store-disconnect-${store.id}`"
+                @click="disconnectOAuth(store)"
+              >{{ t('vaultStores.oauth.disconnect') }}</button>
+            </template>
             <button v-if="store.driver === 'github'" class="secondary-btn" :disabled="loading" :data-testid="`vault-store-webhook-${store.id}`" @click="showWebhook(store)">{{ t('vaultStores.github.webhook') }}</button>
             <button class="warning-btn" :disabled="loading || store.workspaces > 0" @click="deleteStore(store)">{{ t('vaultStores.delete') }}</button>
           </div>
@@ -72,6 +89,28 @@
           <br />{{ t('vaultStores.github.webhookEvents') }}
         </template>
         <button type="button" @click="webhook = null">{{ t('vaultStores.github.close') }}</button>
+      </div>
+
+      <!-- Cloud drives over OAuth (#526): created by Connect, never by the Add form. -->
+      <div v-if="oauthProviders.length" class="store-block" data-testid="vault-store-oauth-block">
+        <div class="store-block-head">
+          <h4>{{ t('vaultStores.oauth.title') }}</h4>
+        </div>
+        <p class="admin-note">{{ t('vaultStores.oauth.help') }}</p>
+        <div class="store-actions">
+          <button
+            v-for="provider in oauthProviders"
+            :key="provider.provider"
+            type="button"
+            class="primary-btn"
+            :disabled="loading || !provider.app_configured"
+            :data-testid="`vault-store-connect-${provider.provider}`"
+            @click="connectOAuth(provider)"
+          >{{ t('vaultStores.oauth.connect', { provider: provider.label }) }}</button>
+        </div>
+        <template v-for="provider in oauthProviders" :key="`missing-${provider.provider}`">
+          <p v-if="!provider.app_configured" class="admin-note vault-warning">{{ t('vaultStores.oauth.appMissing', { provider: provider.label }) }}</p>
+        </template>
       </div>
 
       <!-- Separate blocks (#482): list above, then Add and Move, each form collapsed until asked for. -->
@@ -91,7 +130,7 @@
         <label class="store-field">
           <span>{{ t('vaultStores.fields.driver') }}</span>
           <select v-model="form.driver" data-testid="vault-store-driver" required>
-            <option v-for="driver in drivers" :key="driver" :value="driver">{{ driverLabel(driver) }}</option>
+            <option v-for="driver in formDrivers" :key="driver" :value="driver">{{ driverLabel(driver) }}</option>
           </select>
         </label>
         <template v-if="form.driver === 'local'">
@@ -251,6 +290,8 @@ import { api } from '../services/api'
 import type { Tenant } from '../services/types'
 import GitHubAppPanel from './GitHubAppPanel.vue'
 import GitHubAdoptPanel from './GitHubAdoptPanel.vue'
+import OAuthAppsPanel from './OAuthAppsPanel.vue'
+import type { OAuthProviderInfo } from '../pages/admin/adminContext'
 import StatusBadge, { type StatusBadgeStatus } from './ds/StatusBadge.vue'
 import { confirmAction } from '../composables/confirm'
 
@@ -258,11 +299,11 @@ interface VaultStoreRow {
   id: number
   name: string
   driver: string
-  status: 'untested' | 'ok' | 'failed'
+  status: 'untested' | 'ok' | 'failed' | 'reauth_required'
   last_error: string | null
   last_checked_at?: string | null
   workspaces: number
-  settings?: { bucket_state?: { versioning: 'Enabled' | 'Suspended' | 'Off' | null }; owner?: string; repo?: string; branch?: string; bucket?: string; prefix?: string }
+  settings?: { bucket_state?: { versioning: 'Enabled' | 'Suspended' | 'Off' | null }; owner?: string; repo?: string; branch?: string; bucket?: string; prefix?: string; account_name?: string; account_email?: string }
 }
 
 interface GitHubConfig {
@@ -296,11 +337,16 @@ interface VaultMoveRow {
   retain_until: string | null
 }
 
-const props = defineProps<{ tenants: Tenant[]; workspaces: Array<{ id: number; name: string; tenant_id: number }>; drivers: string[] }>()
-const emit = defineEmits<{ workspacesChanged: [] }>()
+const props = withDefaults(defineProps<{
+  tenants: Tenant[]
+  workspaces: Array<{ id: number; name: string; tenant_id: number }>
+  drivers: string[]
+  oauthProviders?: OAuthProviderInfo[]
+}>(), { oauthProviders: () => [] })
+const emit = defineEmits<{ workspacesChanged: []; oauthAppsChanged: [] }>()
 const { t, locale } = useI18n()
 
-const STORE_BADGES: Record<VaultStoreRow['status'], StatusBadgeStatus> = { ok: 'success', failed: 'danger', untested: 'neutral' }
+const STORE_BADGES: Record<VaultStoreRow['status'], StatusBadgeStatus> = { ok: 'success', failed: 'danger', untested: 'neutral', reauth_required: 'warning' }
 
 function storeBadge(status: VaultStoreRow['status']): StatusBadgeStatus {
   return STORE_BADGES[status] ?? 'neutral'
@@ -347,6 +393,58 @@ if (returning.get('storage') === 'github' && returning.get('notice') === 'github
   notice.value = t('vaultStores.github.accessUpdated')
 }
 
+// Back from a cloud drive's consent screen (#526): /admin/storage?oauth=…&result=…&tenant=…&store=…
+const OAUTH_RESULTS = ['connected', 'denied', 'state_invalid', 'other_account', 'no_refresh_token', 'store_gone', 'app_not_configured', 'exchange_failed']
+if (returning.get('oauth')) {
+  const result = returning.get('result') ?? ''
+  const returnedTenant = Number(returning.get('tenant'))
+  if (returnedTenant) tenantId.value = returnedTenant
+  const returnedStore = Number(returning.get('store'))
+  if (returnedStore) highlightId.value = returnedStore
+  if (OAUTH_RESULTS.includes(result)) {
+    if (result === 'connected') notice.value = t('vaultStores.oauth.result.connected')
+    else error.value = t(`vaultStores.oauth.result.${result}`)
+  }
+  void replaceQueryWithout(router, 'all')
+}
+
+// Drivers the Add form can create: OAuth drivers come from Connect only.
+const formDrivers = computed(() => props.drivers.filter((driver) => !props.oauthProviders.some((p) => p.driver === driver)))
+
+function oauthFor(store: VaultStoreRow): OAuthProviderInfo | undefined {
+  return props.oauthProviders.find((provider) => provider.driver === store.driver)
+}
+
+async function connectOAuth(provider: OAuthProviderInfo, store?: VaultStoreRow) {
+  if (!tenantId.value) return
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await api.post<{ data: { url: string } }>(
+      `/admin/tenants/${tenantId.value}/oauth/${provider.provider}/connect`,
+      store ? { vault_store_id: store.id } : {},
+    )
+    window.location.href = response.data.data.url
+  } catch (e: unknown) {
+    error.value = message(e, t('adminPanel.requestFailed'))
+    loading.value = false
+  }
+}
+
+async function disconnectOAuth(store: VaultStoreRow) {
+  if (!(await confirmAction(t('vaultStores.oauth.disconnectConfirm', { name: store.name }), { danger: true }))) return
+  loading.value = true
+  error.value = ''
+  try {
+    await api.post(`/admin/vault-stores/${store.id}/oauth/disconnect`)
+    await refresh()
+  } catch (e: unknown) {
+    error.value = message(e, t('adminPanel.requestFailed'))
+  } finally {
+    loading.value = false
+  }
+}
+
 // GitHub repositories already bound to a workspace: not offered for adoption again.
 const adoptedRepositories = computed(() => stores.value
   .filter((store) => store.driver === 'github' && store.workspaces > 0 && store.settings?.owner && store.settings?.repo)
@@ -359,7 +457,7 @@ async function onAdopted(results: Array<{ status: string }>) {
 
 const emptyForm = () => ({
   name: '',
-  driver: props.drivers.find((driver) => driver !== 'local') ?? 'local',
+  driver: formDrivers.value.find((driver) => driver !== 'local') ?? 'local',
   settings: { installation_id: '' } as Record<string, string>,
   credentials: {} as Record<string, string>,
 })
@@ -460,6 +558,7 @@ function storeLocation(store: VaultStoreRow): string {
   const settings = store.settings ?? {}
   if (store.driver === 'github' && settings.owner && settings.repo) return `${settings.owner}/${settings.repo} · ${settings.branch || 'main'}`
   if (store.driver === 's3' && settings.bucket) return settings.prefix ? `${settings.bucket}/${settings.prefix}` : settings.bucket
+  if (oauthFor(store) && settings.account_name) return settings.account_email ? `${settings.account_name} · ${settings.account_email}` : settings.account_name
   return ''
 }
 
