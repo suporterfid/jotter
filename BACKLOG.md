@@ -159,7 +159,8 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 - ~~**`vue-i18n` 11 warns about HTML in a message** (`linkReportViewer.noBrokenLinks`).~~ *Fixed 2026-12-17:* the message has a `{wikilinks}` slot filled by `<i18n-t>` with a `<code>` element, so no HTML lives in the locale files.
 
 - ~~**PHP security releases of 17 Dec 2026.**~~ *Done 2026-12-18:* Docker images pinned to PHP 8.2.37; doctor checks `php_security` and `database_charset`; `X-Powered-By` removed. Production already ran PHP 8.3.38. See CHANGELOG.
-- **PHP 8.2 end of life on 2026-12-31 (P2, needs an owner decision).** After that date 8.2 gets no security fixes and `php_security` warns on every 8.2 installation. Options: move the dev, `jt ci` and release images to PHP 8.3 and keep `"php": "^8.2"` for existing hosts, or also raise the floor to `^8.3` (spec §14.5 decision, since it drops 8.2 hosts). Production already runs 8.3.
+- ~~**PHP 8.2 end of life on 2026-12-31.**~~ *Decided 2026-12-18 (owner): PHP 8.5 on every environment.* Dev, `jt ci` and release images on `php:8.5.14-*`; production site and cron on PHP 8.5.
+- **Minimum PHP no longer tested (P3, needs an owner decision).** `composer.json` still says `"php": "^8.2"`, but every environment runs 8.5, so code that needs 8.3+ would only break on an older host. Options: raise the floor to `^8.5` (spec §14.5, drops older hosts), or pin `config.platform.php` to 8.2 so `composer update` keeps 8.2-compatible packages.
 - **Routine (P3).** Raise `InstanceDoctor::PATCHED_PHP_RELEASES` and the Docker pins on each PHP security release (php.net/ChangeLog-8.php); `composer audit` does not cover the PHP binary itself.
 
 ## End-to-end suite flakiness (seen 2026-11-10)
