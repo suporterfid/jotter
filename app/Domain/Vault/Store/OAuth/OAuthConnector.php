@@ -142,6 +142,10 @@ class OAuthConnector
         $store->credentials = $credentials === [] ? null : $credentials;
         $store->save();
         $this->tokens->markReauthRequired($store, 'Disconnected by an administrator.');
+        // The files stay in the customer's account; Jotter forgets its index of them (plan §5.6).
+        // A Reconnect loads it again from the provider.
+        \App\Models\VaultRemoteFile::query()->where('vault_store_id', $store->id)->delete();
+        \App\Models\VaultRemoteCursor::query()->where('vault_store_id', $store->id)->delete();
 
         $this->audit->record(AuditEvent::VAULT_STORE_OAUTH_DISCONNECTED, (int) $store->tenant_id, null, $actorId, [
             'vault_store_id' => $store->id,

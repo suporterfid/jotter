@@ -78,7 +78,7 @@ final class AttachmentStorage
                 'size' => $size,
             ],
         );
-        if ($store->driver() === Store\VaultStoreDrivers::S3) {
+        if (Store\VaultStoreDrivers::tracksRemoteVersion($store->driver())) {
             Attachment::query()->whereKey($attachment->id)->toBase()->update(['remote_version' => $entry->version]);
         }
 

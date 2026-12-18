@@ -34,9 +34,9 @@ final class VaultReindexer
         $upserted = 0;
         $batch = [];
 
-        // S3 (#446): an object whose listed ETag equals the note's remote_version is
-        // unchanged since Jotter last read or wrote it, so it is not downloaded again.
-        $byVersion = $store->driver() === Store\VaultStoreDrivers::S3;
+        // S3 (#446) and Dropbox (#527): a file whose listed ETag / rev equals the note's
+        // remote_version is unchanged since Jotter last read or wrote it, so it is not downloaded again.
+        $byVersion = Store\VaultStoreDrivers::tracksRemoteVersion($store->driver());
 
         $listed = [];
         foreach ($this->iterateMarkdownFiles($store, $batchSize) as $relative => $version) {

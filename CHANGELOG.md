@@ -4,6 +4,14 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — Dropbox vault driver (#527) — 2026-12-18
+
+- **`DropboxVaultStore`** (`App\Domain\Vault\Store\Dropbox`): a workspace lives in its own folder of the Dropbox App folder. Writes are synchronous (decision O3): `files/upload` with `mode=update` + `rev` when a version is expected, `add` for "must not exist", always `strict_conflict` and never `autorename`. A stale `rev` is a 409 and nothing is written over an edit made in Dropbox.
+- **Versions:** the `rev` stays in the storage layer (`notes.remote_version`); the editor, MCP and WebDAV keep comparing the SHA-256 of the content. Editing one note in two tabs gives 409 on the second save.
+- **Rate limits** (`429`, `503`, `too_many_write_operations`): up to 3 attempts within 5 seconds, honouring `Retry-After`; then 503 and the workspace turns `degraded` until a save gets through. An expired access token is renewed once; a refused one turns the store `reauth_required` (423).
+- **Listing** is served from the `vault_remote_files` index (now also holding `rev` and Dropbox's `content_hash`), loaded with one recursive `list_folder` per workspace; the change cursor is kept in `vault_remote_cursors` for the pull (#528). Disconnect forgets the index; the files stay in the customer's Dropbox.
+- Moving a workspace to Dropbox stays refused until #529.
+
 ### Added — connect Dropbox from the Storage page (#526) — 2026-12-18
 
 - **Dropbox provider** (`App\Domain\Vault\Store\Dropbox\DropboxOAuthProvider`): App folder access, offline refresh token, scopes `account_info.read files.metadata.read files.content.read files.content.write`; Connect reads the account (`users/get_current_account`) and probes the App folder; Disconnect revokes the token. Enabled when `dropbox` is in `JOTTER_VAULT_DRIVERS` and the app key/secret are set (`.env` or Administration → Storage).
