@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
 use App\Domain\Vault\Store\OAuth\OAuthAppCredentials;
+use App\Domain\Vault\Store\OAuth\OAuthBeta;
 use App\Domain\Vault\Store\OAuth\OAuthConnector;
 use App\Domain\Vault\Store\OAuth\OAuthConnectRefused;
 use App\Domain\Vault\Store\OAuth\OAuthError;
@@ -111,6 +112,8 @@ final class OAuthVaultConnectController extends Controller
             if ($store === null) {
                 abort(404);
             }
+        } elseif (! OAuthBeta::allows($resolved->name(), $tenant)) {
+            return response()->json(['message' => __('messages.oauth_connect.not_in_beta', ['provider' => $resolved->label()])], 403);
         }
 
         try {

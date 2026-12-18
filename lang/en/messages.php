@@ -121,6 +121,7 @@ return [
         'no_refresh_token' => 'The provider did not grant offline access, so Jotter could not keep the connection. Try again.',
         'store_gone' => 'The store you were reconnecting no longer exists.',
         'app_not_configured' => 'The instance administrator has not set up this provider’s app yet.',
+        'not_in_beta' => ':provider storage is in beta and not yet available for this organization.',
     ],
     'oauth_webhook' => [
         'not_found' => 'Not Found',

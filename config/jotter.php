@@ -147,6 +147,14 @@ return [
                 'webhook_secret' => env('JOTTER_GOOGLE_DRIVE_WEBHOOK_SECRET') ?: null,
             ],
         ],
+        // Gradual launch (#530): when a list is non-empty, only these tenant
+        // ids or slugs may connect a new store of that provider.
+        'beta_tenants' => [
+            'dropbox' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) env('JOTTER_DROPBOX_BETA_TENANTS', '')),
+            ))),
+        ],
         // Seconds: connect / whole request, for token and account calls.
         'connect_timeout' => (int) env('JOTTER_OAUTH_VAULT_CONNECT_TIMEOUT', 3),
         'timeout' => (int) env('JOTTER_OAUTH_VAULT_TIMEOUT', 10),

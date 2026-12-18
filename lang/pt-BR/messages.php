@@ -121,6 +121,7 @@ return [
         'no_refresh_token' => 'O provedor não concedeu acesso offline, então o Jotter não conseguiu manter a conexão. Tente de novo.',
         'store_gone' => 'O armazenamento que você estava reconectando não existe mais.',
         'app_not_configured' => 'O administrador da instância ainda não configurou o app deste provedor.',
+        'not_in_beta' => 'O armazenamento no :provider está em beta e ainda não foi liberado para esta organização.',
     ],
     'oauth_webhook' => [
         'not_found' => 'Not Found',

@@ -22,3 +22,7 @@ Para publicar:
 5. Num serviço oferecido a terceiros, guarde os registros de acesso por 6 meses
    (Marco Civil, art. 15): `JOTTER_ACCESS_LOG_RETENTION_DAYS=184`. O `jotter:doctor`
    avisa quando os textos estão publicados e o prazo é menor.
+6. Se ligar o armazenamento no Dropbox (`dropbox` em `JOTTER_VAULT_DRIVERS`), mantenha
+   na política o item do Dropbox (§4 e §5) com o nome do app (`Apps/[NOME DO APP]`). O
+   Dropbox pede a política publicada para dar o status de produção ao app (veja
+   `docs/guia-conectar-dropbox.md`).
