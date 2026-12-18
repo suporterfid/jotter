@@ -6,7 +6,9 @@
       :tenants="tenants"
       :workspaces="workspaces"
       :drivers="storageConfig.drivers"
+      :oauth-providers="storageConfig.oauth ?? []"
       @workspaces-changed="onWorkspacesChanged"
+      @oauth-apps-changed="reloadStorageConfig?.()"
     />
     <p v-if="error" class="settings-alert settings-alert-error" role="alert" data-testid="admin-error">{{ error }}</p>
   </div>
@@ -24,7 +26,7 @@ import { extractErrorMessage, useAdminContext } from './adminContext'
 // (`/?storage=github…`) is redirected here by the router, query kept.
 // Leaving the page unmounts VaultStoresPanel, which stops its move polling.
 const { t } = useI18n()
-const { storageConfig, storageConfigLoaded, workspacesChanged } = useAdminContext()
+const { storageConfig, storageConfigLoaded, workspacesChanged, reloadStorageConfig } = useAdminContext()
 const tenants = ref<Tenant[]>([])
 const workspaces = ref<Array<{ id: number; name: string; tenant_id: number }>>([])
 const loaded = ref(false)

@@ -17,7 +17,12 @@ class AppServiceProvider extends ServiceProvider
         // The GitHub App registered from the admin panel, read once per request or job.
         $this->app->scoped(\App\Domain\Vault\Store\GitHub\GitHubAppRegistry::class);
         // OAuth cloud-drive providers (#525); each driver registers itself here (Dropbox: #526).
-        $this->app->singleton(\App\Domain\Vault\Store\OAuth\OAuthProviders::class);
+        $this->app->singleton(\App\Domain\Vault\Store\OAuth\OAuthProviders::class, function (): \App\Domain\Vault\Store\OAuth\OAuthProviders {
+            $providers = new \App\Domain\Vault\Store\OAuth\OAuthProviders;
+            $providers->register(new \App\Domain\Vault\Store\Dropbox\DropboxOAuthProvider);
+
+            return $providers;
+        });
 
         $this->app->singleton(\App\Domain\Auth\Oidc\OidcClientInterface::class, function (): \App\Domain\Auth\Oidc\OidcClientInterface {
             return new \App\Domain\Auth\Oidc\JumbojettOidcClient;

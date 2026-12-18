@@ -7,9 +7,18 @@ import { inject, ref, type InjectionKey, type Ref } from 'vue'
  * page loads its own data; these two live here because the navigation needs
  * them before the section opens.
  */
+export interface OAuthProviderInfo {
+  provider: string
+  label: string
+  driver: string
+  app_configured: boolean
+}
+
 export interface StorageConfig {
   enabled: boolean
   drivers: string[]
+  /** Cloud drives the admin connects over OAuth (#526); created by Connect, not by the form. */
+  oauth?: OAuthProviderInfo[]
 }
 
 export interface AdminContext {
@@ -19,6 +28,8 @@ export interface AdminContext {
   pendingCount: Ref<number>
   /** Tell the app a workspace was created, renamed, archived or adopted. */
   workspacesChanged(): void
+  /** Load /admin/vault-stores/config again (a cloud-drive app was saved or forgotten, #526). */
+  reloadStorageConfig?(): Promise<void>
 }
 
 export const ADMIN_CONTEXT_KEY: InjectionKey<AdminContext> = Symbol('adminContext')

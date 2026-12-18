@@ -155,6 +155,13 @@ return [
         'webhook_pull_files' => (int) env('JOTTER_OAUTH_VAULT_WEBHOOK_PULL_FILES', 200),
     ],
 
+    // Dropbox vault store (#526+). Fixed endpoints; overridable for tests only.
+    'dropbox' => [
+        'api_url' => rtrim((string) env('JOTTER_DROPBOX_API_URL', 'https://api.dropboxapi.com'), '/'),
+        'content_url' => rtrim((string) env('JOTTER_DROPBOX_CONTENT_URL', 'https://content.dropboxapi.com'), '/'),
+        'web_url' => rtrim((string) env('JOTTER_DROPBOX_WEB_URL', 'https://www.dropbox.com'), '/'),
+    ],
+
     'trash' => [
         'retention_days' => (int) env('JOTTER_TRASH_RETENTION_DAYS', 30),
         'purge_batch_size' => (int) env('JOTTER_TRASH_PURGE_BATCH', 100),

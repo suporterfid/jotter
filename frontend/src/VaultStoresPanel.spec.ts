@@ -335,4 +335,93 @@ describe('Vault stores (Storage tab)', () => {
       expect(wrapper.find('[data-testid="github-controller-help"]').text()).toContain('decides who accesses')
     })
   })
+  describe('cloud drives over OAuth (#526)', () => {
+    const dropbox = { provider: 'dropbox', label: 'Dropbox', driver: 'dropbox', app_configured: true }
+
+    function oauthGets(status = 'ok') {
+      apiGet.mockImplementation((url: string) => {
+        if (url === '/admin/tenants/1/vault-stores') {
+          return Promise.resolve({ data: { data: [{
+            id: 12, name: 'Dropbox — Ana', driver: 'dropbox', status, last_error: null, workspaces: 1,
+            settings: { account_id: 'dbid:A', account_name: 'Ana Souza', account_email: 'ana@example.com' },
+          }] } })
+        }
+        return Promise.resolve({ data: { data: [] } })
+      })
+    }
+
+    function mountOAuth(providers = [dropbox]) {
+      return mount(VaultStoresPanel, {
+        props: { tenants: [{ id: 1, slug: 'acme', name: 'Acme' }], workspaces: [], drivers: ['local', 's3', 'dropbox'], oauthProviders: providers },
+      })
+    }
+
+    it('offers Connect instead of a form option and shows the connected account', async () => {
+      oauthGets()
+      const wrapper = mountOAuth()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="vault-store-connect-dropbox"]').exists()).toBe(true)
+      const options = wrapper.findAll('[data-testid="vault-store-form"] select option').map((o) => o.attributes('value'))
+      expect(options).not.toContain('dropbox')
+      expect(wrapper.find('[data-testid="vault-store-12"]').text()).toContain('Ana Souza · ana@example.com')
+      expect(wrapper.find('[data-testid="vault-store-disconnect-12"]').exists()).toBe(true)
+    })
+
+    it('sends the browser to the consent URL on Connect and Reconnect', async () => {
+      oauthGets()
+      apiPost.mockResolvedValue({ data: { data: { url: 'https://www.dropbox.com/oauth2/authorize?x=1' } } })
+      const original = window.location
+      const location = { href: '' }
+      Object.defineProperty(window, 'location', { configurable: true, value: location })
+      try {
+        const wrapper = mountOAuth()
+        await flushPromises()
+        await wrapper.find('[data-testid="vault-store-connect-dropbox"]').trigger('click')
+        await flushPromises()
+        expect(apiPost).toHaveBeenCalledWith('/admin/tenants/1/oauth/dropbox/connect', {})
+        expect(location.href).toBe('https://www.dropbox.com/oauth2/authorize?x=1')
+
+        wrapper.unmount()
+        const again = mountOAuth()
+        await flushPromises()
+        await again.find('[data-testid="vault-store-reconnect-12"]').trigger('click')
+        await flushPromises()
+        expect(apiPost).toHaveBeenCalledWith('/admin/tenants/1/oauth/dropbox/connect', { vault_store_id: 12 })
+      } finally {
+        Object.defineProperty(window, 'location', { configurable: true, value: original })
+      }
+    })
+
+    it('asks for Reconnect and hides Disconnect when the grant was revoked', async () => {
+      oauthGets('reauth_required')
+      const wrapper = mountOAuth()
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="vault-store-reauth-12"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="vault-store-reconnect-12"]').classes()).toContain('primary-btn')
+      expect(wrapper.find('[data-testid="vault-store-disconnect-12"]').exists()).toBe(false)
+    })
+
+    it('disconnects after confirming', async () => {
+      oauthGets()
+      const confirm = mockConfirm()
+      const wrapper = mountOAuth()
+      await flushPromises()
+      await wrapper.find('[data-testid="vault-store-disconnect-12"]').trigger('click')
+      await flushPromises()
+
+      expect(confirm).toHaveBeenCalled()
+      expect(apiPost).toHaveBeenCalledWith('/admin/vault-stores/12/oauth/disconnect')
+    })
+
+    it('disables Connect until the provider app is configured', async () => {
+      oauthGets()
+      const wrapper = mountOAuth([{ ...dropbox, app_configured: false }])
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="vault-store-connect-dropbox"]').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('[data-testid="vault-store-oauth-block"]').text()).toContain('Dropbox')
+    })
+  })
 })

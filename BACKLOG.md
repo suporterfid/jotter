@@ -47,11 +47,11 @@ One instance serving several existing brain repositories (one workspace per GitH
 
 Plan: `docs/20261217-jotter-oauth-cloud-drive-vaults-plan.md`. Extends the "Pluggable vault stores" decision with OAuth-connected drivers. One PR per phase, each merged before the next.
 
-1. **#521 — common OAuth base + Dropbox** (≈ 12–17 days): #523 decision record (O1–O9) → #524 spike D-V1–D-V8 (parallel) → ~~#525 OAuth base~~ **implemented 2026-12-17** (provider app registrations, connect/callback with `state` + PKCE, token refresh with a lock, `reauth_required`, generic webhook; Storage page buttons move to #526) → #526 connect → #527 `DropboxVaultStore` (synchronous writes with `rev`) → #528 webhook + cursor + mass-deletion guard → #529 `vault:move` and lifecycle → #530 launch (guide, legal text, beta, Dropbox production status).
+1. **#521 — common OAuth base + Dropbox** (≈ 12–17 days): #523 decision record (O1–O9) → #524 spike D-V1–D-V8 (parallel) → ~~#525 OAuth base~~ **implemented 2026-12-17** (provider app registrations, connect/callback with `state` + PKCE, token refresh with a lock, `reauth_required`, generic webhook; Storage page buttons move to #526) → ~~#526 connect~~ **implemented 2026-12-18** (Dropbox provider, Storage page buttons, provider app panel) → #527 `DropboxVaultStore` (synchronous writes with `rev`) → #528 webhook + cursor + mass-deletion guard → #529 `vault:move` and lifecycle → #530 launch (guide, legal text, beta, Dropbox production status).
 2. **#522 — OneDrive / SharePoint** (on hold until Dropbox is in beta; #531–#533): App folder scope, `If-Match`, delta query, daily subscription renewal.
 3. **#534 — Google Drive as a live vault with the `drive.file` scope** (on hold, after OneDrive; owner decision 2026-12-17): files created outside Jotter are invisible to that scope, so a **Bring files from Drive** button (Google Picker) imports them; the full `drive` scope stays refused (restricted-scope security assessment). Plan §7.
 
-Decision #523 recorded 2026-12-17 (O1–O9); #525 implemented 2026-12-17. **Next:** #526 (Dropbox connect + Storage page buttons); **owner:** register a Dropbox test app for the spike #524.
+Decision #523 recorded 2026-12-17 (O1–O9); #525 implemented 2026-12-17; #526 implemented 2026-12-18. **Next:** #527 (`DropboxVaultStore`, synchronous writes with `rev`); **owner:** register a Dropbox test app for the spike #524.
 
 ## Pluggable vault stores epic (#429, planned 2026-11-13)
 

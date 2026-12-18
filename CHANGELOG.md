@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — connect Dropbox from the Storage page (#526) — 2026-12-18
+
+- **Dropbox provider** (`App\Domain\Vault\Store\Dropbox\DropboxOAuthProvider`): App folder access, offline refresh token, scopes `account_info.read files.metadata.read files.content.read files.content.write`; Connect reads the account (`users/get_current_account`) and probes the App folder; Disconnect revokes the token. Enabled when `dropbox` is in `JOTTER_VAULT_DRIVERS` and the app key/secret are set (`.env` or Administration → Storage).
+- **Storage page:** "Connect Dropbox" per organization, Reconnect and Disconnect on the store card, a warning when the grant was revoked (`reauth_required`), and a panel to register each provider app (redirect and webhook URLs to copy). The Add form no longer offers OAuth drivers.
+- **Test** on an OAuth store checks the account still answers and is the same one; a store waiting for Reconnect keeps its status.
+- Notes are not stored in Dropbox yet: `DropboxVaultStore` comes with #527, and moving a workspace there is refused until then.
+
 ### Fixed — flaky page-load unit tests — 2026-12-18
 
 - **Frontend tests** that wait for a lazily loaded page give it 5 seconds instead of 1 (`PAGE_LOAD_WAIT`), and Vitest's per-test timeout is 15 seconds. `App.spec.ts` "opens Settings › Security for Change password" had failed once under load on `jt ci`.

@@ -33,6 +33,25 @@ final class VaultStoreProbe
                 $this->endpoints->check((string) ($record->settings['endpoint'] ?? ''));
             }
 
+            $oauth = app(OAuth\OAuthProviders::class)->forDriver((string) $record->driver);
+            if ($oauth !== null) {
+                // Read-only (#526): a fresh token and the account it belongs to. Nothing is written.
+                if ($record->status === TenantVaultStore::STATUS_REAUTH_REQUIRED) {
+                    return ['ok' => false, 'error' => __('messages.vault_store_reauth_required')];
+                }
+                try {
+                    $account = $oauth->account(app(OAuth\OAuthTokenManager::class)->accessToken($record));
+                } catch (WorkspaceStorageReadOnly $readOnly) {
+                    // The token manager already marked the store reauth_required; keep that status.
+                    return ['ok' => false, 'error' => $readOnly->getMessage()];
+                }
+                if ($account->id !== (string) ($record->settings['account_id'] ?? '')) {
+                    throw new StoreUnavailable($oauth->label().' answered for a different account than this store uses.');
+                }
+
+                return $this->finish($record, null);
+            }
+
             if ($record->driver === VaultStoreDrivers::GITHUB) {
                 // Read-only: a test commit would spend quota and dirty the history (#439).
                 app(GitHub\GitHubProbe::class)->check($record);
