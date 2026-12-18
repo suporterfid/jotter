@@ -7,6 +7,7 @@ use App\Domain\Vault\Store\VaultStore;
 use App\Domain\Vault\Store\VaultStoreResolver;
 use App\Models\Note;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Bounded reconcile of the notes projection from the workspace's vault store (cron-safe).
@@ -124,6 +125,12 @@ final class VaultReindexer
                 continue;
             }
 
+            // A note this reindex sent to the trash earlier (its file had gone) keeps its
+            // path; when the file comes back, bring that note back instead of inserting a
+            // second row on the unique (workspace_id, path). Notes trashed in Jotter live
+            // under `.trash/`, so they never match here.
+            Note::onlyTrashed()->where('workspace_id', $workspace->id)->where('path', $relative)->first()?->restore();
+
             $document = MarkdownDocument::parse($raw, $this->fallbackTitle($relative));
             $note = $this->projector->project($workspace, $relative, $document);
             $this->revisions->recordRevision($note, $raw, $actorId);
@@ -156,8 +163,16 @@ final class VaultReindexer
                     } catch (Store\StoreUnavailable $unavailable) {
                         // A remote store that cannot answer proves nothing: never delete on an outage.
                         throw $unavailable;
-                    } catch (\Throwable) {
-                        $exists = false;
+                    } catch (\Throwable $error) {
+                        // Nor does any other failure to ask (permissions, a bad path, a
+                        // driver bug): only a definite "not there" sends a note to the trash.
+                        Log::warning('vault:reindex could not check a note; kept it', [
+                            'workspace_id' => $note->workspace_id,
+                            'path' => (string) $note->path,
+                            'error' => $error->getMessage(),
+                        ]);
+
+                        continue;
                     }
 
                     if (! $exists) {
@@ -169,6 +184,7 @@ final class VaultReindexer
 
         return $removed;
     }
+
     private function fallbackTitle(string $relativePath): string
     {
         $base = basename(str_replace('\\', '/', $relativePath));

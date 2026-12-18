@@ -70,13 +70,21 @@ class VaultReindexCommand extends Command
     {
         $count = 0;
         $failed = 0;
-        Workspace::query()->orderBy('id')->each(function (Workspace $workspace) use ($reindexer, &$count, &$failed): void {
+        $errors = 0;
+        Workspace::query()->orderBy('id')->each(function (Workspace $workspace) use ($reindexer, &$count, &$failed, &$errors): void {
             try {
                 $result = $reindexer->reindex($workspace, null);
             } catch (\App\Domain\Vault\Store\StoreUnavailable $unavailable) {
                 // One unreachable bucket must not stop the hourly reconcile of every other workspace.
                 $failed++;
                 $this->warn(sprintf('Skipped workspace %d (%s): %s', $workspace->id, $workspace->slug, $unavailable->getMessage()));
+
+                return;
+            } catch (\Throwable $error) {
+                // Nor must any other failure in one workspace: report it, go on, exit non-zero.
+                $errors++;
+                report($error);
+                $this->error(sprintf('Failed workspace %d (%s): %s', $workspace->id, $workspace->slug, $error->getMessage()));
 
                 return;
             }
@@ -92,8 +100,8 @@ class VaultReindexCommand extends Command
             ));
         });
 
-        $this->info("Reindexed {$count} workspace(s).".($failed > 0 ? " Skipped {$failed} with an unreachable store." : ''));
+        $this->info("Reindexed {$count} workspace(s).".($failed > 0 ? " Skipped {$failed} with an unreachable store." : '').($errors > 0 ? " {$errors} failed." : ''));
 
-        return self::SUCCESS;
+        return $errors > 0 ? self::FAILURE : self::SUCCESS;
     }
 }
