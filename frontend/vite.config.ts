@@ -25,5 +25,8 @@ export default defineConfig({
     globals: true,
     exclude: ['**/node_modules/**', '**/e2e/**', '**/dist/**'],
     setupFiles: ['./src/test-setup.ts'],
+    // Above PAGE_LOAD_WAIT (src/testing/router.ts), so a slow lazy page fails
+    // with the waitFor message rather than the test timeout.
+    testTimeout: 15000,
   },
 })

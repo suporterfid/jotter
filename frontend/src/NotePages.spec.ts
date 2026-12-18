@@ -6,7 +6,7 @@ import { defineComponent, h, ref } from 'vue'
 import { RouterView } from 'vue-router'
 import { WORKSPACE_BRIDGE_KEY, type WorkspaceBridge } from './composables/workspaceBridge'
 import type { NoteRevisionComparison } from './services/types'
-import { currentTestRouter } from './testing/router'
+import { currentTestRouter, PAGE_LOAD_WAIT } from './testing/router'
 
 const getNote = vi.fn()
 const getNoteRevisions = vi.fn()
@@ -62,8 +62,8 @@ async function mountAt(url: string, bridge = makeBridge()) {
   })
   const router = currentTestRouter()
   await router.isReady()
-  await vi.waitFor(() => expect(router.currentRoute.value.matched.length).toBeGreaterThan(0))
-  await vi.waitFor(() => expect(wrapper.find('[data-testid="page-layout"]').exists()).toBe(true))
+  await vi.waitFor(() => expect(router.currentRoute.value.matched.length).toBeGreaterThan(0), PAGE_LOAD_WAIT)
+  await vi.waitFor(() => expect(wrapper.find('[data-testid="page-layout"]').exists()).toBe(true), PAGE_LOAD_WAIT)
   await flushPromises()
   return { wrapper, router, bridge }
 }

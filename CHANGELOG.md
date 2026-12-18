@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — flaky page-load unit tests — 2026-12-18
+
+- **Frontend tests** that wait for a lazily loaded page give it 5 seconds instead of 1 (`PAGE_LOAD_WAIT`), and Vitest's per-test timeout is 15 seconds. `App.spec.ts` "opens Settings › Security for Change password" had failed once under load on `jt ci`.
+
 ### Added — common OAuth base for cloud-drive vault stores (#525) — 2026-12-17
 
 - **OAuth client base** in `App\Domain\Vault\Store\OAuth` (decision "Cloud-drive vault stores over OAuth", O1/O2): an `OAuthProvider` contract, Connect with a single-use `state` (hash only, 10 minutes, bound to the tenant and the admin) and PKCE S256 always, Reconnect that must return with the same account, Disconnect that revokes the token. One store per connected account.

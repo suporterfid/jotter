@@ -162,6 +162,7 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 
 - ~~**`password-management.spec.ts:4` times out intermittently (P2).**~~ **Likely gone since PR 0 (#479, 2026-12-16):** the cause was the old sidebar footer overflowing under the main area, which the user menu replaced. On 2026-12-17 a production build at 1280×720 and 1024×600 with six open tabs (vertical tab strip shown) opened the user menu and Change password with Playwright's actionability checks. Close for good after a few full `jt e2e` runs pass.
 - **`content-approval.spec.ts:4` is flaky** (the review state still reads "Draft" when first checked). *Fixed 2026-12-17:* the spec waited only for an editor title, so the review drawer could open on the previously open note, and `NoteReviewPanel` let an older request overwrite the newer note's review. The spec now waits for the new note's title, and the panel keeps only the latest request's answer (unit test).
+- **`App.spec.ts` "opens Settings › Security for Change password (#481)" failed once on a loaded VPS (2026-12-17 `jt ci`, passed on the rerun).** *Fixed 2026-12-18:* every `vi.waitFor` on a lazily loaded page now uses `PAGE_LOAD_WAIT` (5 s, `src/testing/router.ts`) instead of the 1 s default, and Vitest's `testTimeout` is 15 s.
 - **`oauth-consent.spec.ts` fails in the sandbox** (the redirect back to the loopback client is never captured). It also happens on `main`.
 
 ## Operations follow-ups (from the 2026-08-31 multi-instance release)
