@@ -371,6 +371,22 @@ For option 2, run `php artisan config:cache` if you cache configuration. Either 
 - After `jotter:restore`, the sync state is rebuilt from each repository on the next `vault:pull`. Queued saves restored from the backup that are older than GitHub's version become conflict copies; they never overwrite.
 - Validation still to run against a real App and repository: `docs/20261113-jotter-github-vault-spike.md`.
 
+### Dropbox (epic #521)
+
+A workspace can live in the **App folder** of an organization's Dropbox account (`Apps/<app name>/<workspace slug>-<id>/`). One connected account is one store; several workspaces of the same organization share it by prefix. Saves are written to Dropbox at once with the file's `rev`, so an edit made in Dropbox is never overwritten; edits made there arrive through `/webhooks/dropbox` within seconds, with `vault:pull` every 5 minutes as the fallback. The operator registers one app per instance; the tenant-facing guide (both parts, plus the production-status checklist) is `docs/guia-conectar-dropbox.md`.
+
+```dotenv
+JOTTER_VAULT_DRIVERS=local,dropbox
+JOTTER_DROPBOX_APP_KEY=         # or save the app in Administration → Storage (encrypted)
+JOTTER_DROPBOX_APP_SECRET=      # also verifies the webhook signature
+JOTTER_DROPBOX_BETA_TENANTS=    # tenant slugs or ids allowed to connect a new Dropbox; empty = all
+```
+
+- Redirect URI `APP_URL/api/oauth/dropbox/callback`, webhook `APP_URL/webhooks/dropbox`, scopes `account_info.read files.metadata.read files.content.read files.content.write`.
+- The app starts in development status (up to 500 accounts). Dropbox requires production status within **2 weeks** of the app reaching **50 linked accounts**; past that, new accounts cannot link until it is approved. Checklist in the guide.
+- `tenant:delete` and Disconnect revoke the token and forget the index; the files stay in the customer's Dropbox. Backups skip Dropbox workspaces unless `--with-remote-vaults`.
+- Tested against a simulated Dropbox API (every test run). **Not yet validated against a real Dropbox account** (spike #524, checks D-V1–D-V8).
+
 ## Backup and restore
 
 Jotter keeps two things: the **vaults** (`.md` files and attachments on disk, the source

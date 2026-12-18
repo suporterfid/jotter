@@ -125,6 +125,22 @@ class OAuthConnectTest extends TestCase
         $this->assertNotSame($before, $store->fresh()->decryptedCredentials()['refresh_token']);
     }
 
+    public function test_the_beta_list_limits_new_connections_but_not_reconnects(): void
+    {
+        $this->actingAs($this->owner)->get($this->allow($this->connectUrl()));
+        $store = TenantVaultStore::query()->sole();
+
+        config(['jotter.oauth_vaults.beta_tenants.testdrive' => ['someone-else']]);
+        $this->actingAs($this->owner)->postJson("/api/admin/tenants/{$this->tenant->id}/oauth/testdrive/connect")
+            ->assertForbidden()->assertJsonPath('message', __('messages.oauth_connect.not_in_beta', ['provider' => 'Test Drive']));
+        $this->connectUrl($store->id);
+
+        config(['jotter.oauth_vaults.beta_tenants.testdrive' => ['acme']]);
+        $this->connectUrl();
+        config(['jotter.oauth_vaults.beta_tenants.testdrive' => [(string) $this->tenant->id]]);
+        $this->connectUrl();
+    }
+
     public function test_disconnect_revokes_the_token_and_leaves_the_store_waiting_for_reconnect(): void
     {
         $this->actingAs($this->owner)->get($this->allow($this->connectUrl()));

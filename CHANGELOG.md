@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — Dropbox launch: guide, privacy text, beta list (#530) — 2026-12-18
+
+- **Guide** `docs/guia-conectar-dropbox.md` (pt-BR): the operator registers the app (App folder, scopes, redirect URL, webhook, `.env` or the Storage page panel) and the tenant admin connects, moves, reconnects and disconnects; with the production-status checklist (required within 2 weeks of 50 linked accounts). `docs/deployment.md` gains a Dropbox section.
+- **Beta list** `JOTTER_DROPBOX_BETA_TENANTS`: when set, only those tenant slugs or ids may connect a new Dropbox (403 with a message for the others). A store already connected keeps working and can still be reconnected.
+- **Privacy policy draft** (`docs/legal/`): the Dropbox item in §4 and §5. The content stays in the customer's Dropbox account, the customer's controller of that copy; Jotter keeps only the encrypted token, the account id and an index of the files.
+
 ### Changed — minimum PHP 8.5 — 2026-12-18
 
 - **`composer.json`** requires `"php": "^8.5"` (was `^8.2`), matching the version every environment runs and tests (owner decision, 2026-12-18). On PHP 8.2–8.4 the release now stops at Composer's platform check; move the host to 8.5 before upgrading.
