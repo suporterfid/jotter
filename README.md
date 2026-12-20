@@ -112,10 +112,13 @@ Use `scripts/jt.sh` or `scripts/jt.ps1` with:
 - `down` — stop containers
 - `test` — run Laravel and frontend unit tests
 - `e2e` — run the Playwright smoke test
+- `tokens` — run the design-token guard (`scripts/check-design-tokens.sh`)
 - `artisan`, `composer`, `npm` — run the corresponding tool in a container
 - `release` — create `dist/jotter-release.zip` and its SHA-256 checksum
 - `release:verify` — scan an existing release ZIP for secrets and private keys
 - `ci` — run the whole CI pipeline locally (Composer install, `up`, `test`, `e2e`, `release`, `release:verify`) in an isolated Compose project, then tear it down; summary in `dist/ci/last-run.txt`
+- `ci:docker` — run `ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`), so the machine needs only Docker: no Bash, Git or Compose setup of its own. The runner mounts the checkout read-only, checks a fresh clone of `HEAD` (no `.env`, `vendor/` or untracked files; `--allow-dirty` copies the working tree instead), writes `dist/ci/last-run.txt`, `last-run.log` and the pass marker back, then removes its container, its volume (with every image and container of the run inside it) and its image (`--keep-image` keeps it). The runner needs `--privileged`. Behind a proxy, set `HTTPS_PROXY`; for a TLS-intercepting one, `JT_CI_CA_BUNDLE=<proxy CA file>`, which the runner adds to its own trust store and hands to the app, node and release images (see `JOTTER_EXTRA_CA` below); `JT_CI_DOCKER_NETWORK=host` when the proxy listens only on the host's loopback; `JT_CI_REGISTRY_MIRROR=https://mirror.gcr.io` when Docker Hub answers 429
+- `JOTTER_EXTRA_CA=<PEM bundle>` (any verb) — a bundle with the system CAs plus a TLS-intercepting proxy's CA. `jt` then adds `compose.ca.yaml`, so Composer, npm, curl and git in the app and node containers trust it, and the release build gets it as a build secret (not kept in any layer or in the ZIP)
 - `ci:install-hook` — enable the pre-push hook that requires a passing `ci` run for every pushed commit (skip once with `JOTTER_SKIP_CI=1 git push`)
 
 Jotter has no hosted CI: `ci` is the check every pull request must pass before merge.

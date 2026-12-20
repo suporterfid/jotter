@@ -23,7 +23,8 @@ fi
 
 # 2. Ban palette tokens in components (except --color-neutral-0)
 echo "  [2/5] Checking for direct palette token usage in components..."
-PALETTE_MATCHES=$(grep -rnE 'var\(--color-purple-[^)]+\)|var\(--color-neutral-(?!0\b)[0-9]+\)' \
+# POSIX ERE has no lookahead: "neutral-" followed by any number except a lone 0.
+PALETTE_MATCHES=$(grep -rnE 'var\(--color-purple-[^)]+\)|var\(--color-neutral-([1-9][0-9]*|0[0-9]+)\)' \
   frontend/src/App.vue frontend/src/components/*.vue 2>/dev/null || true)
 
 if [ -n "$PALETTE_MATCHES" ]; then

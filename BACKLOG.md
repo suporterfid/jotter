@@ -35,6 +35,17 @@ The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tok
 3. ~~**An accent token**~~ **Closed 2026-12-16, not needed.** No surface needs one: the TTAI dashboard defines the amber (`--color-accent: #c47a00`) and maps it into Tailwind, but no component applies it; its highlights (`<mark>`, warning chips, the warning rail status) use the warning palette, which Jotter already has (`--color-warning-*`). Jotter has no highlight surface either (search snippets carry no `<mark>`). Reopen only for a concrete surface; the amber reaches 3.43:1 on white, so it could be a fill or highlight, never text.
 4. ~~**Live check** by the owner~~ **Done 2026-12-17**: the owner compared an instance with `JOTTER_BRAND_THEME=ttai` and the TTAI dashboard side by side and approved it. All four follow-ups are closed; new TTAI work starts a new item.
 
+## Agentic guardrails (audit 2026-12-20)
+
+Selective adoption of `agentic-dev-guardrails` v1.3.0 (`docs/decisions.md`, "Adopt agentic-dev-guardrails selectively"), in order:
+
+1. ~~**PR A**~~ **Merged 2026-12-20 (#550)** — PR levels and `jt ci` evidence line in the PR template; `tokens` step in `jt ci`; palette-token check fixed.
+2. ~~**PR B**~~ **Merged 2026-12-20 (#551)** — `.claude/settings.json` (deny `.env*` and keys, ask before push and installs) and `docs/security/ai-tooling.md`.
+3. ~~**PR C**~~ **Delivered 2026-12-20** (`STATUS.md` §0; due dates still to be set by the owner) — a short index at the top of `STATUS.md`; a date or "dropped" on every open owner action.
+4. **Needs a decision** — Pint in `jt ci` (213 of 654 PHP files fail today: reformat once, or check changed files only); gitleaks in `jt ci`; `@axe-core/playwright` in e2e.
+5. **`jt ci:docker`** — delivered 2026-12-20 (Docker-in-Docker runner). Proxy support done the same day: `JOTTER_EXTRA_CA` / `compose.ca.yaml` for the app, node and release images, and `JT_CI_REGISTRY_MIRROR` for Docker Hub 429.
+6. **Owner, GitHub settings** — ruleset "Protection" on `main` (PRs #546 and #548 merged with no review), Dependabot alerts and security updates, non-provider secret patterns.
+
 ## MCP integration guide alignment (audit 2026-12-16)
 
 Audit of `/api/mcp` and the embedded OAuth server against the MCP field guide (Claude, ChatGPT, Gemini Enterprise, Meta Muse). Implemented in one PR: #496 hand-back page + CSP `form-action`; #497 default allowlist (claude.com, ChatGPT; Muse opt-in); #498 refused-registration log; #499 `oauth:client` manual clients and HTTP Basic for Gemini Enterprise; #500 `no-store` on discovery and MCP, `.htaccess`/release ZIP guards, tool-docs contract test; #501 write unticked by default and vendor notice. Not adopted from the guide: public-clients-only (confidential DCR clients stay), `/.well-known/openid-configuration` alias (it would collide with the OIDC SSO meaning). **Next (owner):** `jt ci`; live checks with ChatGPT, Gemini Enterprise (org policy may block custom MCP connectors) and Muse.

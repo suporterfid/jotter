@@ -4,6 +4,28 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — `jt ci:docker` — 2026-12-20
+
+- **`./scripts/jt.sh ci:docker`** and **`.\scripts\jt.ps1 ci:docker`** run `jt ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`) on a fresh clone of `HEAD` (`--allow-dirty` copies the working tree, without `.env`, `vendor/`, `node_modules/`, `dist/`). `dist/ci/` is written back; the runner container, its volume (every image, container and volume of the run) and its image are removed at the end, also on failure (`--keep-image` keeps the image). Proxy support: `HTTPS_PROXY`, `JT_CI_CA_BUNDLE`, `JT_CI_DOCKER_NETWORK`, and `JT_CI_REGISTRY_MIRROR` for a Docker Hub mirror.
+- **`JOTTER_EXTRA_CA`** (every `jt` verb): a PEM bundle with the system CAs plus a TLS-intercepting proxy's CA. `jt` adds `compose.ca.yaml`, so Composer, npm, curl and git in the app and node containers trust it; the release build receives it as a build secret.
+- **`jt ci` summary** gains a `runner:` line (`host` or `docker`).
+
+### Changed — `STATUS.md` starts with a short index — 2026-12-20
+
+- **`STATUS.md` §0 "At a glance"**: code, CI, open PRs and epics in five lines, then one table of owner actions with the date each was first recorded and an empty due-date column. The old owner action to drop the `test` required check is marked done (no required checks on `main` as of 2026-12-20).
+
+### Added — agent permissions and AI-tooling inventory — 2026-12-20
+
+- **`.claude/settings.json`**: Claude Code may not read or edit `.env`, `.env.production`, `.env.backup`, `.env.local`, private keys, `auth.json`, `vendor/` or `frontend/node_modules/`, and may not force-push, push to `main` or skip the pre-push hook. It asks before any `git push`, Composer or npm install, `curl`/`wget`, web fetch, and edits of guardrail files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/jt.*`, `scripts/check-design-tokens.sh`). `.env.example` stays readable and editable. `.claude/settings.local.json` is ignored by git.
+- **`CLAUDE.md` → Project brain**: agents read `suporterfid/jotter-brain` (`estado-atual.md`, the runbook for the task, `armadilhas.md` before a deploy) and update it after the work, with sources and no secret values.
+- **`docs/security/ai-tooling.md`**: inventory of the agents, hooks, MCP server and OAuth server, with a short audit checklist for new ones.
+
+### Changed — PR levels, `jt ci` evidence and the design-token step — 2026-12-20
+
+- **PR template** asks for a level (L1 trivial, L2 standard, L3 critical) with a checklist per level, and a `jt ci` line that reads `result: passed` or says "jt ci: not run" and why.
+- **`jt ci`** runs a new `tokens` step (`jt tokens`, `scripts/check-design-tokens.sh` in the app container) before `up`.
+- **Fixed** the design-token guard's palette check: it used a lookahead that `grep -E` does not support, so direct `--color-neutral-N` tokens in components were never reported.
+
 ### Fixed — `vault:reindex` no longer trashes notes it could not check — 2026-12-18
 
 - A failure to ask the store whether a note's file exists (anything but an outage, which already stopped the run) used to count as "missing" and sent the note to the trash. The note is now kept and a warning logged; only a definite "not there" trashes it.

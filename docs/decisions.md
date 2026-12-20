@@ -480,3 +480,54 @@ Should the SPA adopt a router so that the long modals become pages with their ow
 
 - The server now answers 200 with the SPA shell under the three prefixes; authorization still happens in the API, not in the route.
 - The editor stays mounted behind `v-show` while a page is open, so unsaved edits survive navigation; save-on-unmount must not fire when a remount means "discard" (plan §11 R1–R2).
+
+---
+
+## Decision — Adopt agentic-dev-guardrails selectively
+
+**Decided 2026-12-20** by the product owner, after the audit of Jotter against `suporterfid/agentic-dev-guardrails` v1.3.0.
+
+### Question
+
+Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful parts?
+
+### Selected contract
+
+1. **Selective adoption in three PRs.** PR A: PR levels L1/L2/L3, a required `jt ci` evidence line, and the design-token guard as a `jt ci` step. PR B: agent permissions (`.claude/settings.json`) and an AI-tooling inventory. PR C: a short index at the top of `STATUS.md` and dates on open owner actions.
+2. **No managed install.** The kit's files are not synced, so there is no `.gr/manifest.sha256` and no drift check.
+3. **Dependencies stay separate decisions.** gitleaks in `jt ci` and `@axe-core/playwright` in e2e each need the owner's approval before they are added.
+
+### Options considered
+
+- **`sync.sh` install**: rejected. It adds a second PR template, a hosted GitHub Actions workflow (Jotter has no hosted CI), and `TASKS.md`/`brain/`, which would duplicate `STATUS.md`, `BACKLOG.md` and this file.
+- **Report only**: rejected; the main gap (merges without `jt ci` evidence) stays open.
+
+### Consequences
+
+- Pint is not a `jt ci` step yet: on 2026-12-20 `pint --test` flags 213 of 654 PHP files. A one-off reformat, or checking only changed files, needs its own decision.
+- GitHub settings found in the audit (ruleset "Protection" disabled, Dependabot alerts off, non-provider secret patterns off) are owner actions outside any PR.
+
+---
+
+## Decision — `jt ci:docker`: the local CI inside a Docker-in-Docker runner
+
+**Decided 2026-12-20** by the product owner, who asked for `jt ci` to run in any environment, on a copied or mounted codebase, recording the result and freeing the containers, images and volumes it used.
+
+### Selected contract
+
+1. **Docker-in-Docker.** `docker/ci-runner/` (`docker:29-dind`, pinned by digest, plus Bash, coreutils, GNU grep, Git) runs its own Docker daemon. `jt ci` runs unchanged inside it.
+2. **Code:** the checkout is mounted read-only at `/src`; the runner clones `HEAD` into `/work`, so `.env`, `vendor/`, `node_modules/` and untracked files never enter the run. `--allow-dirty` copies the working tree instead, without `.env`, `vendor/`, `node_modules/`, `dist/` and `public/build/`.
+3. **Result:** `dist/ci/` (summary, log, pass marker) is copied back to the checkout, owned by the caller; the summary gains `runner: docker` (`host` for a plain `jt ci`).
+4. **Cleanup:** `docker run --rm` deletes the runner and its anonymous `/var/lib/docker` volume, which holds every image, container and volume of the run; the runner image, and the `docker:dind` base when it was not already on the machine, are removed unless `--keep-image`. The same cleanup runs on failure and on interrupt.
+
+### Options considered
+
+- **Docker-outside-of-Docker (mounting the host's Docker socket):** rejected. Compose's bind mounts (`.:/var/www/html`) would resolve against host paths that do not exist for a copied codebase, and the run's images and volumes would stay on the host.
+- **A hosted CI service:** out of scope; Jotter has no hosted CI (see "Adopt agentic-dev-guardrails selectively").
+
+### Consequences
+
+- The runner needs `--privileged` and downloads every base image on each run (no cache survives by design), so it is slower than `jt ci`.
+- Behind a TLS-intercepting proxy, `JT_CI_CA_BUNDLE` reaches the runner and, through `JOTTER_EXTRA_CA` and `compose.ca.yaml`, the app and node containers and the release build (as a build secret). Without it, Composer fails with `curl error 60` (seen in the Claude cloud sandbox on 2026-12-20).
+- A fresh inner daemon asks Docker Hub for every base image on each run; where Docker Hub answers 429, `JT_CI_REGISTRY_MIRROR` (for example `https://mirror.gcr.io`) sends those requests to a mirror.
+
