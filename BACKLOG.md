@@ -43,7 +43,8 @@ Selective adoption of `agentic-dev-guardrails` v1.3.0 (`docs/decisions.md`, "Ado
 2. ~~**PR B**~~ **Merged 2026-12-20 (#551)** — `.claude/settings.json` (deny `.env*` and keys, ask before push and installs) and `docs/security/ai-tooling.md`.
 3. ~~**PR C**~~ **Delivered 2026-12-20** (`STATUS.md` §0; due dates still to be set by the owner) — a short index at the top of `STATUS.md`; a date or "dropped" on every open owner action.
 4. **Needs a decision** — Pint in `jt ci` (213 of 654 PHP files fail today: reformat once, or check changed files only); gitleaks in `jt ci`; `@axe-core/playwright` in e2e.
-5. **Owner, GitHub settings** — ruleset "Protection" on `main` (PRs #546 and #548 merged with no review), Dependabot alerts and security updates, non-provider secret patterns.
+5. **`jt ci:docker`** — delivered 2026-12-20 (Docker-in-Docker runner). Proxy support done the same day: `JOTTER_EXTRA_CA` / `compose.ca.yaml` for the app, node and release images, and `JT_CI_REGISTRY_MIRROR` for Docker Hub 429.
+6. **Owner, GitHub settings** — ruleset "Protection" on `main` (PRs #546 and #548 merged with no review), Dependabot alerts and security updates, non-provider secret patterns.
 
 ## MCP integration guide alignment (audit 2026-12-16)
 

@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — `jt ci:docker` — 2026-12-20
+
+- **`./scripts/jt.sh ci:docker`** and **`.\scripts\jt.ps1 ci:docker`** run `jt ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`) on a fresh clone of `HEAD` (`--allow-dirty` copies the working tree, without `.env`, `vendor/`, `node_modules/`, `dist/`). `dist/ci/` is written back; the runner container, its volume (every image, container and volume of the run) and its image are removed at the end, also on failure (`--keep-image` keeps the image). Proxy support: `HTTPS_PROXY`, `JT_CI_CA_BUNDLE`, `JT_CI_DOCKER_NETWORK`, and `JT_CI_REGISTRY_MIRROR` for a Docker Hub mirror.
+- **`JOTTER_EXTRA_CA`** (every `jt` verb): a PEM bundle with the system CAs plus a TLS-intercepting proxy's CA. `jt` adds `compose.ca.yaml`, so Composer, npm, curl and git in the app and node containers trust it; the release build receives it as a build secret.
+- **`jt ci` summary** gains a `runner:` line (`host` or `docker`).
+
 ### Changed — `STATUS.md` starts with a short index — 2026-12-20
 
 - **`STATUS.md` §0 "At a glance"**: code, CI, open PRs and epics in five lines, then one table of owner actions with the date each was first recorded and an empty due-date column. The old owner action to drop the `test` required check is marked done (no required checks on `main` as of 2026-12-20).

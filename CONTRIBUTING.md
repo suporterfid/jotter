@@ -23,7 +23,8 @@ Everything runs in Docker Compose V2 through `scripts/jt.sh` (or `scripts/jt.ps1
 
 1. Branch from `main` and keep the PR focused on one change.
 2. There is no hosted CI. Run `./scripts/jt.sh ci` on a clean tree and paste `dist/ci/last-run.txt` into the PR. It must read `result: passed` for the PR's head commit.
-3. `./scripts/jt.sh ci:install-hook` enables a pre-push hook that enforces this.
+3. On a machine with only Docker (no Bash, or a Compose that differs from the dev setup), `./scripts/jt.sh ci:docker` (or `.\scripts\jt.ps1 ci:docker`) runs the same pipeline inside a throwaway Docker-in-Docker runner and removes it afterwards.
+4. `./scripts/jt.sh ci:install-hook` enables a pre-push hook that enforces this.
 4. Update the docs when you change configuration, commands, or behavior.
 5. Never commit `.env`, credentials, private keys, `vendor/`, `node_modules/`, `public/build/`, or `dist/`.
 

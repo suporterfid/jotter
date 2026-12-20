@@ -11,6 +11,13 @@ $ComposeFiles = @('-f', 'compose.yaml')
 if ($env:JOTTER_CI -eq '1' -or $env:CI -eq 'true' -or $env:GITHUB_ACTIONS -eq 'true') {
     $ComposeFiles += @('-f', 'compose.ci.yaml')
 }
+# Behind a TLS-intercepting proxy: JOTTER_EXTRA_CA=<PEM bundle> (system CAs + the
+# proxy's CA) makes Composer, npm, curl and git in the containers trust it.
+if ($env:JOTTER_EXTRA_CA) {
+    if (-not (Test-Path -PathType Leaf $env:JOTTER_EXTRA_CA)) { throw "JOTTER_EXTRA_CA=$($env:JOTTER_EXTRA_CA) is not a readable file." }
+    $env:JOTTER_EXTRA_CA = (Resolve-Path $env:JOTTER_EXTRA_CA).Path
+    $ComposeFiles += @('-f', 'compose.ca.yaml')
+}
 
 function Invoke-Compose {
     param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
@@ -136,7 +143,7 @@ Jotter Docker toolchain
 Usage: .\scripts\jt.ps1 <verb> [args...]
 
 Verbs: up, down, test, e2e, tokens, artisan, composer, npm, release, release:verify, release:doctor,
-       ci [--allow-dirty] [--dry-run], ci:install-hook
+       ci [--allow-dirty] [--dry-run], ci:docker [--allow-dirty] [--keep-image], ci:install-hook
 '@ | Write-Output
 }
 
@@ -398,6 +405,7 @@ php artisan jotter:doctor "$@"
             "started:  $started",
             "finished: $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))",
             "project:  $projectName",
+            "runner:   $(if ($env:JT_CI_RUNNER) { $env:JT_CI_RUNNER } else { 'host' })",
             ''
         ) + $lines
         Set-Content -Path $summary -Value $summaryLines
@@ -409,6 +417,76 @@ php artisan jotter:doctor "$@"
         }
         if (-not $dirty) { Copy-Item $summary $marker }
         Write-Output "jt ci passed. Paste $summary into the PR."
+    }
+    'ci:docker' {
+        # Mirrors `./scripts/jt.sh ci:docker`: runs `jt ci` inside docker/ci-runner
+        # (Docker-in-Docker) on a clone of HEAD, copies dist/ci/ back, then removes
+        # the runner container, its volume and (unless --keep-image) its image.
+        foreach ($option in $VerbArgs) {
+            if ($option -notin @('--allow-dirty', '--keep-image')) {
+                throw "Unknown ci:docker option: $option (use --allow-dirty or --keep-image)"
+            }
+        }
+        $allowDirty = $VerbArgs -contains '--allow-dirty'
+        $keepImage = $VerbArgs -contains '--keep-image'
+
+        & docker info *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'jt ci:docker: Docker is not running or not reachable.' }
+
+        $sha = (& git rev-parse HEAD).Trim()
+        if ((& git status --porcelain) -and -not $allowDirty) {
+            throw 'jt ci:docker: the working tree has uncommitted changes; commit them or use --allow-dirty.'
+        }
+
+        $key = (Get-TestComposeProjectName -RepositoryPath $RootDir) -replace '^jotter-test-', ''
+        $image = "jotter-ci-runner:$key"
+        $name = "jotter-ci-runner-$key-$PID"
+        $base = ((Get-Content 'docker/ci-runner/Dockerfile') | Where-Object { $_ -like 'FROM *' } | Select-Object -First 1).Substring(5).Trim()
+        & docker image inspect $base *> $null
+        $baseWasPresent = ($LASTEXITCODE -eq 0)
+
+        $buildArgs = @()
+        if ($env:JT_CI_CA_BUNDLE) { $buildArgs += @('--secret', "id=ca,src=$($env:JT_CI_CA_BUNDLE)") }
+        if ($env:JT_CI_DOCKER_NETWORK) { $buildArgs += @('--network', $env:JT_CI_DOCKER_NETWORK) }
+
+        $runArgs = @('run', '--rm', '--privileged', '--name', $name,
+            '-v', "${RootDir}:/src:ro", '-v', "$(Join-Path $RootDir 'dist/ci'):/out",
+            '-e', "JT_CI_SHA=$sha", '-e', "JT_CI_ALLOW_DIRTY=$(if ($allowDirty) { 1 } else { 0 })",
+            '-e', "JT_CI_BRANCH=$((& git rev-parse --abbrev-ref HEAD).Trim())")
+        foreach ($var in @('HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'JT_CI_REGISTRY_MIRROR')) {
+            if ([Environment]::GetEnvironmentVariable($var)) { $runArgs += @('-e', $var) }
+        }
+        if ($env:JT_CI_CA_BUNDLE) { $runArgs += @('-v', "$($env:JT_CI_CA_BUNDLE):/usr/local/share/ca-certificates/jt-ci-extra.crt:ro") }
+        if ($env:JT_CI_DOCKER_NETWORK) { $runArgs += @('--network', $env:JT_CI_DOCKER_NETWORK) }
+        $runArgs += $image
+
+        New-Item -ItemType Directory -Force -Path 'dist/ci' | Out-Null
+        Remove-Item -Force -ErrorAction SilentlyContinue "dist/ci/passed-$sha"
+
+        $status = 0
+        $previousErrorActionPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            Write-Output "==> jt ci:docker: building the runner image $image"
+            & docker build -q @buildArgs -t $image docker/ci-runner | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'jt ci:docker: building the runner image failed' }
+            Write-Output "==> jt ci:docker: running jt ci for $($sha.Substring(0, 12)) in $name"
+            & docker @runArgs
+            $status = $LASTEXITCODE
+        } finally {
+            & docker rm -fv $name *> $null
+            if (-not $keepImage) {
+                & docker image rm -f $image *> $null
+                # The docker:dind base too, unless it was already on this machine before the run.
+                if (-not $baseWasPresent) { & docker image rm -f $base *> $null }
+            }
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
+        $left = & docker ps -a --format '{{.Names}}' | Where-Object { $_ -eq $name }
+        if ($left) { Write-Warning "jt ci:docker: container $name is still present." }
+        else { Write-Output "jt ci:docker: runner container and its volume removed$(if ($keepImage) { '; image kept' } else { ', image removed' })." }
+        if (Test-Path 'dist/ci/last-run.txt') { Get-Content 'dist/ci/last-run.txt' | Write-Output }
+        if ($status -ne 0) { exit $status }
     }
     'ci:install-hook' {
         & git config core.hooksPath .githooks

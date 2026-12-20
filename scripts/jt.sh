@@ -8,6 +8,17 @@ COMPOSE_FILES=(-f compose.yaml)
 if [[ "${JOTTER_CI:-}" == "1" || "${CI:-}" == "true" || "${GITHUB_ACTIONS:-}" == "true" ]]; then
   COMPOSE_FILES+=(-f compose.ci.yaml)
 fi
+# Behind a TLS-intercepting proxy: JOTTER_EXTRA_CA=<PEM bundle> (system CAs + the
+# proxy's CA) makes Composer, npm, curl and git in the containers trust it.
+if [[ -n "${JOTTER_EXTRA_CA:-}" ]]; then
+  if [[ ! -s "$JOTTER_EXTRA_CA" ]]; then
+    echo "JOTTER_EXTRA_CA=${JOTTER_EXTRA_CA} is not a readable file." >&2
+    exit 1
+  fi
+  JOTTER_EXTRA_CA="$(cd "$(dirname "$JOTTER_EXTRA_CA")" && pwd)/$(basename "$JOTTER_EXTRA_CA")"
+  export JOTTER_EXTRA_CA
+  COMPOSE_FILES+=(-f compose.ca.yaml)
+fi
 
 compose() {
   docker compose "${COMPOSE_FILES[@]}" "$@"
@@ -80,6 +91,9 @@ Verbs:
   release:doctor  Extract a release ZIP into dist/install-test and run jotter:doctor there
   ci              Run the full CI pipeline locally (tokens, up, test, e2e, release, release:verify)
                   Options: --allow-dirty, --dry-run. Summary: dist/ci/last-run.txt
+  ci:docker       Run `ci` inside a throwaway Docker-in-Docker runner (host needs only Docker)
+                  Options: --allow-dirty, --keep-image. Results: dist/ci/; removes the runner,
+                  its volume and image afterwards
   ci:install-hook Enable the pre-push hook that requires a passing `ci` for pushed commits
 EOF
 }
@@ -355,6 +369,7 @@ cmd_ci() {
     echo "started:  ${started}"
     echo "finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "project:  $(ci_project_name)"
+    echo "runner:   ${JT_CI_RUNNER:-host}"
     echo
     printf '%s\n' "${lines[@]}"
   } > "$summary"
@@ -371,6 +386,93 @@ cmd_ci() {
     cp "$summary" "${out_dir}/passed-${sha}"
   fi
   echo "jt ci passed. Paste ${summary} into the PR."
+}
+
+# `ci:docker` runs `ci` inside docker/ci-runner (Docker-in-Docker). The runner
+# mounts this checkout read-only at /src, works on its own clone of HEAD (or a
+# copy of the working tree with --allow-dirty, without .env, vendor/ or dist/),
+# and writes dist/ci/ back here. Its inner Docker daemon keeps every image,
+# container and volume of the run in an anonymous volume that is deleted with
+# the runner; the runner image is removed too unless --keep-image.
+cmd_ci_docker() {
+  local allow_dirty=0 keep_image=0 arg
+  for arg in "$@"; do
+    case "$arg" in
+      --allow-dirty) allow_dirty=1 ;;
+      --keep-image) keep_image=1 ;;
+      *) echo "Unknown ci:docker option: $arg (use --allow-dirty or --keep-image)" >&2; return 1 ;;
+    esac
+  done
+
+  if ! docker info >/dev/null 2>&1; then
+    echo "jt ci:docker: Docker is not running or not reachable." >&2
+    return 1
+  fi
+
+  local sha
+  sha="$(git rev-parse HEAD)"
+  if [[ -n "$(git status --porcelain)" && "$allow_dirty" -eq 0 ]]; then
+    echo "jt ci:docker: the working tree has uncommitted changes; commit them or use --allow-dirty." >&2
+    return 1
+  fi
+
+  local key image name base status=0 base_was_present=0
+  key="$(printf '%s' "$ROOT_DIR" | sha256sum | cut -c1-12)"
+  image="jotter-ci-runner:${key}"
+  name="jotter-ci-runner-${key}-$$"
+  base="$(sed -n 's/^FROM //p' docker/ci-runner/Dockerfile | head -n 1)"
+  docker image inspect "$base" >/dev/null 2>&1 && base_was_present=1
+
+  # shellcheck disable=SC2064
+  trap "docker rm -fv '$name' >/dev/null 2>&1 || true; if [[ $keep_image -eq 0 ]]; then docker image rm -f '$image' >/dev/null 2>&1 || true; [[ $base_was_present -eq 1 ]] || docker image rm -f '$base' >/dev/null 2>&1 || true; fi" EXIT
+
+  local -a build_args=()
+  [[ -n "${JT_CI_CA_BUNDLE:-}" ]] && build_args+=(--secret "id=ca,src=${JT_CI_CA_BUNDLE}")
+  [[ -n "${JT_CI_DOCKER_NETWORK:-}" ]] && build_args+=(--network "$JT_CI_DOCKER_NETWORK")
+  echo "==> jt ci:docker: building the runner image ${image}"
+  docker build -q "${build_args[@]}" -t "$image" docker/ci-runner >/dev/null
+
+  mkdir -p dist/ci
+  rm -f "dist/ci/passed-${sha}"
+
+  local -a env_args=(-e "JT_CI_SHA=${sha}" -e "JT_CI_ALLOW_DIRTY=${allow_dirty}" -e "JT_CI_OWNER=$(id -u):$(id -g)" -e "JT_CI_BRANCH=$(git rev-parse --abbrev-ref HEAD)")
+  local var
+  for var in HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy JT_CI_REGISTRY_MIRROR; do
+    [[ -n "${!var:-}" ]] && env_args+=(-e "$var")
+  done
+  local -a extra=()
+  # Optional extra CA (corporate or sandbox proxy) for the runner's own image pulls.
+  if [[ -n "${JT_CI_CA_BUNDLE:-}" ]]; then
+    extra+=(-v "${JT_CI_CA_BUNDLE}:/usr/local/share/ca-certificates/jt-ci-extra.crt:ro")
+  fi
+  # JT_CI_DOCKER_NETWORK=host when the proxy only listens on the host's loopback.
+  if [[ -n "${JT_CI_DOCKER_NETWORK:-}" ]]; then
+    extra+=(--network "$JT_CI_DOCKER_NETWORK")
+  fi
+
+  echo "==> jt ci:docker: running jt ci for ${sha:0:12} in ${name}"
+  docker run --rm --privileged --name "$name" \
+    -v "${ROOT_DIR}:/src:ro" -v "${ROOT_DIR}/dist/ci:/out" \
+    "${env_args[@]}" "${extra[@]}" "$image" || status=$?
+
+  docker rm -fv "$name" >/dev/null 2>&1 || true
+  if [[ "$keep_image" -eq 0 ]]; then
+    docker image rm -f "$image" >/dev/null 2>&1 || true
+    # The docker:dind base too, unless it was already on this machine before the run.
+    [[ "$base_was_present" -eq 1 ]] || docker image rm -f "$base" >/dev/null 2>&1 || true
+  fi
+  trap - EXIT
+  if docker ps -a --format '{{.Names}}' | grep -qx "$name"; then
+    echo "jt ci:docker: warning: container ${name} is still present." >&2
+  else
+    echo "jt ci:docker: runner container and its volume removed$([[ $keep_image -eq 1 ]] && echo '; image kept' || echo ', image removed')."
+  fi
+
+  if [[ -f dist/ci/last-run.txt ]]; then
+    echo
+    cat dist/ci/last-run.txt
+  fi
+  return "$status"
 }
 
 cmd_ci_install_hook() {
@@ -395,6 +497,7 @@ main() {
     release:verify) cmd_release_verify "$@" ;;
     release:doctor) cmd_release_doctor "$@" ;;
     ci) cmd_ci "$@" ;;
+    ci:docker) cmd_ci_docker "$@" ;;
     ci:install-hook) cmd_ci_install_hook ;;
     help|-h|--help) usage ;;
     *) echo "Unknown verb: $verb" >&2; usage >&2; return 1 ;;

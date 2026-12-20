@@ -23,7 +23,11 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
 COPY composer.json composer.lock ./
-RUN composer install \
+# jotter_extra_ca: optional build secret from compose.ca.yaml (a TLS-intercepting
+# proxy's CA bundle). Absent in a normal build; never stored in a layer.
+RUN --mount=type=secret,id=jotter_extra_ca,required=false \
+    if [ -s /run/secrets/jotter_extra_ca ]; then export SSL_CERT_FILE=/run/secrets/jotter_extra_ca GIT_SSL_CAINFO=/run/secrets/jotter_extra_ca; fi; \
+    composer install \
     --no-dev \
     --no-interaction \
     --no-progress \
@@ -41,7 +45,9 @@ ARG RELEASE_VERSION=0.0.0-dev
 WORKDIR /app/frontend
 
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+RUN --mount=type=secret,id=jotter_extra_ca,required=false \
+    if [ -s /run/secrets/jotter_extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/jotter_extra_ca; fi; \
+    npm ci
 
 COPY frontend/ ./
 ENV VITE_APP_VERSION="${RELEASE_VERSION}"
@@ -53,7 +59,9 @@ FROM alpine:3.21 AS release
 # inside the artifact and exposed by GET /api/auth/config and GET /api/health.
 ARG RELEASE_VERSION=0.0.0-dev
 
-RUN apk add --no-cache zip
+RUN --mount=type=secret,id=jotter_extra_ca,required=false \
+    if [ -s /run/secrets/jotter_extra_ca ]; then export SSL_CERT_FILE=/run/secrets/jotter_extra_ca; fi; \
+    apk add --no-cache zip
 
 WORKDIR /release
 

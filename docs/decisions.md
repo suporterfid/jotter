@@ -507,3 +507,27 @@ Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful 
 - Pint is not a `jt ci` step yet: on 2026-12-20 `pint --test` flags 213 of 654 PHP files. A one-off reformat, or checking only changed files, needs its own decision.
 - GitHub settings found in the audit (ruleset "Protection" disabled, Dependabot alerts off, non-provider secret patterns off) are owner actions outside any PR.
 
+---
+
+## Decision — `jt ci:docker`: the local CI inside a Docker-in-Docker runner
+
+**Decided 2026-12-20** by the product owner, who asked for `jt ci` to run in any environment, on a copied or mounted codebase, recording the result and freeing the containers, images and volumes it used.
+
+### Selected contract
+
+1. **Docker-in-Docker.** `docker/ci-runner/` (`docker:29-dind`, pinned by digest, plus Bash, coreutils, GNU grep, Git) runs its own Docker daemon. `jt ci` runs unchanged inside it.
+2. **Code:** the checkout is mounted read-only at `/src`; the runner clones `HEAD` into `/work`, so `.env`, `vendor/`, `node_modules/` and untracked files never enter the run. `--allow-dirty` copies the working tree instead, without `.env`, `vendor/`, `node_modules/`, `dist/` and `public/build/`.
+3. **Result:** `dist/ci/` (summary, log, pass marker) is copied back to the checkout, owned by the caller; the summary gains `runner: docker` (`host` for a plain `jt ci`).
+4. **Cleanup:** `docker run --rm` deletes the runner and its anonymous `/var/lib/docker` volume, which holds every image, container and volume of the run; the runner image, and the `docker:dind` base when it was not already on the machine, are removed unless `--keep-image`. The same cleanup runs on failure and on interrupt.
+
+### Options considered
+
+- **Docker-outside-of-Docker (mounting the host's Docker socket):** rejected. Compose's bind mounts (`.:/var/www/html`) would resolve against host paths that do not exist for a copied codebase, and the run's images and volumes would stay on the host.
+- **A hosted CI service:** out of scope; Jotter has no hosted CI (see "Adopt agentic-dev-guardrails selectively").
+
+### Consequences
+
+- The runner needs `--privileged` and downloads every base image on each run (no cache survives by design), so it is slower than `jt ci`.
+- Behind a TLS-intercepting proxy, `JT_CI_CA_BUNDLE` reaches the runner and, through `JOTTER_EXTRA_CA` and `compose.ca.yaml`, the app and node containers and the release build (as a build secret). Without it, Composer fails with `curl error 60` (seen in the Claude cloud sandbox on 2026-12-20).
+- A fresh inner daemon asks Docker Hub for every base image on each run; where Docker Hub answers 429, `JT_CI_REGISTRY_MIRROR` (for example `https://mirror.gcr.io`) sends those requests to a mirror.
+
