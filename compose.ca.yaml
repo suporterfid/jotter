@@ -1,0 +1,30 @@
+# Extra CA bundle for a TLS-intercepting proxy (corporate network, cloud
+# sandbox). Added by scripts/jt.sh and jt.ps1 only when JOTTER_EXTRA_CA points to
+# a PEM bundle that holds the system CAs plus the proxy's CA; `jt ci:docker`
+# builds that bundle itself from JT_CI_CA_BUNDLE. Composer (composer/ca-bundle),
+# curl and git read SSL_CERT_FILE / CURL_CA_BUNDLE / GIT_SSL_CAINFO; Node and npm
+# read NODE_EXTRA_CA_CERTS. The release image gets it as a build secret, so it
+# never ends up in a layer or in the release ZIP.
+services:
+  app:
+    volumes:
+      - ${JOTTER_EXTRA_CA:?JOTTER_EXTRA_CA must point to a PEM bundle}:/etc/ssl/jotter-extra-ca.pem:ro
+    environment:
+      SSL_CERT_FILE: /etc/ssl/jotter-extra-ca.pem
+      CURL_CA_BUNDLE: /etc/ssl/jotter-extra-ca.pem
+      GIT_SSL_CAINFO: /etc/ssl/jotter-extra-ca.pem
+
+  node:
+    volumes:
+      - ${JOTTER_EXTRA_CA}:/etc/ssl/jotter-extra-ca.pem:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/ssl/jotter-extra-ca.pem
+
+  release:
+    build:
+      secrets:
+        - jotter_extra_ca
+
+secrets:
+  jotter_extra_ca:
+    file: ${JOTTER_EXTRA_CA}
