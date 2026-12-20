@@ -40,8 +40,8 @@ The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tok
 Selective adoption of `agentic-dev-guardrails` v1.3.0 (`docs/decisions.md`, "Adopt agentic-dev-guardrails selectively"), in order:
 
 1. ~~**PR A**~~ **Merged 2026-12-20 (#550)** — PR levels and `jt ci` evidence line in the PR template; `tokens` step in `jt ci`; palette-token check fixed.
-2. ~~**PR B**~~ **Delivered 2026-12-20** — `.claude/settings.json` (deny `.env*` and keys, ask before push and installs) and `docs/security/ai-tooling.md`.
-3. **PR C** — a short index at the top of `STATUS.md`; a date or "dropped" on every open owner action.
+2. ~~**PR B**~~ **Merged 2026-12-20 (#551)** — `.claude/settings.json` (deny `.env*` and keys, ask before push and installs) and `docs/security/ai-tooling.md`.
+3. ~~**PR C**~~ **Delivered 2026-12-20** (`STATUS.md` §0; due dates still to be set by the owner) — a short index at the top of `STATUS.md`; a date or "dropped" on every open owner action.
 4. **Needs a decision** — Pint in `jt ci` (213 of 654 PHP files fail today: reformat once, or check changed files only); gitleaks in `jt ci`; `@axe-core/playwright` in e2e.
 5. **Owner, GitHub settings** — ruleset "Protection" on `main` (PRs #546 and #548 merged with no review), Dependabot alerts and security updates, non-provider secret patterns.
 

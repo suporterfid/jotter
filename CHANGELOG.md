@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — `STATUS.md` starts with a short index — 2026-12-20
+
+- **`STATUS.md` §0 "At a glance"**: code, CI, open PRs and epics in five lines, then one table of owner actions with the date each was first recorded and an empty due-date column. The old owner action to drop the `test` required check is marked done (no required checks on `main` as of 2026-12-20).
+
 ### Added — agent permissions and AI-tooling inventory — 2026-12-20
 
 - **`.claude/settings.json`**: Claude Code may not read or edit `.env`, `.env.production`, `.env.backup`, `.env.local`, private keys, `auth.json`, `vendor/` or `frontend/node_modules/`, and may not force-push, push to `main` or skip the pre-push hook. It asks before any `git push`, Composer or npm install, `curl`/`wget`, web fetch, and edits of guardrail files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/jt.*`, `scripts/check-design-tokens.sh`). `.env.example` stays readable and editable. `.claude/settings.local.json` is ignored by git.
