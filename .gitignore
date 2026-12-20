@@ -23,3 +23,4 @@
 /vendor
 Thumbs.db
 /docs/superpowers
+/.claude/settings.local.json
