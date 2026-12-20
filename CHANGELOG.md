@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — PR levels, `jt ci` evidence and the design-token step — 2026-12-20
+
+- **PR template** asks for a level (L1 trivial, L2 standard, L3 critical) with a checklist per level, and a `jt ci` line that reads `result: passed` or says "jt ci: not run" and why.
+- **`jt ci`** runs a new `tokens` step (`jt tokens`, `scripts/check-design-tokens.sh` in the app container) before `up`.
+- **Fixed** the design-token guard's palette check: it used a lookahead that `grep -E` does not support, so direct `--color-neutral-N` tokens in components were never reported.
+
 ### Added — Dropbox launch: guide, privacy text, beta list (#530) — 2026-12-18
 
 - **Guide** `docs/guia-conectar-dropbox.md` (pt-BR): the operator registers the app (App folder, scopes, redirect URL, webhook, `.env` or the Storage page panel) and the tenant admin connects, moves, reconnects and disconnects; with the production-status checklist (required within 2 weeks of 50 linked accounts). `docs/deployment.md` gains a Dropbox section.

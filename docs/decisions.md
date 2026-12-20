@@ -480,3 +480,30 @@ Should the SPA adopt a router so that the long modals become pages with their ow
 
 - The server now answers 200 with the SPA shell under the three prefixes; authorization still happens in the API, not in the route.
 - The editor stays mounted behind `v-show` while a page is open, so unsaved edits survive navigation; save-on-unmount must not fire when a remount means "discard" (plan §11 R1–R2).
+
+---
+
+## Decision — Adopt agentic-dev-guardrails selectively
+
+**Decided 2026-12-20** by the product owner, after the audit of Jotter against `suporterfid/agentic-dev-guardrails` v1.3.0.
+
+### Question
+
+Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful parts?
+
+### Selected contract
+
+1. **Selective adoption in three PRs.** PR A: PR levels L1/L2/L3, a required `jt ci` evidence line, and the design-token guard as a `jt ci` step. PR B: agent permissions (`.claude/settings.json`) and an AI-tooling inventory. PR C: a short index at the top of `STATUS.md` and dates on open owner actions.
+2. **No managed install.** The kit's files are not synced, so there is no `.gr/manifest.sha256` and no drift check.
+3. **Dependencies stay separate decisions.** gitleaks in `jt ci` and `@axe-core/playwright` in e2e each need the owner's approval before they are added.
+
+### Options considered
+
+- **`sync.sh` install**: rejected. It adds a second PR template, a hosted GitHub Actions workflow (Jotter has no hosted CI), and `TASKS.md`/`brain/`, which would duplicate `STATUS.md`, `BACKLOG.md` and this file.
+- **Report only**: rejected; the main gap (merges without `jt ci` evidence) stays open.
+
+### Consequences
+
+- Pint is not a `jt ci` step yet: on 2026-12-20 `pint --test` flags 213 of 654 PHP files. A one-off reformat, or checking only changed files, needs its own decision.
+- GitHub settings found in the audit (ruleset "Protection" disabled, Dependabot alerts off, non-provider secret patterns off) are owner actions outside any PR.
+
