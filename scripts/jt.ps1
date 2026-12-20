@@ -135,7 +135,7 @@ Jotter Docker toolchain
 
 Usage: .\scripts\jt.ps1 <verb> [args...]
 
-Verbs: up, down, test, e2e, artisan, composer, npm, release, release:verify, release:doctor,
+Verbs: up, down, test, e2e, tokens, artisan, composer, npm, release, release:verify, release:doctor,
        ci [--allow-dirty] [--dry-run], ci:install-hook
 '@ | Write-Output
 }
@@ -187,6 +187,10 @@ switch ($Verb) {
         Invoke-Compose -Arguments @('up', '-d', '--build', '--wait', 'app')
         try { Invoke-Compose -Arguments @('run', '--rm', 'app', 'php', 'artisan', 'platform:bootstrap-admin', 'admin@example.com', 'password12345') } catch {}
         Invoke-Compose -Arguments (@('--profile', 'dev', 'run', '--rm', 'node', 'npm', 'run', 'e2e', '--') + $VerbArgs)
+    }
+    'tokens' {
+        Initialize-Env
+        Invoke-Compose -Arguments @('run', '--rm', '--no-deps', 'app', 'bash', 'scripts/check-design-tokens.sh')
     }
     'artisan' {
         Initialize-Env
@@ -302,7 +306,7 @@ php artisan jotter:doctor "$@"
     }
     'ci' {
         # Full local CI, mirroring `./scripts/jt.sh ci`: composer install, composer
-        # audit, npm audit --omit=dev, up, test,
+        # audit, npm audit --omit=dev, tokens, up, test,
         # e2e, release, release:verify, then down --volumes, in an isolated
         # Compose project with the CI overrides. Summary: dist/ci/last-run.txt;
         # transcript: dist/ci/last-run.log; pass marker: dist/ci/passed-<sha>.
@@ -323,7 +327,8 @@ php artisan jotter:doctor "$@"
         $projectName = (Get-TestComposeProjectName -RepositoryPath $RootDir) -replace '^jotter-test-', 'jotter-ci-'
         # composer audit / npm audit --omit=dev fail the run on any advisory in a
         # package that ships (npm dev-only advisories are left to `jt npm audit`).
-        $steps = @('composer install --no-interaction --prefer-dist', 'composer audit --no-interaction', 'npm audit --omit=dev', 'up', 'test', 'e2e', 'release', 'release:verify')
+        # `tokens` runs the design-token guard early, since it needs no database.
+        $steps = @('composer install --no-interaction --prefer-dist', 'composer audit --no-interaction', 'npm audit --omit=dev', 'tokens', 'up', 'test', 'e2e', 'release', 'release:verify')
 
         if ($dryRun) {
             Write-Output "jt ci (dry run): commit $($sha.Substring(0, 12)), project $projectName, dirty=$([int]$dirty)"

@@ -71,13 +71,14 @@ Verbs:
   down      Stop and remove containers
   test      Run Laravel and frontend unit tests
   e2e       Run the Playwright smoke test
+  tokens    Run the design-token guard (scripts/check-design-tokens.sh)
   artisan   Run an Artisan command
   composer  Run Composer
   npm       Run npm in frontend/
   release         Build dist/jotter-release-<version>.zip and checksum
   release:verify  Scan a release ZIP for secrets and private keys (newest, or path arg)
   release:doctor  Extract a release ZIP into dist/install-test and run jotter:doctor there
-  ci              Run the full CI pipeline locally (up, test, e2e, release, release:verify)
+  ci              Run the full CI pipeline locally (tokens, up, test, e2e, release, release:verify)
                   Options: --allow-dirty, --dry-run. Summary: dist/ci/last-run.txt
   ci:install-hook Enable the pre-push hook that requires a passing `ci` for pushed commits
 EOF
@@ -258,7 +259,8 @@ cmd_release_doctor() {
 # a broken composer.lock would otherwise go unnoticed.
 # composer audit / npm audit --omit=dev fail the run on any advisory in a
 # package that ships (npm dev-only advisories are left to `jt npm audit`).
-CI_STEPS=("composer install --no-interaction --prefer-dist" "composer audit --no-interaction" "npm audit --omit=dev" up test e2e release release:verify)
+# `tokens` runs the design-token guard early, since it needs no database.
+CI_STEPS=("composer install --no-interaction --prefer-dist" "composer audit --no-interaction" "npm audit --omit=dev" tokens up test e2e release release:verify)
 
 # Summary label: the verb, plus its subcommand for composer/npm ("composer audit").
 ci_step_label() {
@@ -385,6 +387,7 @@ main() {
     down) ensure_env; compose down "$@" ;;
     test) cmd_test "$@" ;;
     e2e) cmd_e2e "$@" ;;
+    tokens) ensure_env; compose run --rm --no-deps app bash scripts/check-design-tokens.sh ;;
     artisan) ensure_env; compose run --rm app php artisan "$@" ;;
     composer) ensure_env; compose run --rm --no-deps app composer "$@" ;;
     npm) ensure_env; compose --profile dev run --rm --no-deps node npm "$@" ;;
