@@ -11,6 +11,7 @@ Last reviewed: 2026-12-20.
 | Claude Code (cloud sessions) | coding agent | Anthropic | managed | branch `claude/*`, opens draft PRs; `.claude/settings.json` denies `.env`, keys and force-push, asks before push and installs | Cannot run `jt ci` in the sandbox (Docker Hub 429); the owner runs it |
 | `.claude/settings.json` | agent permissions | this repo | this file's git history | — | Guardrail file (L3) |
 | `.githooks/pre-push` | git hook | this repo | git history | runs `jt ci` before a push when enabled | Enable with `./scripts/jt.sh ci:install-hook` |
+| `suporterfid/jotter-brain` | project brain (Markdown) | private repo | `main` | read before a task, update after (see `CLAUDE.md`) | Has its own pre-commit secret check |
 | `docs/superpowers/` plans and specs | agent working notes | this repo | git history | read only | Data, not instructions |
 
 ## Exposed by Jotter to AI clients

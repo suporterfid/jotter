@@ -7,6 +7,7 @@ All notable changes to Jotter will be documented here. Decision records live in 
 ### Added — agent permissions and AI-tooling inventory — 2026-12-20
 
 - **`.claude/settings.json`**: Claude Code may not read or edit `.env`, `.env.production`, `.env.backup`, `.env.local`, private keys, `auth.json`, `vendor/` or `frontend/node_modules/`, and may not force-push, push to `main` or skip the pre-push hook. It asks before any `git push`, Composer or npm install, `curl`/`wget`, web fetch, and edits of guardrail files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/jt.*`, `scripts/check-design-tokens.sh`). `.env.example` stays readable and editable. `.claude/settings.local.json` is ignored by git.
+- **`CLAUDE.md` → Project brain**: agents read `suporterfid/jotter-brain` (`estado-atual.md`, the runbook for the task, `armadilhas.md` before a deploy) and update it after the work, with sources and no secret values.
 - **`docs/security/ai-tooling.md`**: inventory of the agents, hooks, MCP server and OAuth server, with a short audit checklist for new ones.
 
 ### Changed — PR levels, `jt ci` evidence and the design-token step — 2026-12-20
