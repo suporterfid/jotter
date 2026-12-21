@@ -26,6 +26,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 - **`jt ci`** runs a new `tokens` step (`jt tokens`, `scripts/check-design-tokens.sh` in the app container) before `up`.
 - **Fixed** the design-token guard's palette check: it used a lookahead that `grep -E` does not support, so direct `--color-neutral-N` tokens in components were never reported.
 
+### Fixed — `vault:reindex` no longer trashes notes it could not check — 2026-12-18
+
+- A failure to ask the store whether a note's file exists (anything but an outage, which already stopped the run) used to count as "missing" and sent the note to the trash. The note is now kept and a warning logged; only a definite "not there" trashes it.
+- A note the reindex trashed because its file had gone kept its path, so when the file came back the insert hit the unique `(workspace_id, path)` and the reindex aborted. That note is now restored and updated instead, with its history.
+- `vault:reindex --all` (hourly) went on to the next workspace only after an outage. Any other error in one workspace is now reported and the run goes on; the command exits non-zero when one failed.
+- Found by the 2026-12-18 audit of the "AI Brain connectors" report. Tests: `VaultReindexerFailureTest`.
+
 ### Added — Dropbox launch: guide, privacy text, beta list (#530) — 2026-12-18
 
 - **Guide** `docs/guia-conectar-dropbox.md` (pt-BR): the operator registers the app (App folder, scopes, redirect URL, webhook, `.env` or the Storage page panel) and the tenant admin connects, moves, reconnects and disconnects; with the production-status checklist (required within 2 weeks of 50 linked accounts). `docs/deployment.md` gains a Dropbox section.
