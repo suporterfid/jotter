@@ -435,7 +435,7 @@ Can a tenant connect a workspace's vault to a consumer or business cloud drive (
 
 ### Question
 
-The owner wants the app to look like the TTAI dashboard (`suporterfid/ttai-platform`) without changing Jotter's frontend stack. Should that replace Jotter's stock identity, or be something an operator turns on?
+The owner wants the app to look like the TTAI dashboard (a private repository) without changing Jotter's frontend stack. Should that replace Jotter's stock identity, or be something an operator turns on?
 
 ### Selected contract
 

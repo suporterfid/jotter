@@ -2,7 +2,7 @@
 
 ## Context
 
-Second sub-project in the cross-repo i18n effort (see GrandpaSSOn's `docs/superpowers/specs/2026-08-06-grandpasson-locale-foundation-design.md`, PR [#120](https://github.com/suporterfid/grandpasson/pull/120)). GrandpaSSOn now owns a single `locale` (pt-BR default, en) per user, exposed via `GET/POST /me/locale` and the `/session/exchange` claim.
+Second sub-project in the cross-repo i18n effort (see GrandpaSSOn's `docs/superpowers/specs/2026-08-06-grandpasson-locale-foundation-design.md`, PR #120 in the GrandpaSSOn repository). GrandpaSSOn now owns a single `locale` (pt-BR default, en) per user, exposed via `GET/POST /me/locale` and the `/session/exchange` claim.
 
 Jotter does **not** call `/session/exchange`. It reads GrandpaSSOn's `sso_users`/`sso_sessions` tables directly with a raw PDO connection every request (`GrandpaSSOnIdentityProvider::resolveFromGrandpaSsonSession()`, `app/Domain/Auth/Providers/GrandpaSSOnIdentityProvider.php:101`), because GrandpaSSOn and jotter share one MySQL database distinguished only by table prefix. This means jotter already gets GrandpaSSOn's locale live, on every request, with no propagation delay — no caching problem to solve for the read side. This spec covers only jotter: PT-BR/EN across UI, Laravel validation/error messages, and the (currently nonexistent) email pattern. Grandpasson, taskconnect, tallymark, and statusconnect are separate specs.
 

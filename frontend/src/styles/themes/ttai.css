@@ -11,7 +11,7 @@
  *   are var() references and follow automatically.
  * - Both blocks below define the same --color-* set as tokens.css; the
  *   contrast floors are checked by tests/styles/ttai-theme.spec.ts.
- * - Source values: ttai-platform packages/ui/src/styles/globals.css and
+ * - Source values: the TTAI dashboard UI package, globals.css and
  *   packages/ui/src/themes/tokens.ts, adjusted where a pair fell below WCAG AA.
  */
 

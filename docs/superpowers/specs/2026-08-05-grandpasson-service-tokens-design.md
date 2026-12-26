@@ -2,7 +2,7 @@
 
 Date: 2026-08-05
 Repos: `/home/ubuntu/projects/web/iroh/jotter` (this repo, changes live here),
-`/home/ubuntu/projects/web/iroh/grandpasson` (identity broker, no code
+the GrandpaSSOn repository (identity broker, no code
 changes — operational/provisioning only).
 Source: user request — "where should we manage API keys for systemic
 REST API integrations with Jotter, on Jotter itself or on GrandpaSSOn?"
