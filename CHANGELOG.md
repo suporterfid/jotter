@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Security — Composer advisories of 21 Dec 2026 — 2026-12-26
+
+- **phpseclib/phpseclib** 3.0.59 → 3.0.60: 13 advisories, one critical (X509 AIA caIssuers certificate trusted without CA checks) and four high (RSA/DSA key size, ASN.1 nesting, SSH agent channel, SFTP local file name). Pulled in by `jumbojett/openid-connect-php`.
+- **league/commonmark** 2.10.14 → 2.11.5 (limits sidestepped), **nesbot/carbon** 3.15.2 → 3.17.0 (two quadratic-time parsers). Symfony stays on 7.4.
+- `composer audit`: clean.
+
 ### Added — `jt ci:docker` — 2026-12-20
 
 - **`./scripts/jt.sh ci:docker`** and **`.\scripts\jt.ps1 ci:docker`** run `jt ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`) on a fresh clone of `HEAD` (`--allow-dirty` copies the working tree, without `.env`, `vendor/`, `node_modules/`, `dist/`). `dist/ci/` is written back; the runner container, its volume (every image, container and volume of the run) and its image are removed at the end, also on failure (`--keep-image` keeps the image). Proxy support: `HTTPS_PROXY`, `JT_CI_CA_BUNDLE`, `JT_CI_DOCKER_NETWORK`, and `JT_CI_REGISTRY_MIRROR` for a Docker Hub mirror.
