@@ -11,6 +11,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 - **axios** 1.21.1 → 1.23.0 (moderate advisory on 1.0.0–1.21.1; it no longer needs `proxy-from-env`).
 - `composer audit` and `npm audit --omit=dev`: clean.
 
+### Changed — no private repository names in the public repository — 2026-12-26
+
+- Docs, comments and `CLAUDE.md` no longer name private repositories (the project brain, the TTAI dashboard, the GitHub vault spike repositories, a GrandpaSSOn PR link). `CLAUDE.md` imports the brain's name and path from `~/.config/jotter-brain/location.md`, kept outside the repository. Names already in the git history stay there.
+
 ### Added — `jt ci:docker` — 2026-12-20
 
 - **`./scripts/jt.sh ci:docker`** and **`.\scripts\jt.ps1 ci:docker`** run `jt ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`) on a fresh clone of `HEAD` (`--allow-dirty` copies the working tree, without `.env`, `vendor/`, `node_modules/`, `dist/`). `dist/ci/` is written back; the runner container, its volume (every image, container and volume of the run) and its image are removed at the end, also on failure (`--keep-image` keeps the image). Proxy support: `HTTPS_PROXY`, `JT_CI_CA_BUNDLE`, `JT_CI_DOCKER_NETWORK`, and `JT_CI_REGISTRY_MIRROR` for a Docker Hub mirror.
@@ -24,7 +28,7 @@ All notable changes to Jotter will be documented here. Decision records live in 
 ### Added — agent permissions and AI-tooling inventory — 2026-12-20
 
 - **`.claude/settings.json`**: Claude Code may not read or edit `.env`, `.env.production`, `.env.backup`, `.env.local`, private keys, `auth.json`, `vendor/` or `frontend/node_modules/`, and may not force-push, push to `main` or skip the pre-push hook. It asks before any `git push`, Composer or npm install, `curl`/`wget`, web fetch, and edits of guardrail files (`AGENTS.md`, `CLAUDE.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/jt.*`, `scripts/check-design-tokens.sh`). `.env.example` stays readable and editable. `.claude/settings.local.json` is ignored by git.
-- **`CLAUDE.md` → Project brain**: agents read `suporterfid/jotter-brain` (`estado-atual.md`, the runbook for the task, `armadilhas.md` before a deploy) and update it after the work, with sources and no secret values.
+- **`CLAUDE.md` → Project brain**: agents read the private project brain (`estado-atual.md`, the runbook for the task, `armadilhas.md` before a deploy) and update it after the work, with sources and no secret values.
 - **`docs/security/ai-tooling.md`**: inventory of the agents, hooks, MCP server and OAuth server, with a short audit checklist for new ones.
 
 ### Changed — PR levels, `jt ci` evidence and the design-token step — 2026-12-20

@@ -33,15 +33,15 @@
 
 Pré-requisitos: um repositório **privado e vazio** de teste, um App de teste instalado em duas organizações (para V1) e um token de instalação de cada uma.
 
-1. `GH_TOKEN=<token> GH_REPO=org/jotter-spike ./scripts/github-vault-spike.sh all`: anote as linhas `x-ratelimit-*` e os códigos HTTP.
+1. `GH_TOKEN=<token> GH_REPO=owner/repo ./scripts/github-vault-spike.sh all`: anote as linhas `x-ratelimit-*` e os códigos HTTP.
 2. **V1:** rode `v1` e um lote (`v4`) com o token da instalação A, depois `v1` com o da instalação B. Se `x-ratelimit-used` de B já refletir o gasto de A, a cota é por App.
-3. **V5:** gere o token com `repositories=["jotter-spike"]` numa instalação "selected repositories" (o "Testar conexão" do Jotter já faz isso).
+3. **V5:** gere o token com `repositories=["<repo>"]` numa instalação "selected repositories" (o "Testar conexão" do Jotter já faz isso).
 4. **V6:** com o Jotter no servidor alvo, faça um `git push` e meça o tempo até a nota aparecer (log de `vault.pull` no `audit_log`).
 5. Registre os números neste documento (§4) e ajuste `JOTTER_GITHUB_WRITES_PER_HOUR`/`_PER_MINUTE` e `GitHubGit::INLINE_MAX_BYTES` se preciso.
 
 ## 4. Resultados ao vivo
 
-Medido em 2026-11-16 e 2026-11-17 a partir do servidor da instância (Hostinger, hospedagem compartilhada, PHP-FPM 8.3), com o App registrado pelo painel (manifest), instalado na conta `suporterfid` com "selected repositories": `jotter-spike` (sondas V1–V5, V7, V8) e `jotter-spike-vault` (V6, um workspace real movido para ele).
+Medido em 2026-11-16 e 2026-11-17 a partir do servidor da instância (Hostinger, hospedagem compartilhada, PHP-FPM 8.3), com o App registrado pelo painel (manifest), instalado na conta do dono com "selected repositories" em dois repositórios privados de teste: o repositório A (sondas V1–V5, V7, V8) e o repositório B (V6, um workspace real movido para ele).
 
 | # | Resultado | Consequência |
 |---|---|---|
@@ -49,10 +49,10 @@ Medido em 2026-11-16 e 2026-11-17 a partir do servidor da instância (Hostinger,
 | V2 | **Confirmado.** `GET /git/ref` com `If-None-Match` devolveu `304` e `x-ratelimit-used` não mudou (ficou em 7). | O pull de segurança a cada 5 min não gasta cota quando nada mudou. |
 | V3 | **Mais folgado que o previsto.** `POST /git/trees` aceitou `content` inline de 100 KB, 1 MB, 5 MB e 20 MB (todos `201`). | `GitHubGit::INLINE_MAX_BYTES` (1 MiB) pode subir; fica como está até alguém precisar, já que textos grandes são raros e o caminho por blob funciona. |
 | V4 | **Confirmado.** O compare de um commit com 320 arquivos alterados listou exatamente 300. | Nenhuma: o pull não depende do compare para achar mudanças. |
-| V5 | **Confirmado.** O token pedido com `repositories=["jotter-spike"]` leu `jotter-spike` (`200`) e não enxergou `jotter-spike-vault` (`404`), embora o App esteja instalado nos dois. | Cada armazenamento só alcança o próprio repositório. |
+| V5 | **Confirmado.** O token pedido com `repositories=["<repositório A>"]` leu o repositório A (`200`) e não enxergou o repositório B (`404`), embora o App esteja instalado nos dois. | Cada armazenamento só alcança o próprio repositório. |
 | V6 | **Confirmado, bem abaixo da meta G5 (≤ 10 s).** Quatro `PUT /contents` direto no GitHub: o webhook chegou em 1,5–2,5 s e a nota apareceu no Jotter em **3,5–4,5 s**, pelo pull logo após a resposta `202` (o `fastcgi_finish_request` funciona nessa hospedagem). | O cron (`vault:pull --pending`) fica só como reserva. |
 | V7 | **Confirmado no ramo padrão.** Em repositório vazio, `GET /git/ref` responde `409`; `PUT /contents/.gitkeep` com `branch: main` criou o primeiro commit (`201`). Ramo diferente do padrão não foi testado. | Nenhuma. |
-| V8 | **Bug encontrado.** Com token de instalação, `GET /repos/{owner}/{repo}` traz `permissions` com tudo `false`, inclusive `push`. O "Testar conexão" recusaria todo armazenamento ligado pelo App. | Corrigido no #456 (ver §1) e validado em produção: o teste do armazenamento `jotter-spike-vault` passou. |
+| V8 | **Bug encontrado.** Com token de instalação, `GET /repos/{owner}/{repo}` traz `permissions` com tudo `false`, inclusive `push`. O "Testar conexão" recusaria todo armazenamento ligado pelo App. | Corrigido no #456 (ver §1) e validado em produção: o teste do armazenamento do repositório B passou. |
 
 Achados no caminho, fora das perguntas V1–V8 (corrigidos no #456):
 

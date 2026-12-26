@@ -8,7 +8,7 @@
 #   GH_BRANCH  ramo (padrão: main)
 #   GH_API     padrão: https://api.github.com
 #
-# Uso: GH_TOKEN=... GH_REPO=org/jotter-spike ./scripts/github-vault-spike.sh [v1|v2|v3|v4|v7|v8|all]
+# Uso: GH_TOKEN=... GH_REPO=owner/repo ./scripts/github-vault-spike.sh [v1|v2|v3|v4|v7|v8|all]
 # Saída: cabeçalhos de cota e códigos HTTP de cada passo, para colar em
 # docs/20261113-jotter-github-vault-spike.md.
 set -euo pipefail
