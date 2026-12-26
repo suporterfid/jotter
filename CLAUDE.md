@@ -8,7 +8,9 @@ Use only the `jt` Docker wrappers for runtime, dependency, database, build, and 
 
 ## Project brain
 
-The project's long-term memory lives in the private repository `suporterfid/jotter-brain` (Portuguese). This repository wins when the two disagree; fix the brain, not the code.
+The project's long-term memory lives in a private brain repository (Portuguese). This repository is public, so the brain's name and local path are kept outside it, in the file imported below. This repository wins when the two disagree; fix the brain, not the code.
+
+@~/.config/jotter-brain/location.md
 
 - Before a task, read its `00-contexto/estado-atual.md`, then the `10-arquitetura/` or `30-runbooks/` page for the task. Before a deploy, a production `.env` change or a PR pipeline run, read `50-conhecimento/armadilhas.md`.
 - After the work, update the brain as its `AGENTS.md` §5 says: deploys and production `.env` changes in `estado-atual.md` and `50-conhecimento/historico.md`, owner decisions in `40-decisoes/registro-de-decisoes.md`, new pitfalls in `armadilhas.md`. Cite the source (commit, PR, or a dated check).

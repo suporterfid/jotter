@@ -47,7 +47,7 @@ An operator can re-skin the app without forking it: `JOTTER_BRAND_THEME` selects
 
 ### `ttai`
 
-Matches the TTAI dashboard (`suporterfid/ttai-platform`, `packages/ui/src/styles/globals.css` and `packages/ui/src/themes/tokens.ts`) while keeping Jotter's stack, components and logo.
+Matches the TTAI dashboard (its UI package: `globals.css` and `tokens.ts`) while keeping Jotter's stack, components and logo.
 
 | Token | Light | Dark |
 |---|---:|---:|
