@@ -8,7 +8,8 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 - **phpseclib/phpseclib** 3.0.59 → 3.0.60: 13 advisories, one critical (X509 AIA caIssuers certificate trusted without CA checks) and four high (RSA/DSA key size, ASN.1 nesting, SSH agent channel, SFTP local file name). Pulled in by `jumbojett/openid-connect-php`.
 - **league/commonmark** 2.10.14 → 2.11.5 (limits sidestepped), **nesbot/carbon** 3.15.2 → 3.17.0 (two quadratic-time parsers). Symfony stays on 7.4.
-- `composer audit`: clean.
+- **axios** 1.21.1 → 1.23.0 (moderate advisory on 1.0.0–1.21.1; it no longer needs `proxy-from-env`).
+- `composer audit` and `npm audit --omit=dev`: clean.
 
 ### Added — `jt ci:docker` — 2026-12-20
 
