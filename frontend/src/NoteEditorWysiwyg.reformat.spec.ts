@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import NoteEditorWysiwyg from './components/NoteEditorWysiwyg.vue'
 
 // Opening a note in the live view must not save it reformatted. Milkdown
@@ -59,12 +59,13 @@ describe('NoteEditorWysiwyg keeps the source when nothing was edited', () => {
     const heading = wrapper.find('h1').element
     heading.textContent = 'B edited'
     heading.dispatchEvent(new Event('input', { bubbles: true }))
-    await listener()
 
+    // ProseMirror's DOM observer plus the listener's 200 ms debounce: under a
+    // loaded full run this takes longer than one fixed wait.
+    await vi.waitFor(() => expect(wrapper.emitted('update:content')?.length ?? 0).toBeGreaterThan(0), { timeout: 5000, interval: 100 })
     const emitted = wrapper.emitted('update:content') ?? []
-    expect(emitted.length).toBeGreaterThan(0)
     const last = String(emitted.at(-1)?.[0])
     expect(last.startsWith('---\ntitle: B\n---\n')).toBe(true)
     expect(last).toContain('B edited')
-  })
+  }, 15000)
 })
