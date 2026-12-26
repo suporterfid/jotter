@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — opening a note in Live no longer saves it reformatted — 2026-12-26
+
+- **Live view:** switching to a note fired a change with Milkdown's serialization (`*` bullets, padded tables), and the autosave wrote it although nothing was edited. On a GitHub store that meant a commit rewriting the file. The editor now compares with the serialization of the note as loaded and keeps the original text when they match. A real edit still rewrites the file's formatting (see `BACKLOG.md`).
+- **GitHub store:** a save whose bytes match the repository adds nothing to the journal, so no commit follows.
+
 ### Added — `jt ci:docker` — 2026-12-20
 
 - **`./scripts/jt.sh ci:docker`** and **`.\scripts\jt.ps1 ci:docker`** run `jt ci` inside a throwaway Docker-in-Docker runner (`docker/ci-runner/`) on a fresh clone of `HEAD` (`--allow-dirty` copies the working tree, without `.env`, `vendor/`, `node_modules/`, `dist/`). `dist/ci/` is written back; the runner container, its volume (every image, container and volume of the run) and its image are removed at the end, also on failure (`--keep-image` keeps the image). Proxy support: `HTTPS_PROXY`, `JT_CI_CA_BUNDLE`, `JT_CI_DOCKER_NETWORK`, and `JT_CI_REGISTRY_MIRROR` for a Docker Hub mirror.

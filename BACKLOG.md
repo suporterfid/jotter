@@ -205,6 +205,9 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 - ~~**WY.4 — Port comment-anchoring and history/restore off textarea coordinate hacks (#324, M, P3).**~~ **Shipped.** `getSelectionAnchorLine()` (exact ProseMirror position mapping); fixed a real restore-into-same-note-id bug affecting all view modes, not just Live.
 - ~~**WY.5 — Make "Live" the default view mode; keep raw source as an opt-in fallback (#325, M, P3).**~~ **Shipped — epic complete, resolves #263.** `viewMode` defaults to `'live'`; decided to keep `Preview` (not retire it) rather than cross into the toggle-removal non-goal below.
 
+- ~~**Opening a note in Live saved it reformatted.**~~ *Fixed 2026-12-26.* A note switch (`setMarkdown`) fired a change with Milkdown's serialization (`*` bullets, padded tables) and the autosave wrote it with no edit: on 2026-12-17 eight files of a GitHub-backed brain were rewritten this way. `NoteEditorWysiwyg` now compares with the serialization of the note as loaded and hands back the original text when they match; a GitHub store also skips a save whose bytes match the repository.
+- **A real edit in Live still rewrites the whole file's formatting (P3).** Bullets become `*`, tables get padded, as WY.1's known list/table cosmetic gaps say. Options: set the stringify options (bullet `-`, no table alignment) to shrink the diff, or patch only the changed blocks into the source.
+
 Fully removing the Edit/Split/Preview toggle (the audit's literal D.6b ask) is deliberately not committed scope in WY.1–WY.5 — see the spec doc §6.
 
 ## Obsidian UI-parity gaps

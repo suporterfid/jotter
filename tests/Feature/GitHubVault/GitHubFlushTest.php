@@ -57,6 +57,23 @@ class GitHubFlushTest extends TestCase
         $this->assertSame("# Plan\n\nShip it.\n", $storage->readContents($this->workspace, 'ideas/plan.md'));
     }
 
+    public function test_saving_the_bytes_the_repository_already_holds_commits_nothing(): void
+    {
+        $storage = app(VaultStorage::class);
+        $storage->write($this->workspace, 'ideas/plan.md', "# Plan\n\nShip it.\n");
+        $this->artisan('vault:flush')->assertSuccessful();
+        $commits = count($this->github->log('acme/notes'));
+        $writes = $this->github->writeCount();
+
+        $storage->write($this->workspace, 'ideas/plan.md', "# Plan\n\nShip it.\n");
+
+        $this->assertSame(0, VaultJournalEntry::query()->whereNull('flushed_at')->count());
+        $this->artisan('vault:flush')->assertSuccessful();
+        $this->assertCount($commits, $this->github->log('acme/notes'));
+        $this->assertSame($writes, $this->github->writeCount());
+        $this->assertSame("# Plan\n\nShip it.\n", $storage->readContents($this->workspace, 'ideas/plan.md'));
+    }
+
     public function test_ten_edits_of_the_same_note_become_one_commit(): void
     {
         $storage = app(VaultStorage::class);
