@@ -24,9 +24,10 @@ import { roundTripMarkdown } from '../wysiwygRoundTrip'
  *   is still listed here: this harness parses raw markdown directly, and
  *   front-matter stripping is a NoteEditorWysiwyg.vue-level concern
  *   (frontMatterGuard.ts, WY.2/#322), not something Milkdown's parse itself
- *   handles. The bullet-marker and table-separator entries are cosmetic
- *   remark-stringify renormalizations, not missing native nodes — left as
- *   a "nice to have" for a future WY phase if it becomes a real complaint.
+ *   handles. The table-separator entry is a cosmetic remark-stringify
+ *   renormalization, not a missing native node. Bullets keep `-` since the
+ *   serializer is set to it (wysiwygSourceSplice.ts applyMarkdownStyle), and
+ *   the live editor only re-serializes the blocks an edit touched.
  */
 
 interface LosslessFixture {
@@ -116,20 +117,18 @@ const LOSSLESS_FIXTURES: LosslessFixture[] = [
     name: 'standalone external HTTPS embed URL (native node since CF.7)',
     markdown: 'https://www.youtube.com/embed/abc\n',
   },
+  {
+    name: 'unordered + nested task lists (`-` bullets, applyMarkdownStyle)',
+    markdown: '- [ ] parent\n  - [x] child done\n  - [ ] child open\n- [ ] sibling\n',
+  },
 ]
 
 const KNOWN_GAP_FIXTURES: KnownGapFixture[] = [
   {
-    name: 'unordered + nested task lists (bullet marker normalized - -> *)',
-    markdown: '- [ ] parent\n  - [x] child done\n  - [ ] child open\n- [ ] sibling\n',
-    actualOutput: '* [ ] parent\n  * [x] child done\n  * [ ] child open\n* [ ] sibling\n',
-    gap: 'Milkdown/remark-stringify normalizes every unordered bullet marker to `*` regardless of the source marker (`-`, `*`, or `+`). This is semantically lossless CommonMark (bullet character carries no meaning) but is NOT byte-identical, so it is tracked here rather than in LOSSLESS_FIXTURES. WY.3 should decide whether to configure remark-stringify to preserve `-` (Jotter\'s convention throughout this codebase) via a serializer option, since a note saved once through the WYSIWYG editor will otherwise rewrite every list in the file.',
-  },
-  {
     name: 'tables (header-separator row normalized --- -> -)',
     markdown: '| A | B |\n| --- | --- |\n| 1 | 2 |\n',
     actualOutput: '| A | B |\n| - | - |\n| 1 | 2 |\n',
-    gap: 'GFM table serialization shortens the separator row to the minimum valid width (`-` instead of `---`). Semantically identical CommonMark, not byte-identical. Same disposition as the bullet-marker gap above — cosmetic diff on every saved table, worth a serializer option in WY.3 if avoidable.',
+    gap: 'GFM table serialization shortens the separator row to the minimum valid width (`-` instead of `---`). Semantically identical CommonMark, not byte-identical. Cosmetic, and since the live editor re-serializes only the blocks an edit touched (wysiwygSourceSplice.ts), only an edited table is rewritten.',
   },
   {
     name: 'front matter',

@@ -6,6 +6,7 @@ import { embedNode } from './wysiwygNodes/embed'
 import { calloutNode } from './wysiwygNodes/callout'
 import { toggleNode } from './wysiwygNodes/toggle'
 import { externalEmbedNode } from './wysiwygNodes/externalEmbed'
+import { applyMarkdownStyle } from './wysiwygSourceSplice'
 
 /**
  * Parses markdown through Milkdown's commonmark+gfm presets (plus WY.3's
@@ -20,6 +21,7 @@ export async function roundTripMarkdown(markdown: string): Promise<string> {
     .config((ctx) => {
       ctx.set(rootCtx, document.createElement('div'))
       ctx.set(defaultValueCtx, markdown)
+      applyMarkdownStyle(ctx)
     })
     .use(commonmark)
     .use(gfm)

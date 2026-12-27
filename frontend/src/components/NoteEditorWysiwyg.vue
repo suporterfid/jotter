@@ -103,18 +103,13 @@ let frontMatter = splitFrontMatter(props.content).frontMatter
 // content prop updates as a direct echo of what we just emitted.
 let lastEmitted = props.content
 
-// The note as it was loaded, and how Milkdown serializes it. Milkdown
-// rewrites formatting on serialization (`*` bullets, padded tables), and
-// setMarkdown() on a note switch fires a change. Without this, opening a
-// note in the live view saved it reformatted, with no edit (plan v3.1 §10).
-// A serialization equal to the loaded one is not an edit: hand back the
-// original text so the parent sees no change.
-let source = props.content
-let pristine: string | null = null
-
+// The editor hands back the loaded body untouched when nothing was edited
+// (a note switch's setMarkdown() fires a change too), and only re-serializes
+// the edited blocks otherwise, so a note opened in the live view is never
+// saved reformatted (plan v3.1 §10).
 function emitMarkdown(markdown: string) {
   if (props.readonly) return
-  const full = markdown === pristine ? source : joinFrontMatter(frontMatter, markdown)
+  const full = joinFrontMatter(frontMatter, markdown)
   if (full === lastEmitted) return
   lastEmitted = full
   emit('update:content', full)
@@ -130,19 +125,16 @@ onMounted(async () => {
     (state) => emit('slash-query', state),
     (state) => { selectionFormat.value = state }
   )
-  pristine = handle.getMarkdown()
   if (props.readonly) rootEl.value.setAttribute('contenteditable', 'false')
 })
 
 watch(() => props.content, (newContent) => {
   if (newContent !== lastEmitted) {
     lastEmitted = newContent
-    source = newContent
     const split = splitFrontMatter(newContent)
     frontMatter = split.frontMatter
     if (handle) {
       handle.setMarkdown(split.body)
-      pristine = handle.getMarkdown()
     }
   }
 })

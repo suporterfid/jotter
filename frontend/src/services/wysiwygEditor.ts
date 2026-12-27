@@ -1,7 +1,7 @@
-import { Editor, commandsCtx, defaultValueCtx, editorViewCtx, rootCtx, serializerCtx } from '@milkdown/kit/core'
+import { Editor, commandsCtx, defaultValueCtx, editorViewCtx, parserCtx, remarkCtx, rootCtx, serializerCtx } from '@milkdown/kit/core'
 import type { CmdKey } from '@milkdown/kit/core'
 import { TextSelection } from '@milkdown/kit/prose/state'
-import type { MarkType } from '@milkdown/kit/prose/model'
+import type { MarkType, Node as ProseNode } from '@milkdown/kit/prose/model'
 import {
   commonmark,
   emphasisSchema,
@@ -19,6 +19,7 @@ import { embedNode } from './wysiwygNodes/embed'
 import { calloutNode } from './wysiwygNodes/callout'
 import { toggleNode } from './wysiwygNodes/toggle'
 import { externalEmbedNode } from './wysiwygNodes/externalEmbed'
+import { applyMarkdownStyle, changedBlocks, spliceBlocks, type BlockRange } from './wysiwygSourceSplice'
 
 export type ToggleableMark = 'bold' | 'italic' | 'strike' | 'code'
 
@@ -42,12 +43,6 @@ export interface SlashQuery {
 export interface WysiwygEditorHandle {
   /** Pushes external markdown into the editor (e.g. switching notes). */
   setMarkdown(markdown: string): void
-  /**
-   * The current document serialized back to markdown. Right after a load it
-   * tells how this editor would rewrite the source, so callers can tell a
-   * real edit from a formatting-only round trip.
-   */
-  getMarkdown(): string
   /** Inserts a raw markdown snippet at the current selection (slash menu). */
   insertMarkdown(markdown: string): void
   /** Replaces the `/query` text that triggered the slash menu with a block. */
@@ -71,8 +66,12 @@ export interface WysiwygEditorHandle {
 /**
  * Creates a Milkdown editor mounted on `root`, wired so every content change
  * (typing, paste, or an external setMarkdown() call) invokes onMarkdownChanged
- * with the freshly serialized markdown. CommonMark+GFM plus WY.3's (#323)
- * native nodes for [[wikilink]], ![[embed]], > [!NOTE] callouts, and
+ * with the new markdown. That markdown is the loaded source with only the
+ * changed top-level blocks re-serialized (wysiwygSourceSplice.ts), so an
+ * edit does not reformat the rest of the note, and a change that leaves the
+ * document as loaded hands back the source unchanged.
+ *
+ * CommonMark+GFM plus WY.3's (#323) native nodes for [[wikilink]], ![[embed]], > [!NOTE] callouts, and
  * <details>/<summary> toggles — each proven against the round-trip harness
  * in its own wysiwygNodes/__tests__ spec before being wired in here.
  *
@@ -98,9 +97,10 @@ export async function createWysiwygEditor(
     .config((ctx) => {
       ctx.set(rootCtx, root)
       ctx.set(defaultValueCtx, initialMarkdown)
+      applyMarkdownStyle(ctx)
       ctx.get(listenerCtx).markdownUpdated((_ctx, markdown, prevMarkdown) => {
         if (markdown !== prevMarkdown) {
-          onMarkdownChanged(markdown)
+          onMarkdownChanged(preserveSource())
         }
       })
     })
@@ -117,6 +117,71 @@ export async function createWysiwygEditor(
 
   const view = editor.ctx.get(editorViewCtx)
   let slashStartPos = -1
+
+  const serialize = (doc: ProseNode) => editor.ctx.get(serializerCtx)(doc)
+
+  // The markdown the editor's document was last loaded from or saved as,
+  // that document, and where each of its top-level blocks sits in the text
+  // (null when the blocks cannot be mapped one to one: then a change is
+  // saved as the full serialization).
+  let baseText: string
+  let baseDoc: ProseNode
+  let baseSerialized: string
+  let baseRanges: BlockRange[] | null
+
+  function blockRanges(text: string, doc: ProseNode): BlockRange[] | null {
+    try {
+      const remark = editor.ctx.get(remarkCtx)
+      // Some remark plugins read the source text from the file argument.
+      const tree = remark.runSync(remark.parse(text), text) as unknown as {
+        children: { position?: { start: { offset?: number }; end: { offset?: number } } }[]
+      }
+      if (tree.children.length !== doc.childCount) return null
+      const ranges: BlockRange[] = []
+      for (const child of tree.children) {
+        const start = child.position?.start.offset
+        const end = child.position?.end.offset
+        if (start === undefined || end === undefined) return null
+        ranges.push({ start, end })
+      }
+      return ranges
+    } catch {
+      return null
+    }
+  }
+
+  function rebase(text: string) {
+    baseText = text
+    baseDoc = view.state.doc
+    baseSerialized = serialize(baseDoc)
+    baseRanges = blockRanges(text, baseDoc)
+  }
+
+  rebase(initialMarkdown)
+
+  function splice(doc: ProseNode, serialized: string): string | null {
+    if (!baseRanges) return null
+    const change = changedBlocks(baseDoc, doc)
+    const blocks: ProseNode[] = []
+    for (let i = change.from; i < change.newTo; i++) blocks.push(doc.child(i))
+    const inserted = blocks.length > 0 ? serialize(doc.type.create(null, blocks)).replace(/\n+$/, '') : ''
+    const candidate = spliceBlocks(baseText, baseRanges, change, inserted)
+    try {
+      // Only keep the splice if it reads back as the edited document.
+      return serialize(editor.ctx.get(parserCtx)(candidate)) === serialized ? candidate : null
+    } catch {
+      return null
+    }
+  }
+
+  function preserveSource(): string {
+    const doc = view.state.doc
+    const serialized = serialize(doc)
+    if (doc.eq(baseDoc) || serialized === baseSerialized) return baseText
+    const markdown = splice(doc, serialized) ?? serialized
+    rebase(markdown)
+    return markdown
+  }
 
   function checkSlashTrigger() {
     if (!onSlashQuery) return
@@ -207,9 +272,7 @@ export async function createWysiwygEditor(
   return {
     setMarkdown(markdown: string) {
       editor.action(replaceAll(markdown))
-    },
-    getMarkdown() {
-      return editor.action((ctx) => ctx.get(serializerCtx)(ctx.get(editorViewCtx).state.doc))
+      rebase(markdown)
     },
     insertMarkdown(markdown: string) {
       editor.action(insert(markdown))

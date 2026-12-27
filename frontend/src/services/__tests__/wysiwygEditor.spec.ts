@@ -92,9 +92,8 @@ describe('createWysiwygEditor', () => {
     handle.insertBlockReplacingSlashQuery('- [ ] Task item')
     await new Promise((resolve) => setTimeout(resolve, 300))
 
-    // Bullet marker renormalized `-` -> `*` — WY.1's documented, cosmetic
-    // remark-stringify gap (wysiwygRoundTrip.spec.ts), not a bug here.
-    expect(changes.at(-1)?.trim()).toBe('* [ ] Task item')
+    // `-` bullets: the serializer style set by applyMarkdownStyle.
+    expect(changes.at(-1)?.trim()).toBe('- [ ] Task item')
 
     await handle.destroy()
   })

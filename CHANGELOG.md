@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — an edit in Live no longer rewrites the whole note — 2026-12-27
+
+- **Live view:** an edit re-serializes only the top-level blocks it touched (a heading, a paragraph, a list, a table). Every other block keeps its original text byte for byte, with the blank lines between blocks. Before, one edit saved the whole note in Milkdown's style (padded tables, `\*` escapes, `***` rules), so each save of a GitHub-backed note was a whole-file commit. The spliced text is parsed back before it is saved; if it does not read as the edited document, the full serialization is saved as before.
+- **Bullets:** Live writes `-` bullets, Jotter's convention, instead of `*`. An edited list keeps `-`; a `*` list that is not edited is not touched.
+
 ### Fixed — opening a note in Live no longer saves it reformatted — 2026-12-26
 
 - **Live view:** switching to a note fired a change with Milkdown's serialization (`*` bullets, padded tables), and the autosave wrote it although nothing was edited. On a GitHub store that meant a commit rewriting the file. The editor now compares with the serialization of the note as loaded and keeps the original text when they match. A real edit still rewrites the file's formatting (see `BACKLOG.md`).
