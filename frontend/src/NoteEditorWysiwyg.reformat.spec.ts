@@ -69,3 +69,54 @@ describe('NoteEditorWysiwyg keeps the source when nothing was edited', () => {
     expect(last).toContain('B edited')
   }, 15000)
 })
+
+// A real edit re-serializes only the blocks it touched. Before, one edit
+// saved the whole note in Milkdown's style (padded tables, `\*` escapes,
+// `***` rules), so every Live save of a Git-backed note was a whole-file diff.
+describe('NoteEditorWysiwyg keeps the untouched blocks of an edited note', () => {
+  const note = [
+    '---',
+    'title: C',
+    '---',
+    '# C',
+    '',
+    '* star bullet',
+    '* another',
+    '',
+    'Some __bold__ text, a_b_c and 2 * 3.',
+    '',
+    '---',
+    '',
+    '| Tag | Group |',
+    '|---|---|',
+    '| `tag:dev` | Dev |',
+    '| `tag:prod-core-long-name` | Core |',
+    '',
+    'Last paragraph.',
+    '',
+  ].join('\n')
+
+  async function editAndWait(wrapper: Awaited<ReturnType<typeof mountEditor>>, selector: string, text: string) {
+    const el = wrapper.findAll(selector).at(-1)!.element
+    el.textContent = text
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    await vi.waitFor(() => expect(wrapper.emitted('update:content')?.length ?? 0).toBeGreaterThan(0), { timeout: 5000, interval: 100 })
+    return String(wrapper.emitted('update:content')?.at(-1)?.[0])
+  }
+
+  it('changes only the edited heading', async () => {
+    const wrapper = await mountEditor(note)
+
+    const saved = await editAndWait(wrapper, 'h1', 'C edited')
+
+    expect(saved).toBe(note.replace('# C\n', '# C edited\n'))
+  }, 15000)
+
+  it('changes only the edited paragraph', async () => {
+    const wrapper = await mountEditor(note)
+
+    const saved = await editAndWait(wrapper, 'p', 'Last paragraph, edited.')
+
+    expect(saved).toBe(note.replace('Last paragraph.', 'Last paragraph, edited.'))
+  }, 15000)
+})
