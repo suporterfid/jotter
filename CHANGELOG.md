@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — opening a note in Live no longer saves it reformatted — 2026-12-26
+
+- **Live view:** switching to a note fired a change with Milkdown's serialization (`*` bullets, padded tables), and the autosave wrote it although nothing was edited. On a GitHub store that meant a commit rewriting the file. The editor now compares with the serialization of the note as loaded and keeps the original text when they match. A real edit still rewrites the file's formatting (see `BACKLOG.md`).
+- **GitHub store:** a save whose bytes match the repository adds nothing to the journal, so no commit follows.
+
 ### Security — Composer advisories of 21 Dec 2026 — 2026-12-26
 
 - **phpseclib/phpseclib** 3.0.59 → 3.0.60: 13 advisories, one critical (X509 AIA caIssuers certificate trusted without CA checks) and four high (RSA/DSA key size, ASN.1 nesting, SSH agent channel, SFTP local file name). Pulled in by `jumbojett/openid-connect-php`.

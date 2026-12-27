@@ -42,6 +42,12 @@ export interface SlashQuery {
 export interface WysiwygEditorHandle {
   /** Pushes external markdown into the editor (e.g. switching notes). */
   setMarkdown(markdown: string): void
+  /**
+   * The current document serialized back to markdown. Right after a load it
+   * tells how this editor would rewrite the source, so callers can tell a
+   * real edit from a formatting-only round trip.
+   */
+  getMarkdown(): string
   /** Inserts a raw markdown snippet at the current selection (slash menu). */
   insertMarkdown(markdown: string): void
   /** Replaces the `/query` text that triggered the slash menu with a block. */
@@ -201,6 +207,9 @@ export async function createWysiwygEditor(
   return {
     setMarkdown(markdown: string) {
       editor.action(replaceAll(markdown))
+    },
+    getMarkdown() {
+      return editor.action((ctx) => ctx.get(serializerCtx)(ctx.get(editorViewCtx).state.doc))
     },
     insertMarkdown(markdown: string) {
       editor.action(insert(markdown))

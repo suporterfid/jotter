@@ -155,6 +155,12 @@ final class GitHubVaultStore implements VaultStore
                 throw new StoreVersionConflict($path, $expectedVersion === '' ? null : $expectedVersion, $current);
             }
 
+            $open = $this->openRow($path);
+            if ($open === null && $current === $gitSha) {
+                // Same bytes as the repository already holds: nothing to commit.
+                return new StoreEntry($path, strlen($contents), $gitSha, time());
+            }
+
             $attributes = [
                 'op' => VaultJournalEntry::WRITE,
                 'content' => $contents,
@@ -164,7 +170,6 @@ final class GitHubVaultStore implements VaultStore
                 ...$this->actorColumns(),
             ];
 
-            $open = $this->openRow($path);
             if ($open !== null) {
                 // Coalescing (§5.2): the first row's base_version is kept, it detects conflicts.
                 $open->forceFill($attributes)->save();
