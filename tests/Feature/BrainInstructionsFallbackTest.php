@@ -109,6 +109,7 @@ final class BrainInstructionsFallbackTest extends TestCase
         $this->assertTrue($writer['write_access']['can_write']);
         $this->assertSame([['glob' => 'inbox/hermes/**', 'ops' => ['create', 'append']]], $writer['write_access']['write_paths']);
         $this->assertContains('_brain/', $writer['write_access']['protected_folders']);
+        $this->assertSame(['AGENTS.md', 'README.md'], $writer['write_access']['protected_files']);
 
         $reader = $this->context($this->token());
         $this->assertFalse($reader['write_access']['can_write']);

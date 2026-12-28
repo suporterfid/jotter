@@ -223,6 +223,8 @@ return [
             'calls_per_minute' => (int) env('JOTTER_MCP_CALLS_PER_MINUTE', 120),
             'writes_per_minute' => (int) env('JOTTER_MCP_WRITES_PER_MINUTE', 30),
             'writes_per_day' => (int) env('JOTTER_MCP_WRITES_PER_DAY', 500),
+            // Per IP address: requests without a valid token or from a foreign Origin.
+            'rejected_per_minute' => (int) env('JOTTER_MCP_REJECTED_PER_MINUTE', 30),
         ],
         'allowed_origins' => array_values(array_filter(array_map(
             static fn (string $origin): string => rtrim(trim($origin), '/'),

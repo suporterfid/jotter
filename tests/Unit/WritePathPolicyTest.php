@@ -35,6 +35,10 @@ final class WritePathPolicyTest extends TestCase
             '**/ matches nested folders' => ['projetos/**/estado.md', 'projetos/x/y/estado.md', 'update', true],
             'non markdown refused' => ['inbox/{client}/**', 'inbox/hermes/script.php', 'create', false],
             'protected folder refused even if a glob matches' => ['_brain/**', '_brain/instructions.md', 'update', false],
+            'protected folder in another case' => ['_Brain/**', '_Brain/instructions.md', 'update', false],
+            'root AGENTS.md refused even if a glob matches' => ['AGENTS.md', 'AGENTS.md', 'update', false],
+            'root README.md in another case' => ['readme.md', 'readme.md', 'append', false],
+            'README.md inside a folder' => ['projetos/**', 'projetos/README.md', 'create', true],
             'regex chars are literal' => ['notes/a+b.md', 'notes/aab.md', 'create', false],
             'whole path must match' => ['inbox/{client}/**', 'x/inbox/hermes/n.md', 'create', false],
         ];

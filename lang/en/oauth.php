@@ -10,7 +10,7 @@ return [
     'scope_read' => 'Read and search notes',
     'scope_write' => 'Write notes, only inside the paths below',
     'write_paths' => 'Write paths (one per line, "glob:operations")',
-    'write_paths_help' => '{client} is replaced by the slug below; ** crosses folders. _brain/, .trash/, _resources/ and _templates/ are never writable. Operations: create, append, update.',
+    'write_paths_help' => '{client} is replaced by the slug below; ** crosses folders. _brain/, .trash/, _resources/, _templates/, and the root AGENTS.md and README.md are never writable. Operations: create, append, update.',
     'client_slug' => 'Client slug (used for {client} and in the audit log)',
     'expires' => 'Access valid for',
     'expiry' => ['30d' => '30 days', '90d' => '90 days', '180d' => '180 days', '1y' => '1 year', 'never' => 'Until I revoke it'],

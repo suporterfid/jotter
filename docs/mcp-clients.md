@@ -61,7 +61,7 @@ an administrator must list their workspaces explicitly.
 
 Write paths are globs relative to the vault: `**` crosses folders, `*` and `?` stay in
 one folder, `{client}` is the client slug. `_brain/`, `.trash/`, `_resources/`,
-`_templates/`, and `.obsidian/` are never writable.
+`_templates/`, `.obsidian/`, and the root `AGENTS.md` and `README.md` are never writable.
 
 Replace `https://brain.example.com` and `jt_mkt_…` below with your host and token.
 
@@ -153,7 +153,8 @@ as `00-contexto/` … `70-testes/`), one instance can serve all of them (epic #4
    The top-level folder of a write path must be literal (`**` alone is refused), so list
    the brain's folders the agent may touch, one `--write-path` each; the same paths apply
    to every workspace of the token. `update` always needs `expected_sha256` from
-   `read_note`. `_brain/`, `.trash/`, `_resources/`, `_templates/` and `.obsidian/` stay
+   `read_note`. `_brain/`, `.trash/`, `_resources/`, `_templates/`, `.obsidian/` and the root
+   `AGENTS.md` and `README.md` stay
    unwritable whatever the paths say, and only `.md` files can be written, so
    `.githooks/` and `.gitignore` are safe. Start with `inbox/**:create,append` alone
    while you watch what an agent does.

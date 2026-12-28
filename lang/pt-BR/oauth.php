@@ -10,7 +10,7 @@ return [
     'scope_read' => 'Ler e buscar notas',
     'scope_write' => 'Escrever notas, só dentro dos caminhos abaixo',
     'write_paths' => 'Caminhos de escrita (um por linha, "glob:operações")',
-    'write_paths_help' => '{client} vira o identificador abaixo; ** atravessa pastas. _brain/, .trash/, _resources/ e _templates/ nunca aceitam escrita. Operações: create, append, update.',
+    'write_paths_help' => '{client} vira o identificador abaixo; ** atravessa pastas. _brain/, .trash/, _resources/, _templates/ e os arquivos AGENTS.md e README.md da raiz nunca aceitam escrita. Operações: create, append, update.',
     'client_slug' => 'Identificador do cliente (usado em {client} e na auditoria)',
     'expires' => 'Acesso válido por',
     'expiry' => ['30d' => '30 dias', '90d' => '90 dias', '180d' => '180 dias', '1y' => '1 ano', 'never' => 'Até eu revogar'],

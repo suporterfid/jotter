@@ -7,8 +7,8 @@ use App\Domain\Auth\MachineTokenOptions;
 
 /**
  * Decides whether a credential may perform a write operation on a vault path,
- * using the token's `write_paths` (`{glob, ops}`) and the folders no credential
- * may ever write (decision D7).
+ * using the token's `write_paths` (`{glob, ops}`) and the folders and
+ * root files no credential may ever write (decision D7).
  *
  * Globs are matched with our own translation, not fnmatch(): `**` crosses
  * folders, `*` and `?` stay inside one path segment, and `{client}` is the
@@ -37,11 +37,17 @@ final class WritePathPolicy
         return false;
     }
 
+    /** Compared without case: a case-insensitive disk opens `agents.md` as `AGENTS.md`. */
     public static function isProtected(string $relativePath): bool
     {
         $path = ltrim($relativePath, '/');
         foreach (MachineTokenOptions::FORBIDDEN_WRITE_PREFIXES as $prefix) {
-            if (str_starts_with($path.'/', $prefix) || str_starts_with($path, $prefix)) {
+            if (stripos($path.'/', $prefix) === 0) {
+                return true;
+            }
+        }
+        foreach (MachineTokenOptions::FORBIDDEN_WRITE_FILES as $file) {
+            if (strcasecmp($path, $file) === 0) {
                 return true;
             }
         }

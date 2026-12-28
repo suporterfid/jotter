@@ -6,6 +6,7 @@ use App\Domain\Auth\MachineTokenIssuer;
 use App\Domain\Auth\MachineTokenOptions;
 use App\Domain\Vault\VaultStorage;
 use App\Models\AuditLog;
+use App\Models\MachineToken;
 use App\Models\Membership;
 use App\Models\NoteAclEntry;
 use App\Models\NoteRevision;
@@ -155,6 +156,30 @@ final class McpWriteToolsTest extends TestCase
         $this->assertFileDoesNotExist($this->file('_brain/instructions.md'));
         $this->assertFileDoesNotExist(dirname($this->vaultRoot).'/outside.md');
         $this->assertSame(0, AuditLog::query()->where('event', 'mcp.note_written')->count());
+    }
+
+    public function test_an_existing_token_cannot_write_the_root_instruction_files(): void
+    {
+        $plain = $this->token();
+        // Issued before the rule existed: such a path is refused on issue today.
+        MachineToken::query()->where('token_hash', MachineToken::hashToken($plain))->sole()
+            ->forceFill(['write_paths' => [
+                ['glob' => 'AGENTS.md', 'ops' => ['create', 'append', 'update']],
+                ['glob' => 'README.md', 'ops' => ['append']],
+                ['glob' => 'projetos/**', 'ops' => ['create']],
+            ]])->save();
+        app(VaultStorage::class)->write($this->workspace, 'AGENTS.md', "# Rules\n");
+
+        $this->tool($plain, 'update_note', ['path' => 'AGENTS.md', 'content' => 'x', 'expected_sha256' => hash('sha256', "# Rules\n")])
+            ->assertOk()->assertJsonPath('result.isError', true);
+        foreach (['./AGENTS.md', 'README.md'] as $path) {
+            $this->tool($plain, 'append_to_note', ['path' => $path, 'content' => 'x'])->assertOk()->assertJsonPath('result.isError', true);
+        }
+        $this->assertSame("# Rules\n", file_get_contents($this->file('AGENTS.md')));
+        $this->assertFileDoesNotExist($this->file('README.md'));
+
+        $this->tool($plain, 'create_note', ['path' => 'projetos/README.md', 'content' => 'ok'])
+            ->assertOk()->assertJsonMissingPath('result.isError');
     }
 
     public function test_append_to_note_creates_the_daily_note_then_appends_and_honours_idempotency(): void

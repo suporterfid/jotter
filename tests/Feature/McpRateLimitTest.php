@@ -57,6 +57,33 @@ final class McpRateLimitTest extends TestCase
         $this->assertSame('calls_per_minute', $log->metadata['limit']);
     }
 
+    public function test_refused_requests_are_limited_per_address_and_stop_writing_audit_rows(): void
+    {
+        config(['jotter.mcp.rate_limits.rejected_per_minute' => 3]);
+        $this->token('jt_mkt_rate_v');
+
+        $this->ping('jt_mkt_wrong', 1)->assertStatus(401);
+        $this->ping('jt_mkt_wrong', 2)->assertStatus(401)->assertHeader('WWW-Authenticate');
+        $this->withHeader('Origin', 'https://evil.example')->ping('jt_mkt_rate_v', 3)->assertStatus(403);
+        $this->flushHeaders();
+
+        for ($i = 4; $i <= 8; $i++) {
+            $limited = $this->ping('jt_mkt_wrong', $i)->assertStatus(429);
+            $this->assertGreaterThanOrEqual(1, (int) $limited->headers->get('Retry-After'));
+        }
+        $this->assertSame(2, AuditLog::query()->where('event', 'mcp.auth_failed')->count());
+        $this->assertSame(1, AuditLog::query()->where('event', 'mcp.origin_rejected')->count());
+        $this->assertSame('rejected_per_minute', AuditLog::query()->where('event', 'mcp.rate_limited')->sole()->metadata['limit']);
+
+        // A valid token works from the limited address; another address has its own budget.
+        $this->ping('jt_mkt_rate_v', 9)->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->ping('jt_mkt_wrong', 10)->assertStatus(401);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->travel(61)->seconds();
+        $this->ping('jt_mkt_wrong', 11)->assertStatus(401);
+    }
+
     public function test_notifications_do_not_consume_the_call_budget(): void
     {
         config(['jotter.mcp.rate_limits.calls_per_minute' => 2]);
