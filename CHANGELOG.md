@@ -4,6 +4,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — a search quality test with 30 Portuguese questions — 2026-12-28
+
+- **`SearchQualityTest`** runs 30 questions over 38 fictional notes and fails when fewer of them find the right note or show the answer in the snippet. Today 21 find it first and 26 in the first five, all 26 with the answer in the snippet; the search before the 28 Dec fix scores 16, 23 and 9 on the same set. No change to the application.
+
 ### Security — MCP: refused requests limited per IP, root instruction files protected — 2026-12-28
 
 - **Refused requests:** a request without a valid token, or from a foreign `Origin`, wrote one audit row each time with no limit. An IP address now gets 30 per minute (`JOTTER_MCP_REJECTED_PER_MINUTE`), then 429 with `Retry-After` and no more rows. Valid tokens are not affected, even from the same address.
