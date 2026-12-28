@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Quota\WorkspaceQuota;
 use App\Models\Workspace;
 use Illuminate\Console\Command;
@@ -12,6 +13,8 @@ use Illuminate\Console\Command;
  */
 final class WorkspaceStorageCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'workspace:storage
         {workspace? : Workspace slug or id (default: all)}
         {--measure : Re-measure the vaults on disk}
@@ -59,7 +62,7 @@ final class WorkspaceStorageCommand extends Command
         }
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($rows, JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($rows, JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Backup\InstanceBackup;
 use App\Domain\Privacy\ErasureLog;
 use Illuminate\Console\Command;
@@ -14,6 +15,8 @@ use RuntimeException;
  */
 final class JotterRestoreCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'jotter:restore
         {archive : Path to a jotter-backup-*.zip, or *.zip.enc (decrypted with JOTTER_BACKUP_KEY or JOTTER_BACKUP_PREVIOUS_KEYS)}
         {--vault-root= : Put each vault under this folder (keeps its folder name) and update vault paths}
@@ -94,7 +97,7 @@ final class JotterRestoreCommand extends Command
         }
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($result + ['erasure_log_missing' => $logMissing], JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($result + ['erasure_log_missing' => $logMissing], JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

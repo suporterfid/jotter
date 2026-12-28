@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
 use App\Domain\OAuth\OAuthServer;
@@ -18,6 +19,8 @@ use Illuminate\Support\Str;
  */
 final class OAuthClientCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'oauth:client
                             {name? : Name shown on the consent screen, e.g. "Gemini Enterprise"}
                             {redirect_uri?* : Exact redirect URI(s), e.g. https://vertexaisearch.cloud.google.com/oauth-redirect}
@@ -82,7 +85,7 @@ final class OAuthClientCommand extends Command
         ];
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($form + ['name' => $client->name, 'redirect_uris' => $uris], JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($form + ['name' => $client->name, 'redirect_uris' => $uris], JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
@@ -109,7 +112,7 @@ final class OAuthClientCommand extends Command
         ])->all();
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($rows, JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($rows, JSON_UNESCAPED_SLASHES));
         } elseif ($rows === []) {
             $this->info('No operator-created OAuth clients.');
         } else {

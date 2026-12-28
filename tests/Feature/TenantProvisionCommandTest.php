@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Provisioning\TemplatePack;
+use App\Domain\Provisioning\TenantProvisioner;
+use App\Domain\Vault\VaultRootGuard;
 use App\Mail\WelcomeEmail;
 use App\Models\AuditLog;
 use App\Models\Membership;
@@ -73,6 +76,42 @@ final class TenantProvisionCommandTest extends TestCase
         $this->assertSame(0, Artisan::call('tenant:provision', $options, $output));
 
         return json_decode($output->fetch(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Symfony's console formatter reads `\<` and `<info>` as markup. A generated
+     * password may hold them, and so may a name.
+     */
+    private function useGeneratedPassword(string $password): void
+    {
+        $this->app->bind(TenantProvisioner::class, fn ($app): TenantProvisioner => new TenantProvisioner(
+            $app->make(VaultRootGuard::class),
+            $app->make(TemplatePack::class),
+            passwordGenerator: static fn (): string => $password,
+        ));
+    }
+
+    public function test_json_output_keeps_a_password_and_a_name_that_look_like_console_markup(): void
+    {
+        $password = 'aB3\\<x\\>y</>z<info>9!';
+        $this->useGeneratedPassword($password);
+
+        $report = $this->runProvision($this->provisionOptions(['--tenant-name' => 'Acme <info>\\<Ltda\\>']));
+
+        $this->assertSame($password, $report['admin']['password']);
+        $this->assertSame('Acme <info>\\<Ltda\\>', $report['tenant']['name']);
+        $this->assertTrue(Hash::check($report['admin']['password'], User::query()->where('email', 'owner@acme.example')->firstOrFail()->password));
+    }
+
+    public function test_text_output_prints_the_password_exactly_as_stored(): void
+    {
+        $password = 'aB3\\<x\\>y</>z<info>9!';
+        $this->useGeneratedPassword($password);
+
+        $output = new BufferedOutput;
+        $this->assertSame(0, Artisan::call('tenant:provision', $this->provisionOptions(['--json' => false]), $output));
+
+        $this->assertStringContainsString($password, $output->fetch());
     }
 
     public function test_provision_creates_everything_and_prints_the_password_once(): void

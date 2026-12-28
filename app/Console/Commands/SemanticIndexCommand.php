@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Semantic\SemanticIndexer;
 use App\Models\Workspace;
 use Illuminate\Console\Command;
@@ -13,6 +14,8 @@ use Illuminate\Console\Command;
  */
 final class SemanticIndexCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'semantic:index
         {--workspace= : Workspace slug or id (required with --enable / --disable)}
         {--enable : Opt the workspace in: its note text will be sent to the embedding provider}
@@ -66,7 +69,7 @@ final class SemanticIndexCommand extends Command
         $stats = $indexer->run(max(1, (int) $this->option('limit')), $workspace);
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($stats));
+            $this->rawLine((string) json_encode($stats));
         } else {
             $this->line(sprintf('indexed %d note(s), %d chunk(s); %d pending; %d removed.', $stats['indexed'], $stats['chunks'], $stats['pending'], $stats['removed']));
             if ($stats['error'] !== null) {

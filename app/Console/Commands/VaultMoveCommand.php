@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Vault\Move\VaultMoveRefused;
 use App\Domain\Vault\Move\VaultMover;
 use App\Models\TenantVaultStore;
@@ -16,6 +17,8 @@ use Illuminate\Console\Command;
  */
 final class VaultMoveCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'vault:move
         {workspace : Workspace slug or id}
         {--to= : Destination vault store id (see the tenant Storage screen)}
@@ -86,7 +89,7 @@ final class VaultMoveCommand extends Command
     {
         $data = $move->toApiArray();
         if ($this->option('json')) {
-            $this->line((string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
             $this->info(sprintf('Move #%d: %s, %d/%d files (%d%%).', $data['id'], $data['status'], $data['files_copied'], $data['files_total'], $data['percent']));
             if ($data['error']) {

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Provisioning\TemplatePack;
+use App\Domain\Provisioning\TenantProvisioner;
+use App\Domain\Vault\VaultRootGuard;
 use App\Models\Membership;
 use App\Models\Tenant;
 use App\Models\User;
@@ -81,6 +84,23 @@ final class JotterInstallCommandTest extends TestCase
         $this->assertStringNotContainsString($password, $output, 'The password goes only to the file.');
         $this->assertStringContainsString('* * * * * '.PHP_BINARY.' '.base_path('artisan').' schedule:run', $output);
         $this->assertStringContainsString('First organization and administrator', $output);
+    }
+
+    public function test_the_printed_password_is_exactly_the_stored_one(): void
+    {
+        // Symfony's console formatter would print `\<` as `<` and drop `<info>`.
+        $password = 'aB3\\<x\\>y</>z<info>9!';
+        $this->app->bind(TenantProvisioner::class, fn ($app): TenantProvisioner => new TenantProvisioner(
+            $app->make(VaultRootGuard::class),
+            $app->make(TemplatePack::class),
+            passwordGenerator: static fn (): string => $password,
+        ));
+
+        [$exit, $output] = $this->install(['--admin-email' => 'owner@example.com']);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertTrue(Hash::check($password, User::query()->sole()->password));
+        $this->assertStringContainsString($password, $output);
     }
 
     public function test_running_it_again_creates_nothing_and_an_existing_admin_keeps_the_password(): void

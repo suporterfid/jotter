@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Backup\BackupCipher;
 use App\Domain\Backup\InstanceBackup;
 use Illuminate\Console\Command;
@@ -13,6 +14,8 @@ use RuntimeException;
  */
 final class JotterBackupCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'jotter:backup
         {--to= : Output ZIP (default: JOTTER_BACKUP_PATH/jotter-backup-<timestamp>.zip)}
         {--keep= : Archives to keep in the default folder (default: JOTTER_BACKUP_KEEP, 7)}
@@ -56,7 +59,7 @@ final class JotterBackupCommand extends Command
         $deleted = $this->option('to') ? [] : $backup->prune($directory, (int) ($this->option('keep') ?? config('jotter.backup.keep', 7)));
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($summary + ['pruned' => $deleted], JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($summary + ['pruned' => $deleted], JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
