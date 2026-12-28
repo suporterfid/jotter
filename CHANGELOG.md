@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — search finds short terms and shows the right passage — 2026-12-28
+
+- **Short terms and versions:** `R2`, `IA` or `v1.9` found nothing, because the FULLTEXT index skips words under three characters. Those terms are now looked up in the text as whole words (up to five per query), in the app's search and in the MCP tools `search_notes`, `search` and the `semantic_search` fallback.
+- **Snippets:** the snippet is the passage with the most query terms, ignoring function words and accents. Before, one letter of a question ("o que foi decidido…") could match the title and hide the answer.
+- **Results** carry `updated_at`, so an agent can tell an old note from a current one.
+- **MCP:** `search_notes` accepts `limit` (at most 50) and returns 20 results by default instead of 50. `list_notes` accepts `folder` and `after_id`; before, notes past the first 100 could not be listed.
+
 ### Security — Composer advisories of 28 Dec 2026 — 2026-12-28
 
 - **egulias/email-validator** 4.0.5 → 4.0.7: two high advisories (SMTP command injection through a quoted local part, quadratic CPU use on long Unicode domains).

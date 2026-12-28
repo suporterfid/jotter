@@ -144,6 +144,61 @@ class WorkspaceSearchTest extends TestCase
         $this->assertEquals($note1->id, $responseCombo->json('data.0.id'));
     }
 
+    public function test_search_finds_terms_the_fulltext_index_leaves_out(): void
+    {
+        $workspace = $this->makeWorkspace('short-terms');
+        $storage = new VaultStorage;
+        $storage->write($workspace, 'r2.md', "# Vault\nValidar no R2 antes de anunciar.\n");
+        $storage->write($workspace, 'ia.md', "# Regras\nA IA grava somente no inbox.\n");
+        $storage->write($workspace, 'versao.md', "# Entrega\nPublicada a v1.9 hoje.\n");
+        $storage->write($workspace, 'outros.md', "# Dia social\nCR2032, v1.95 e v1x9 na farmacia.\n");
+
+        foreach (['R2' => 'r2.md', 'IA' => 'ia.md', 'ia' => 'ia.md', 'v1.9' => 'versao.md', '(R2)?' => 'r2.md'] as $query => $path) {
+            $this->assertSame([$path], $this->searchPaths($workspace, $query), $query);
+        }
+
+        // Mixed with indexed words, and function words alone retrieve nothing extra.
+        $this->assertSame('r2.md', $this->searchPaths($workspace, 'validar o R2')[0]);
+        $this->assertSame(['ia.md'], $this->searchPaths($workspace, 'o que a IA faz'));
+        $this->assertSame([], $this->searchPaths($workspace, '100% _ \\'));
+    }
+
+    public function test_short_term_search_survives_a_large_note_and_respects_the_workspace(): void
+    {
+        $workspace = $this->makeWorkspace('large');
+        $other = $this->makeWorkspace('large-other');
+        $storage = new VaultStorage;
+        $storage->write($workspace, 'grande.md', "# Grande\n".str_repeat('dia social com varias linhas de texto ', 25000)."\nFim com IA.\n");
+        $storage->write($other, 'alheia.md', "# Alheia\nOutra IA.\n");
+
+        $this->assertSame(['grande.md'], $this->searchPaths($workspace, 'IA'));
+    }
+
+    public function test_snippet_shows_the_passage_that_answers_a_long_question(): void
+    {
+        $workspace = $this->makeWorkspace('question');
+        $storage = new VaultStorage;
+        $storage->write(
+            $workspace,
+            'plano.md',
+            "---\ntitle: Plano comercial\n---\n".'A cobrança aparece aqui. '.str_repeat('Texto de abertura sem relação com o assunto. ', 12).'Foi decidido: a cobrança será mensal, por empresa.',
+        );
+
+        foreach (['o que foi decidido sobre a cobrança', 'o que foi decidido sobre a cobranca'] as $question) {
+            $response = $this->getJson("/api/workspaces/{$workspace->id}/search?q=".urlencode($question))->assertOk();
+            $this->assertStringContainsString('cobrança será mensal', $response->json('data.0.snippet'));
+            $this->assertNotNull($response->json('data.0.updated_at'));
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function searchPaths(Workspace $workspace, string $query): array
+    {
+        return array_column($this->getJson("/api/workspaces/{$workspace->id}/search?q=".urlencode($query))->assertOk()->json('data'), 'path');
+    }
+
     private function makeWorkspace(string $suffix): Workspace
     {
         $tenant = Tenant::query()->create([

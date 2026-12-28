@@ -13,6 +13,7 @@ use App\Domain\Mcp\McpNoteWriter;
 use App\Domain\Mcp\McpWriteResult;
 use App\Domain\Mcp\McpRateLimiter;
 use App\Domain\Mcp\McpToolCatalog;
+use App\Domain\Search\SearchCriteria;
 use App\Domain\Search\WorkspaceSearch;
 use App\Domain\Vault\VaultStorage;
 use App\Models\Note;
@@ -234,8 +235,12 @@ final class McpController extends Controller
     private function listNotes(AuthenticatedSubject $subject, int $workspaceId, array $args, mixed $id): JsonResponse
     {
         $limit = max(1, min((int) ($args['limit'] ?? 50), 100));
+        $afterId = max(0, (int) ($args['after_id'] ?? 0));
+        $folder = trim((string) ($args['folder'] ?? ''), "/ \t\n");
         $notes = $this->noteAccess->scopeVisible(Note::query(), $subject, $workspaceId)
             ->select(['id', 'workspace_id', 'path', 'title', 'updated_at'])
+            ->when($afterId > 0, static fn ($query) => $query->where('notes.id', '>', $afterId))
+            ->when($folder !== '', static fn ($query) => $query->where('notes.path', 'like', addcslashes($folder, '\\%_').'/%'))
             ->orderBy('id')
             ->limit($limit)
             ->get();
@@ -361,7 +366,8 @@ final class McpController extends Controller
     private function searchNotes(AuthenticatedSubject $subject, Workspace $workspace, array $args, mixed $id): JsonResponse
     {
         $query = (string) ($args['query'] ?? '');
-        $results = app(WorkspaceSearch::class)->search($workspace, $query, $subject);
+        $limit = max(1, min((int) ($args['limit'] ?? 20), 50));
+        $results = app(WorkspaceSearch::class)->search($workspace, new SearchCriteria(query: $query, perPage: $limit), $subject);
 
         return $this->toolText($id, $results);
     }
