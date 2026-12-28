@@ -61,24 +61,24 @@ final class McpController extends Controller
     public function handle(Request $request): JsonResponse|Response
     {
         if (! $this->originAllowed($request)) {
-            $this->auditRecorder->record(
-                event: AuditEvent::MCP_ORIGIN_REJECTED,
-                metadata: ['ip' => $request->ip(), 'origin' => mb_substr((string) $request->header('Origin'), 0, 255)]
+            return $this->reject(
+                $request,
+                AuditEvent::MCP_ORIGIN_REJECTED,
+                ['origin' => mb_substr((string) $request->header('Origin'), 0, 255)],
+                fn (): JsonResponse => $this->error($request->input('id'), -32003, 'Origin not allowed', 403),
             );
-
-            return $this->error($request->input('id'), -32003, 'Origin not allowed', 403);
         }
 
         $subject = $this->identityProvider->resolveIdentity($request);
 
         if (! $subject) {
-            $this->auditRecorder->record(
-                event: AuditEvent::MCP_AUTH_FAILED,
-                metadata: ['ip' => $request->ip()]
+            return $this->reject(
+                $request,
+                AuditEvent::MCP_AUTH_FAILED,
+                [],
+                fn (): JsonResponse => $this->error($request->input('id'), -32001, 'Unauthorized machine token', 401)
+                    ->header('WWW-Authenticate', $this->bearerChallenge()),
             );
-
-            return $this->error($request->input('id'), -32001, 'Unauthorized machine token', 401)
-                ->header('WWW-Authenticate', $this->bearerChallenge());
         }
 
         if (($subject->attributes['auth_method'] ?? null) === 'grandpasson_service_token'
@@ -111,8 +111,7 @@ final class McpController extends Controller
                 metadata: ($subject->credential?->auditMetadata() ?? []) + ['method' => $method, 'limit' => 'calls_per_minute'],
             );
 
-            return $this->error($id, -32000, 'Rate limit exceeded; retry after '.$retryAfter.' seconds', 429)
-                ->header('Retry-After', (string) $retryAfter);
+            return $this->rateLimited($id, $retryAfter);
         }
 
         $metadata = ['method' => $method];
@@ -135,6 +134,40 @@ final class McpController extends Controller
             'prompts/list' => $this->result($id, ['prompts' => []]),
             default => $this->error($id, -32601, 'Method not found', 404),
         };
+    }
+
+    /**
+     * Refuses a request that has no known caller. Each refusal writes an audit
+     * row, so an address gets a number of them per minute and then 429 without
+     * one. A valid token is resolved first and never reaches this limit, even
+     * from the same address.
+     *
+     * @param array<string, string> $metadata
+     * @param callable(): JsonResponse $response
+     */
+    private function reject(Request $request, AuditEvent $event, array $metadata, callable $response): JsonResponse
+    {
+        $ip = (string) $request->ip();
+        $retryAfter = $this->rateLimiter->rejectedRetryAfter($ip);
+        if ($retryAfter !== null) {
+            return $this->rateLimited($request->input('id'), $retryAfter);
+        }
+
+        $this->auditRecorder->record(event: $event, metadata: ['ip' => $ip] + $metadata);
+        if ($this->rateLimiter->hitRejected($ip)) {
+            $this->auditRecorder->record(
+                event: AuditEvent::MCP_RATE_LIMITED,
+                metadata: ['ip' => $ip, 'limit' => 'rejected_per_minute'],
+            );
+        }
+
+        return $response();
+    }
+
+    private function rateLimited(mixed $id, int $retryAfter): JsonResponse
+    {
+        return $this->error($id, -32000, 'Rate limit exceeded; retry after '.$retryAfter.' seconds', 429)
+            ->header('Retry-After', (string) $retryAfter);
     }
 
     private function initialize(Request $request, AuthenticatedSubject $subject, mixed $id): JsonResponse

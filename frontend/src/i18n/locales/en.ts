@@ -712,7 +712,7 @@ export default {
       api_write: "write through the REST API and WebDAV",
     },
     mcpWritePaths: "Write paths",
-    mcpWritePathsHelp: "Glob relative to the vault root; ** crosses folders, {client} is the client slug. _brain/, .trash/, _resources/ and _templates/ are never writable.",
+    mcpWritePathsHelp: "Glob relative to the vault root; ** crosses folders, {client} is the client slug. _brain/, .trash/, _resources/, _templates/, and the root AGENTS.md and README.md are never writable.",
     mcpWritePathGlob: "Path glob",
     mcpAddWritePath: "Add path",
     mcpRemove: "Remove",

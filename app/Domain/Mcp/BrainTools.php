@@ -268,7 +268,7 @@ final class BrainTools
      * What the calling credential may write here, so an agent knows before its
      * first write (#472). Session users (no credential) are bound by their role.
      *
-     * @return array{can_write: bool, scopes: list<string>, write_paths: list<array{glob: string, ops: list<string>}>, restricted_by: string, protected_folders: list<string>}
+     * @return array{can_write: bool, scopes: list<string>, write_paths: list<array{glob: string, ops: list<string>}>, restricted_by: string, protected_folders: list<string>, protected_files: list<string>}
      */
     private function writeAccess(AuthenticatedSubject $subject, Workspace $workspace): array
     {
@@ -285,6 +285,7 @@ final class BrainTools
             ], $credential->writePaths)),
             'restricted_by' => $credential === null ? 'workspace role' : 'write paths',
             'protected_folders' => array_values(MachineTokenOptions::FORBIDDEN_WRITE_PREFIXES),
+            'protected_files' => MachineTokenOptions::FORBIDDEN_WRITE_FILES,
         ];
     }
 
