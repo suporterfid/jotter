@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Provisioning\TenantExporter;
 use App\Models\Tenant;
 use Illuminate\Console\Command;
@@ -9,6 +10,8 @@ use Illuminate\Support\Str;
 
 final class TenantExportCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'tenant:export
         {slug : Tenant slug}
         {--to= : Output ZIP path (default: storage/app/private/exports/<slug>-<timestamp>.zip)}
@@ -75,7 +78,7 @@ final class TenantExportCommand extends Command
             if ($generated) {
                 $payload['password'] = $password;
             }
-            $this->line((string) json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

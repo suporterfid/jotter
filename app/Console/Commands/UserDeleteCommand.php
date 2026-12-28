@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Users\UserDeletion;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -12,6 +13,8 @@ use RuntimeException;
  */
 final class UserDeleteCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'user:delete {email : E-mail of the account} {--force : Do not ask for confirmation} {--json : Emit JSON}';
 
     protected $description = 'Delete a user account, its memberships, tokens and grants; anonymise its comments and audit entries.';
@@ -39,7 +42,7 @@ final class UserDeleteCommand extends Command
         }
 
         $this->option('json')
-            ? $this->line((string) json_encode(['deleted' => true] + $counts))
+            ? $this->rawLine((string) json_encode(['deleted' => true] + $counts))
             : $this->info('Deleted. '.collect($counts)->map(static fn (int $n, string $k): string => "{$k}: {$n}")->implode(', '));
 
         return self::SUCCESS;

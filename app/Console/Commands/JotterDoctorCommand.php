@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Health\DoctorCheck;
 use App\Domain\Health\InstanceDoctor;
 use Illuminate\Console\Command;
 
 final class JotterDoctorCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'jotter:doctor {--json : Emit a machine-readable JSON report}';
 
     protected $description = 'Diagnose this installation: runtime, configuration, storage, database, and scheduler.';
@@ -17,7 +20,7 @@ final class JotterDoctorCommand extends Command
         $report = $doctor->run();
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return $report->hasCriticalFailures() ? self::FAILURE : self::SUCCESS;
         }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
 use App\Domain\Plan\PlanStatus;
@@ -16,6 +17,8 @@ use Illuminate\Console\Command;
  */
 final class TenantPlanCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'tenant:plan {slug : Tenant slug}
                             {--status= : self_hosted|trial|active|past_due|read_only}
                             {--trial-days= : Trial length in days from now (implies --status=trial when omitted)}
@@ -109,7 +112,7 @@ final class TenantPlanCommand extends Command
         );
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($this->describe($tenant, $tenantPlan), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($this->describe($tenant, $tenantPlan), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

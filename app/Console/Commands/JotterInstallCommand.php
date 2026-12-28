@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Health\InstanceDoctor;
 use App\Domain\Provisioning\ProvisioningRequest;
 use App\Domain\Provisioning\TenantProvisioner;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Artisan;
  */
 final class JotterInstallCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'jotter:install
                             {--admin-email= : E-mail of the first administrator (required on the first run)}
                             {--admin-name= : Name of the first administrator (default: the part of the e-mail before @)}
@@ -119,7 +122,7 @@ final class JotterInstallCommand extends Command
                 chmod($passwordFile, 0600);
                 $this->line(sprintf('  %-12s written to %s (mode 0600). Sign in, change it, then delete the file.', 'password', $passwordFile));
             } else {
-                $this->line(sprintf('  %-12s %s', 'password', $result->password));
+                $this->rawLine(sprintf('  %-12s %s', 'password', $result->password));
                 $this->comment('  Shown once. It is not stored in clear text, logged, or audited. Change it after signing in.');
             }
         }

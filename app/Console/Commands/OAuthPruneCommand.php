@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Models\MachineToken;
 use App\Models\OAuthAuthCode;
 use App\Models\OAuthClient;
@@ -18,6 +19,8 @@ use Illuminate\Console\Command;
  */
 final class OAuthPruneCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'oauth:prune {--json : Emit JSON}';
 
     protected $description = 'Delete expired OAuth codes and tokens, and idle OAuth clients without active grants.';
@@ -55,7 +58,7 @@ final class OAuthPruneCommand extends Command
         $counts['clients'] = OAuthClient::query()->whereIn('id', $idle)->delete();
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($counts));
+            $this->rawLine((string) json_encode($counts));
         } else {
             $this->info(sprintf(
                 'OAuth prune: %d codes, %d refresh tokens, %d access tokens, %d clients removed.',

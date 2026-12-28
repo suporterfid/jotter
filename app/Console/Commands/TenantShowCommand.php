@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Plan\TenantPlan;
 use App\Models\Tenant;
 use Illuminate\Console\Command;
 
 final class TenantShowCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'tenant:show {slug : Tenant slug} {--json : Emit JSON}';
 
     protected $description = 'Show a tenant with its hosted-mode plan state, seats, and workspaces.';
@@ -33,7 +36,7 @@ final class TenantShowCommand extends Command
         ];
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
