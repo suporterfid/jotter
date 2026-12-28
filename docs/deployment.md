@@ -420,7 +420,9 @@ JOTTER_BACKUP_PATH=                       # default storage/app/private/backups
   which the next `vault:pull` rebuilds from each repository.
 - Workspaces in S3 buckets: their files are copied unless the bucket has versioning on
   (`GetBucketVersioning`, checked at backup time; unknown counts as off). An unreachable
-  bucket does not fail the backup: the command warns, and the manifest records it.
+  bucket does not fail the backup: the command prints `INCOMPLETE`, the log gets a
+  warning, `failed_vaults` in the manifest names the workspace, and `jotter:doctor` warns
+  until a later backup with vault files reads it.
   `--without-remote-vaults` leaves them out at your own risk.
 - Workspaces on GitHub: their files are left out unless `--with-remote-vaults` (the
   repository is their backup). Their queued, not yet committed saves are in the database
@@ -429,7 +431,8 @@ JOTTER_BACKUP_PATH=                       # default storage/app/private/backups
 - Only this installation's tables are read (those with `DB_PREFIX`), never GrandpaSSOn's
   tables that may share the database.
 - `jotter:doctor` reports the newest archive; with `JOTTER_BACKUP_DAILY=true` it warns
-  when that archive is more than 48 hours old, and (`backup_encryption`) when the
+  when that archive is more than 48 hours old. Nightly or not, it warns when the last
+  backup missed a remote vault, and (`backup_encryption`) when the
   archives are not encrypted.
 - cPanel's own backups (Files + MySQL) remain a good second copy. `jotter:backup` adds an
   archive you can restore with one command, onto any host.

@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — a backup that misses a remote vault now says so — 2026-12-28
+
+- **Alert:** when `jotter:backup` cannot read a remote workspace, the backup still finishes, but the command prints `INCOMPLETE`, the log gets a warning (the nightly run has no reader) and the `backup` check of `jotter:doctor` warns until a later backup with vault files succeeds.
+- **Manifest and `--json`:** new `failed_vaults` lists those workspaces. `includes.remote_vaults` is true when the archive holds at least one remote vault; it was false for S3 vaults copied by the default rule.
+- The exit code is still 0, and archives restore as before.
+
 ### Added — a search quality test with 30 Portuguese questions — 2026-12-28
 
 - **`SearchQualityTest`** runs 30 questions over 38 fictional notes and fails when fewer of them find the right note or show the answer in the snippet. Today 21 find it first and 26 in the first five, all 26 with the answer in the snippet; the search before the 28 Dec fix scores 16, 23 and 9 on the same set. No change to the application.

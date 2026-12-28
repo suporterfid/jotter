@@ -139,7 +139,7 @@ final class InstanceDoctor
             $this->checkScheduler(),
             ...$this->checkOAuth(),
             $this->checkSemantic(),
-            $this->checkBackup(),
+            $this->checkBackup($databaseCheck->passed),
             $this->checkBackupEncryption(),
             $this->checkErasureLog(),
             $this->checkQuotas(),
@@ -280,16 +280,25 @@ final class InstanceDoctor
 
     /**
      * Instance backups (#390): when the nightly backup is on, the newest
-     * archive must be under 48 hours old.
+     * archive must be under 48 hours old. Nightly or not, warn when the last
+     * backup with vault files could not read one of them.
      */
-    private function checkBackup(): DoctorCheck
+    private function checkBackup(bool $databaseReachable): DoctorCheck
     {
         $directory = rtrim((string) config('jotter.backup.path'), '/');
         $archives = array_merge(glob($directory.'/jotter-backup-*.zip') ?: [], glob($directory.'/jotter-backup-*.zip'.\App\Domain\Backup\BackupCipher::EXTENSION) ?: []);
         $newest = $archives === [] ? null : max(array_map('filemtime', $archives));
         $details = ['path' => $directory, 'archives' => count($archives), 'newest_at' => $newest === null ? null : date(DATE_ATOM, (int) $newest)];
 
+        $failed = $databaseReachable ? $this->vaultsMissingFromLastBackup() : [];
+        $details['failed_vaults'] = $failed;
+        $incomplete = $failed === [] ? '' : sprintf('The last backup is missing files of %s: the remote store could not be read. Test the connection in Administration → Storage, then run php artisan jotter:backup.', implode(', ', $failed));
+
         if (! (bool) config('jotter.backup.daily', false)) {
+            if ($incomplete !== '') {
+                return DoctorCheck::fail('backup', 'Instance backup', false, $incomplete, $details);
+            }
+
             return DoctorCheck::pass('backup', 'Instance backup', false, $newest === null
                 ? 'No nightly backup (JOTTER_BACKUP_DAILY=false) and no archive found; run php artisan jotter:backup or rely on the host backups.'
                 : sprintf('No nightly backup; newest archive is from %s.', date('Y-m-d H:i', (int) $newest)), $details);
@@ -297,10 +306,33 @@ final class InstanceDoctor
         if ($newest === null || time() - (int) $newest > 48 * 3600) {
             return DoctorCheck::fail('backup', 'Instance backup', false, $newest === null
                 ? 'JOTTER_BACKUP_DAILY=true but no archive exists yet in '.$directory.'.'
-                : sprintf('The newest backup is from %s, more than 48 hours ago; check the scheduler and disk space.', date('Y-m-d H:i', (int) $newest)), $details);
+                : sprintf('The newest backup is from %s, more than 48 hours ago; check the scheduler and disk space.', date('Y-m-d H:i', (int) $newest)).($incomplete === '' ? '' : ' '.$incomplete), $details);
+        }
+        if ($incomplete !== '') {
+            return DoctorCheck::fail('backup', 'Instance backup', false, $incomplete, $details);
         }
 
         return DoctorCheck::pass('backup', 'Instance backup', false, sprintf('Nightly backup on; newest archive %s, %d kept.', date('Y-m-d H:i', (int) $newest), count($archives)), $details);
+    }
+
+    /**
+     * Read from the audit log, because the archive may be encrypted or moved away.
+     * Database-only backups carry no `failed_vaults` and are passed over.
+     *
+     * @return list<string> workspace slugs
+     */
+    private function vaultsMissingFromLastBackup(): array
+    {
+        try {
+            $last = \App\Models\AuditLog::query()
+                ->where('event', \App\Domain\Audit\AuditEvent::INSTANCE_BACKED_UP->value)
+                ->whereNotNull('metadata->failed_vaults')
+                ->latest('id')->first();
+        } catch (\Throwable) {
+            return []; // No tables yet: the migrations check reports it.
+        }
+
+        return array_values(array_map('strval', (array) ($last?->metadata['failed_vaults'] ?? [])));
     }
 
     /**

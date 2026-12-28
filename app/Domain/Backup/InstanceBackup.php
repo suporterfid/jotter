@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Support\ReleaseVersion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -56,7 +57,7 @@ final class InstanceBackup
      *                                       false = none (`--without-remote-vaults`), null = the
      *                                       default rule: S3 workspaces unless their bucket is
      *                                       versioned (plan §6.4), never GitHub ones (#444)
-     * @return array{path: string, tables: int, rows: int, files: int, bytes: int, encrypted: bool, remote_vaults: list<array{workspace: string, driver: string, included: bool, reason: string}>}
+     * @return array{path: string, tables: int, rows: int, files: int, bytes: int, encrypted: bool, remote_vaults: list<array{workspace: string, driver: string, included: bool, reason: string}>, failed_vaults: list<string>}
      */
     public function create(string $zipPath, bool $withDatabase = true, bool $withVaults = true, bool $encrypt = true, ?bool $withRemoteVaults = null): array
     {
@@ -92,6 +93,8 @@ final class InstanceBackup
             $files = 0;
             $workspaces = [];
             $remoteVaults = [];
+            // Workspaces that belonged in this archive but could not be read.
+            $failedVaults = [];
             foreach (Workspace::query()->orderBy('id')->get(['id', 'tenant_id', 'slug', 'vault_path', 'vault_store_id', 'vault_prefix']) as $workspace) {
                 $remote = $workspace->vault_store_id !== null;
                 $driver = $remote ? (string) $workspace->vaultStore?->driver : null;
@@ -106,6 +109,7 @@ final class InstanceBackup
                         } catch (\Throwable $exception) {
                             // One unreachable bucket must not cost every other tenant its backup.
                             [$include, $reason] = [false, 'unreachable: '.mb_substr($exception->getMessage(), 0, 200)];
+                            $failedVaults[] = (string) $workspace->slug;
                         }
                     }
                     $entry['included'] = $include;
@@ -127,8 +131,9 @@ final class InstanceBackup
                 'migrations' => $withDatabase ? DB::table('migrations')->orderBy('id')->pluck('migration')->all() : [],
                 'tables' => $tables,
                 'workspaces' => $workspaces,
-                'includes' => ['database' => $withDatabase, 'vaults' => $withVaults, 'remote_vaults' => $withVaults && $withRemoteVaults === true],
+                'includes' => ['database' => $withDatabase, 'vaults' => $withVaults, 'remote_vaults' => in_array(true, array_column($remoteVaults, 'included'), true)],
                 'remote_vaults' => $remoteVaults,
+                'failed_vaults' => $failedVaults,
                 'erasure_log' => count($erasures),
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
@@ -145,9 +150,13 @@ final class InstanceBackup
         $this->audit->record(event: AuditEvent::INSTANCE_BACKED_UP, actorId: 'cli:jotter:backup', metadata: [
             'path' => basename($target), 'tables' => count($tables), 'rows' => $rows, 'files' => $files, 'encrypted' => $encrypt,
             'remote_vaults' => array_map(static fn (array $r): string => $r['workspace'].': '.($r['included'] ? 'included' : 'skipped').' ('.$r['reason'].')', $remoteVaults),
-        ]);
+        ] + ($withVaults ? ['failed_vaults' => $failedVaults] : []));
+        if ($failedVaults !== []) {
+            // The nightly run has no one reading its output.
+            Log::warning('Instance backup is incomplete: some remote vaults could not be read.', ['archive' => basename($target), 'workspaces' => $failedVaults]);
+        }
 
-        return ['path' => $target, 'tables' => count($tables), 'rows' => $rows, 'files' => $files, 'bytes' => (int) filesize($target), 'encrypted' => $encrypt, 'remote_vaults' => $remoteVaults];
+        return ['path' => $target, 'tables' => count($tables), 'rows' => $rows, 'files' => $files, 'bytes' => (int) filesize($target), 'encrypted' => $encrypt, 'remote_vaults' => $remoteVaults, 'failed_vaults' => $failedVaults];
     }
 
     /**

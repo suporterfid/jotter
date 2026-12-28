@@ -195,6 +195,7 @@ Found while doing block 1, out of its scope: the sign-up form in `LoginModal.vue
 
 ## Operations follow-ups (from the 2026-08-31 multi-instance release)
 
+- ~~**Backups could miss a remote vault in silence (P2, audit of 2026-12-18).**~~ *Fixed 2026-12-28:* log and `jotter:doctor` warnings, `failed_vaults` in the manifest, and a correct `includes.remote_vaults`.
 - **Doctor thresholds.** Disk-space (100 MiB critical / 1 GiB warning) and scheduler age (5 minutes) are constants on `InstanceDoctor`; make them configurable only if a host proves them wrong.
 
 ## Hosted-mode follow-ups (from `feat/brand-and-plan`, 2026-08-31)
