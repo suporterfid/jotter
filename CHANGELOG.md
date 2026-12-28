@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Security — Composer advisories of 28 Dec 2026 — 2026-12-28
+
+- **egulias/email-validator** 4.0.5 → 4.0.7: two high advisories (SMTP command injection through a quoted local part, quadratic CPU use on long Unicode domains).
+- **league/commonmark** 2.11.5 → 2.12.0 (medium, unlimited fetching in the Embed extension) and **masterminds/html5** 2.13.0 → 2.14.0 (medium, sanitizer bypass through parsing defects).
+
 ### Fixed — a generated password could be printed wrong on the console — 2026-12-28
 
 - **`tenant:provision` and `jotter:install`:** the one-time administrator password is printed exactly as stored. Symfony's console formatter read a `\<` or `\>` inside it as an escape and dropped the backslash, and removed whole tags such as `</>`, so an occasional new administrator would have received a password that does not work.
