@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — a backup that misses a remote vault now says so — 2026-12-28
+
+- **Alert:** when `jotter:backup` cannot read a remote workspace, the backup still finishes, but the command prints `INCOMPLETE`, the log gets a warning (the nightly run has no reader) and the `backup` check of `jotter:doctor` warns until a later backup with vault files succeeds.
+- **Manifest and `--json`:** new `failed_vaults` lists those workspaces. `includes.remote_vaults` is true when the archive holds at least one remote vault; it was false for S3 vaults copied by the default rule.
+- The exit code is still 0, and archives restore as before.
+
 ### Security — Composer advisories of 28 Dec 2026 — 2026-12-28
 
 - **egulias/email-validator** 4.0.5 → 4.0.7: two high advisories (SMTP command injection through a quoted local part, quadratic CPU use on long Unicode domains).

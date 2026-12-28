@@ -333,8 +333,8 @@ them: on AWS, R2 and MinIO the save is conditional and answers `409` when the ob
 changed.
 
 **Backups.** S3 workspaces enter `jotter:backup` unless their bucket is versioned. An
-unreachable bucket is reported in the command output and in the manifest, and the rest of
-the backup goes on. After `jotter:restore`, objects the bucket lost are written back
+unreachable bucket is reported in the command output, the log, the manifest
+(`failed_vaults`) and `jotter:doctor`, and the rest of the backup goes on. After `jotter:restore`, objects the bucket lost are written back
 (never over an existing object) and the workspace is reindexed from the bucket; if a
 bucket was unreachable, its files stay in `<vault_path>.remote-copy` for you.
 

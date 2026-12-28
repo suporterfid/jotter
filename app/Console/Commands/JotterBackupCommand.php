@@ -71,6 +71,9 @@ final class JotterBackupCommand extends Command
             str_starts_with($remote['reason'], 'unreachable') || ($remote['driver'] === 's3' && ! $remote['included'] && $remote['reason'] !== 'bucket versioning on')
                 ? $this->warn($line) : $this->line($line);
         }
+        if ($summary['failed_vaults'] !== []) {
+            $this->warn(sprintf('  INCOMPLETE: the files of %s are missing or partial. Test the connection in Administration → Storage and run the backup again.', implode(', ', $summary['failed_vaults'])));
+        }
         if ($deleted !== []) {
             $this->line('  pruned: '.implode(', ', $deleted));
         }

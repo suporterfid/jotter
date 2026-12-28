@@ -76,6 +76,8 @@ class S3LifecycleTest extends TestCase
         $this->assertSame('s3', $entry['driver']);
         $this->assertTrue($entry['included']);
         $this->assertSame('bucket versioning off or unknown', $summary['remote_vaults'][0]['reason']);
+        $this->assertTrue($manifest['includes']['remote_vaults'], 'The archive holds a remote vault, also by the default rule.');
+        $this->assertSame([], $manifest['failed_vaults']);
     }
 
     public function test_a_versioned_bucket_is_left_out_and_the_operator_can_force_either_way(): void
@@ -108,6 +110,39 @@ class S3LifecycleTest extends TestCase
 
         $this->assertFalse($summary['remote_vaults'][0]['included']);
         $this->assertStringStartsWith('unreachable', $summary['remote_vaults'][0]['reason']);
+        $this->assertSame([$this->workspace->slug], $summary['failed_vaults']);
+        [$manifest] = $this->archive($summary['path']);
+        $this->assertFalse($manifest['includes']['remote_vaults']);
+        $this->assertSame([$this->workspace->slug], $manifest['failed_vaults']);
+    }
+
+    public function test_the_doctor_warns_until_a_backup_reaches_the_bucket_again(): void
+    {
+        $this->newS3Request();
+        $this->s3->down();
+        $this->assertSame(0, Artisan::call('jotter:backup', ['--unencrypted' => true]));
+        $this->assertStringContainsString('INCOMPLETE', Artisan::output());
+
+        $check = $this->backupCheck();
+        $this->assertSame('warn', $check['status']);
+        $this->assertStringContainsString($this->workspace->slug, $check['message']);
+
+        // A database-only archive says nothing about the vaults, so the warning stays.
+        $this->assertSame(0, Artisan::call('jotter:backup', ['--unencrypted' => true, '--no-vaults' => true]));
+        $this->assertSame('warn', $this->backupCheck()['status']);
+
+        $this->s3->down(false);
+        $this->newS3Request();
+        $this->assertSame(0, Artisan::call('jotter:backup', ['--unencrypted' => true]));
+        $this->assertSame('pass', $this->backupCheck()['status']);
+    }
+
+    /** @return array<string, mixed> */
+    private function backupCheck(): array
+    {
+        Artisan::call('jotter:doctor', ['--json' => true]);
+
+        return collect(json_decode(Artisan::output(), true)['checks'])->firstWhere('id', 'backup');
     }
 
     public function test_restore_puts_back_what_the_bucket_lost_and_reindexes_from_it(): void
