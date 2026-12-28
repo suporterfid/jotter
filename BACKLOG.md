@@ -32,7 +32,7 @@ Comparison with the open-source `rahilp/second-brain-cloudflare`. Item 1 was cho
 
 1. **Reliable MCP search.** Short terms, passage snippets, `updated_at`, `limit`, folder and paging. Implemented, see `CHANGELOG.md` and `docs/decisions.md`.
 2. **Small protections.** Implemented, see `CHANGELOG.md` and `docs/decisions.md`. Limit failed MCP authentications per IP (each one writes an audit row today); keep root `AGENTS.md` and `README.md`, which act as instructions in adopted brains, out of token write paths.
-3. A fixed set of about 30 Portuguese questions with the expected note, run in `jt ci`, to measure search changes.
+3. **Search quality set.** Implemented (`tests/Fixtures/search-eval`): 21 of 30 questions find the note first, 26 in the first five; the 4 misses use other words than the note and are the target of item 4. A fixed set of about 30 Portuguese questions with the expected note, run in `jt ci`, to measure search changes.
 4. Hybrid search: full text and meaning in one ranking, vectors read in batches (20,000 chunks hold about 86 MB; notes past the cap are left out silently).
 5. Validity in front matter (`status`, `substituida_por`, `revisar_em`), shown and ranked down in search.
 6. Read-only `note_history` over MCP.
