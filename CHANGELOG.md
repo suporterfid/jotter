@@ -4,6 +4,12 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — a generated password could be printed wrong on the console — 2026-12-28
+
+- **`tenant:provision` and `jotter:install`:** the one-time administrator password is printed exactly as stored. Symfony's console formatter read a `\<` or `\>` inside it as an escape and dropped the backslash, and removed whole tags such as `</>`, so an occasional new administrator would have received a password that does not work.
+- **`--json` on every command:** the document is written without that formatter. The same two characters turned it into invalid JSON; this explains the `JsonException: Syntax error` seen once in `TenantProvisionCommandTest` in November.
+- **`jotter:install --password-file`** was not affected. Whoever got a password that does not work can set a new one with `platform:bootstrap-admin`.
+
 ### Fixed — an edit in Live no longer rewrites the whole note — 2026-12-27
 
 - **Live view:** an edit re-serializes only the top-level blocks it touched (a heading, a paragraph, a list, a table). Every other block keeps its original text byte for byte, with the blank lines between blocks. Before, one edit saved the whole note in Milkdown's style (padded tables, `\*` escapes, `***` rules), so each save of a GitHub-backed note was a whole-file commit. The spliced text is parsed back before it is saved; if it does not read as the edited document, the full serialization is saved as before.
