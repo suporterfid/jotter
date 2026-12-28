@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Auth\InvalidMachineTokenOptions;
 use App\Domain\Auth\MachineTokenIssuer;
 use App\Domain\Auth\MachineTokenOptions;
@@ -16,6 +17,8 @@ use Illuminate\Console\Command;
  */
 final class McpTokenCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'mcp:token {email : User the token acts as}
                             {--tenant= : Tenant slug (defaults to the only tenant the user belongs to)}
                             {--name=MCP client : Label shown in the admin token list}
@@ -70,7 +73,7 @@ final class McpTokenCommand extends Command
             : \App\Models\Workspace::query()->whereIn('id', $options->workspaceIds)->orderBy('id')->pluck('slug')->all();
 
         if ($this->option('json')) {
-            $this->line((string) json_encode([
+            $this->rawLine((string) json_encode([
                 'id' => $issued['token']->id,
                 'name' => $issued['token']->name,
                 'user' => $user->email,

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Audit\AuditEvent;
 use App\Domain\Audit\AuditRecorder;
 use App\Domain\Brain\BrainPack;
@@ -14,6 +15,8 @@ use Illuminate\Console\Command;
  */
 final class BrainInitCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'brain:init
                             {workspace : Workspace slug or id}
                             {--locale=pt-BR : pt-BR or en}
@@ -48,7 +51,7 @@ final class BrainInitCommand extends Command
         }
 
         if ($this->option('json')) {
-            $this->line((string) json_encode(['workspace' => $workspace->slug, 'locale' => $locale, 'dry_run' => $dryRun] + $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode(['workspace' => $workspace->slug, 'locale' => $locale, 'dry_run' => $dryRun] + $result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

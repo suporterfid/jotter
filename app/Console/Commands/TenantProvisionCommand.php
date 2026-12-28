@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Provisioning\ProvisioningRequest;
 use App\Domain\Provisioning\ProvisioningResult;
 use App\Domain\Provisioning\TenantAlreadyExists;
@@ -14,6 +15,8 @@ use Illuminate\Console\Command;
  */
 final class TenantProvisionCommand extends Command
 {
+    use WritesRawLines;
+
     public const EXIT_ALREADY_EXISTS = 2;
 
     protected $signature = 'tenant:provision
@@ -68,7 +71,7 @@ final class TenantProvisionCommand extends Command
         }
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($this->report($result), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode($this->report($result), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
@@ -84,7 +87,7 @@ final class TenantProvisionCommand extends Command
         $this->newLine();
         $this->line(sprintf('  %-16s %s (%s)', 'admin', $result->admin->email, $result->adminCreated ? 'created' : 'existing user, password unchanged'));
         if ($result->password !== null) {
-            $this->line(sprintf('  %-16s %s', 'password', $result->password));
+            $this->rawLine(sprintf('  %-16s %s', 'password', $result->password));
             $this->comment('  Shown once. It is not stored in clear text, logged, or audited. Hand it over securely.');
         }
         if ($result->welcomeEmailSent) {

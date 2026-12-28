@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\WritesRawLines;
 use App\Domain\Provisioning\TenantDeletion;
 use App\Domain\Provisioning\TenantExporter;
 use App\Models\Tenant;
@@ -14,6 +15,8 @@ use RuntimeException;
  */
 final class TenantDeleteCommand extends Command
 {
+    use WritesRawLines;
+
     protected $signature = 'tenant:delete {slug : Tenant slug}
         {--export-to= : Write a tenant:export ZIP here first; nothing is deleted if the export fails}
         {--dry-run : Show what would be deleted and change nothing}
@@ -34,7 +37,7 @@ final class TenantDeleteCommand extends Command
         $plan = $deletion->plan($tenant);
         if ($this->option('dry-run')) {
             $this->option('json')
-                ? $this->line((string) json_encode(['dry_run' => true] + $plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))
+                ? $this->rawLine((string) json_encode(['dry_run' => true] + $plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))
                 : $this->printPlan($plan);
 
             return self::SUCCESS;
@@ -69,7 +72,7 @@ final class TenantDeleteCommand extends Command
         }
 
         if ($this->option('json')) {
-            $this->line((string) json_encode(['deleted' => $plan['tenant'], 'export' => $exportPath] + $counts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+            $this->rawLine((string) json_encode(['deleted' => $plan['tenant'], 'export' => $exportPath] + $counts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }

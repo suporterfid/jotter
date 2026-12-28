@@ -30,6 +30,8 @@ final class TenantProvisioner
         private readonly VaultRootGuard $rootGuard,
         private readonly TemplatePack $templatePack,
         private readonly AuditRecorder $auditRecorder = new AuditRecorder,
+        /** Overrides the generated password; only tests pass it. */
+        private readonly ?\Closure $passwordGenerator = null,
     ) {}
 
     /**
@@ -79,7 +81,7 @@ final class TenantProvisioner
                 $existing = User::query()->where('email', $request->adminEmail)->first();
                 if ($existing === null) {
                     // Reuse the platform bootstrap command for the admin user itself.
-                    $password = Str::password(self::PASSWORD_LENGTH);
+                    $password = $this->passwordGenerator !== null ? ($this->passwordGenerator)() : Str::password(self::PASSWORD_LENGTH);
                     $exit = Artisan::call('platform:bootstrap-admin', ['email' => $request->adminEmail, 'password' => $password]);
                     if ($exit !== 0) {
                         throw new \RuntimeException('platform:bootstrap-admin failed: '.trim(Artisan::output()));
