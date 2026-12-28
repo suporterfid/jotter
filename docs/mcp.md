@@ -132,15 +132,18 @@ below answers 404 while off).
 1. `list_workspaces`: Workspaces the token can read (`id`, `slug`, `name`, and a
    `description`: the first paragraph of the README, at most 200 characters, to pick the
    right brain).
-2. `list_notes`: List notes (`id`, `path`, `title`, `updated_at`) within a workspace (`limit` ≤ 100).
+2. `list_notes`: List notes (`id`, `path`, `title`, `updated_at`) within a workspace, ordered
+   by id (`limit` ≤ 100, `folder?`). Next page: `after_id` = the last id received.
 3. `read_note`: Canonical Markdown of a note `path`. `structuredContent` carries
    `{path, content, sha256, updated_at}`: `content` repeats the Markdown because clients
    that honour the tool's `outputSchema` (Claude Code among them) read only
    `structuredContent`. `sha256` is computed from the file on disk, not the index, and
    is what `update_note` expects.
-4. `search_notes`: Full-text title and content search with ranked snippets (`query`).
+4. `search_notes`: Full-text title and content search with ranked snippets and `updated_at`
+   (`query`, `limit?` ≤ 50, default 20). Terms the FULLTEXT index leaves out (under three
+   characters, or versions such as `v1.9`) are looked up in the text as whole words.
    `semantic_search {query, limit?}` searches by meaning in workspaces that opted in
-   (#412). It returns `{mode, reason, results: [{id, path, title, snippet, score}]}` and
+   (#412). It returns `{mode, reason, results: [{id, path, title, snippet, score, updated_at}]}` and
    falls back to full text (`mode: "fulltext"`) when semantic search is unavailable. See
    *Semantic search* below.
 5. `get_backlinks`: Incoming wikilinks to a `target` note (path or title).

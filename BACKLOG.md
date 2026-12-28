@@ -26,6 +26,18 @@ All roadmap/spec decisions are resolved — see `docs/decisions.md`. New decisio
 
 The roadmap's historical Phase 1 gaps are already delivered in this repository: search filters (#52), Markdown/JSON import and round-trip backup (#77/#78), templates/daily notes (#56), and version history with restore (#51). Do not create duplicate issues from the roadmap's stale gap summary; select the next new feature from a refreshed issue or audit.
 
+## Agent search and knowledge quality (audit 2026-12-28)
+
+Comparison with the open-source `rahilp/second-brain-cloudflare`. Item 1 was chosen by the owner on 2026-12-28; the others are proposals, in order, not yet approved:
+
+1. **Reliable MCP search.** Short terms, passage snippets, `updated_at`, `limit`, folder and paging. Implemented, see `CHANGELOG.md`.
+2. Limit failed MCP authentications per IP (each one writes an audit row today); keep root `AGENTS.md` and `README.md`, which act as instructions in adopted brains, out of token write paths.
+3. A fixed set of about 30 Portuguese questions with the expected note, run in `jt ci`, to measure search changes.
+4. Hybrid search: full text and meaning in one ranking, vectors read in batches (20,000 chunks hold about 86 MB; notes past the cap are left out silently).
+5. Validity in front matter (`status`, `substituida_por`, `revisar_em`), shown and ranked down in search.
+6. Read-only `note_history` over MCP.
+7. Claude Code session-start hook calling `get_brain_context`.
+
 ## TTAI theme preset follow-ups (2026-12-16, closed 2026-12-17)
 
 The `ttai` preset (decision "Optional brand theme presets") covers the SPA's tokens, type and shape. Not yet covered, in suggested order:

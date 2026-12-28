@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Fixed — search finds short terms and shows the right passage — 2026-12-28
+
+- **Short terms and versions:** `R2`, `IA` or `v1.9` found nothing, because the FULLTEXT index skips words under three characters. Those terms are now looked up in the text as whole words (up to five per query), in the app's search and in the MCP tools `search_notes`, `search` and the `semantic_search` fallback.
+- **Snippets:** the snippet is the passage with the most query terms, ignoring function words and accents. Before, one letter of a question ("o que foi decidido…") could match the title and hide the answer.
+- **Results** carry `updated_at`, so an agent can tell an old note from a current one.
+- **MCP:** `search_notes` accepts `limit` (at most 50) and returns 20 results by default instead of 50. `list_notes` accepts `folder` and `after_id`; before, notes past the first 100 could not be listed.
+
 ### Fixed — an edit in Live no longer rewrites the whole note — 2026-12-27
 
 - **Live view:** an edit re-serializes only the top-level blocks it touched (a heading, a paragraph, a list, a table). Every other block keeps its original text byte for byte, with the blank lines between blocks. Before, one edit saved the whole note in Milkdown's style (padded tables, `\*` escapes, `***` rules), so each save of a GitHub-backed note was a whole-file commit. The spliced text is parsed back before it is saved; if it does not read as the edited document, the full serialization is saved as before.
