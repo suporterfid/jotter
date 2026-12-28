@@ -712,7 +712,7 @@ export default {
       api_write: "escrever pela API REST e pelo WebDAV",
     },
     mcpWritePaths: "Caminhos de escrita",
-    mcpWritePathsHelp: "Glob relativo à raiz do vault; ** atravessa pastas, {client} é o identificador do cliente. _brain/, .trash/, _resources/ e _templates/ nunca aceitam escrita.",
+    mcpWritePathsHelp: "Glob relativo à raiz do vault; ** atravessa pastas, {client} é o identificador do cliente. _brain/, .trash/, _resources/, _templates/ e os arquivos AGENTS.md e README.md da raiz nunca aceitam escrita.",
     mcpWritePathGlob: "Glob do caminho",
     mcpAddWritePath: "Adicionar caminho",
     mcpRemove: "Remover",

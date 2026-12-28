@@ -172,7 +172,7 @@ final class McpNoteWriter
         }
 
         if (WritePathPolicy::isProtected($relative)) {
-            return McpWriteResult::error("{$relative} is in a folder agents may never write (_brain/, .trash/, _resources/, _templates/, .obsidian/).");
+            return McpWriteResult::error("{$relative} is protected: agents may never write _brain/, .trash/, _resources/, _templates/, .obsidian/, or the root AGENTS.md and README.md.");
         }
 
         $credential = $subject->credential;

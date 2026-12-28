@@ -555,3 +555,27 @@ Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful 
 
 - A query with a short term reads the text of the notes in its workspace instead of the index alone. Queries without one cost the same as before.
 - Rollback: revert the commit. There is no migration or setting.
+
+---
+
+## Decision — MCP: limit refused requests per IP, and protect the root instruction files
+
+**Decided 2026-12-28.** The product owner chose this item from the audit against `rahilp/second-brain-cloudflare`; the details below were selected during implementation. Extends D7.
+
+### Selected contract
+
+1. Requests refused before a caller is known (no valid token, foreign `Origin`) count per IP address: 30 per minute by default, then 429 with `Retry-After`. Each one under the limit is audited as before; reaching the limit adds one `mcp.rate_limited` row, and nothing is written after that.
+2. The token is resolved first. A valid token is never held back by refused requests from the same address, which matters for hosted clients that share outgoing addresses.
+3. No credential may write `AGENTS.md` or `README.md` at the vault root over MCP, whatever its write paths. The same names inside a folder stay writable. The rule is checked on issue, on consent, and on each write, so it also covers existing tokens.
+
+### Options considered
+
+- **Block the address entirely after the limit:** rejected; it would lock out valid clients behind a shared address.
+- **Protect the two files only when `_brain/` is missing:** rejected; the rule would change when a folder is added or removed.
+- **Protect `AGENTS.md` in every folder:** not chosen; Jotter serves only the root files as instructions.
+
+### Consequences
+
+- The first request of an OAuth client has no token and gets a 401 on purpose, so it counts too; 30 per minute leaves room for it.
+- The limit is per address, like the OAuth ones. A caller with many addresses gets one budget for each.
+- Rollback: revert the commit. There is no migration.

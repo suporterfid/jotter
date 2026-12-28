@@ -20,6 +20,13 @@ final class MachineTokenOptions
     /** Folders no credential may ever write to, whatever its write paths say (D7). */
     public const FORBIDDEN_WRITE_PREFIXES = ['_brain/', '.trash/', '_resources/', '_templates/', '.obsidian/'];
 
+    /**
+     * Root files no credential may ever write: without a `_brain/` folder,
+     * BrainTools and McpInstructions serve them to every agent as the
+     * workspace's instructions and router.
+     */
+    public const FORBIDDEN_WRITE_FILES = ['AGENTS.md', 'README.md'];
+
     private const CLIENT_SLUG_PATTERN = '/^[a-z0-9][a-z0-9-]{0,39}$/';
 
     /**
@@ -158,8 +165,13 @@ final class MachineTokenOptions
             throw new InvalidArgumentException(sprintf('"%s": the top-level folder must be literal (for example "inbox/{client}/**").', $glob));
         }
         foreach (self::FORBIDDEN_WRITE_PREFIXES as $prefix) {
-            if (str_starts_with($glob.'/', $prefix)) {
+            if (stripos($glob.'/', $prefix) === 0) {
                 throw new InvalidArgumentException(sprintf('"%s" points into %s, which credentials may never write.', $glob, $prefix));
+            }
+        }
+        foreach (self::FORBIDDEN_WRITE_FILES as $file) {
+            if (strcasecmp($glob, $file) === 0) {
+                throw new InvalidArgumentException(sprintf('"%s" holds instructions for every agent, so credentials may never write it.', $glob));
             }
         }
         if ($ops === []) {

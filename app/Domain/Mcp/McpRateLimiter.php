@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * Per-credential MCP limits (config `jotter.mcp.rate_limits`): calls per
  * minute for every method, plus writes per minute and per day for the write
  * tools. Keys use the token id, or the subject id for session callers and
- * GrandpaSSOn service tokens. Uses the default cache store (database on
+ * GrandpaSSOn service tokens. Requests refused before a caller is known are
+ * counted per IP address instead. Uses the default cache store (database on
  * shared hosting), so no daemon is involved.
  */
 final class McpRateLimiter
@@ -45,6 +46,28 @@ final class McpRateLimiter
         RateLimiter::hit('mcp:writes-day:'.$key, self::DAY);
 
         return null;
+    }
+
+    /**
+     * Seconds until this address may be refused normally again, or null while
+     * it is under the limit. Reads only, so a flood costs no writes.
+     */
+    public function rejectedRetryAfter(string $ip): ?int
+    {
+        $name = 'mcp:rejected:'.$ip;
+
+        return RateLimiter::tooManyAttempts($name, $this->limit('rejected_per_minute', 30))
+            ? max(1, RateLimiter::availableIn($name))
+            : null;
+    }
+
+    /**
+     * Counts one refused request (no valid token, or a foreign Origin).
+     * Returns true when it is the one that reaches the limit.
+     */
+    public function hitRejected(string $ip): bool
+    {
+        return RateLimiter::hit('mcp:rejected:'.$ip, self::MINUTE) === $this->limit('rejected_per_minute', 30);
     }
 
     private function hit(string $name, int $max, int $decaySeconds): ?int

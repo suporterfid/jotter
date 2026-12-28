@@ -36,6 +36,10 @@ is in [mcp-clients.md](mcp-clients.md).
   `JOTTER_MCP_WRITES_PER_MINUTE`, `JOTTER_MCP_WRITES_PER_DAY`). Exceeding one
   answers HTTP 429 with `Retry-After` and is audited as `mcp.rate_limited`.
   Notifications are not counted.
+- **Refused requests** (no valid token, or a foreign `Origin`) are limited per IP
+  address: 30/min (`JOTTER_MCP_REJECTED_PER_MINUTE`), then 429 with `Retry-After`
+  and no further audit rows until the minute ends; reaching the limit is audited
+  once as `mcp.rate_limited`. A valid token still works from that address.
 - Every call is audited as `mcp.method_called` with `method`, `tool`,
   `token_id`, and `client_slug`.
 
@@ -61,7 +65,8 @@ is in [mcp-clients.md](mcp-clients.md).
   workspaces and gets no administrator bypass, so note ACLs apply. Write paths
   (`{glob, ops}`, `{client}` = the token's client slug) and an optional expiry
   are stored for the write tools; `_brain/`, `.trash/`, `_resources/`,
-  `_templates/`, `.obsidian/` can never be write targets.
+  `_templates/`, `.obsidian/`, and the root `AGENTS.md` and `README.md` can never
+  be write targets.
 - CLI example:
   `php artisan mcp:token joe@example.com --workspace=brain --scope=mcp:read --scope=mcp:write --write-path="inbox/{client}/**:create,append,update" --client=hermes --expires=180d`.
 - Authorization is then evaluated through the `IdentityProvider` seam per
@@ -151,7 +156,7 @@ below answers 404 while off).
    else `README.md`) and the instructions (`_brain/instructions.md`, else `AGENTS.md`,
    for brains adopted from existing repositories), each with its `*_path`; a
    `write_access` block (`can_write`, `scopes`, the token's `write_paths` with `{client}`
-   resolved, `protected_folders`) so an agent knows where it may write before trying;
+   resolved, `protected_folders`, `protected_files`) so an agent knows where it may write before trying;
    the front matter of every `projetos/<slug>/estado.md`
    (`status`, `proximo_passo`, `atualizado`, `dono`) and the 10 latest changes, trimmed
    to 24 KB (recent changes first, then projects, then the texts; `truncated: true`).
@@ -225,7 +230,9 @@ it.
 Every write (`App\Domain\Mcp\McpNoteWriter`):
 
 1. normalizes the path with `VaultPathGuard`, requires `.md`, and refuses `_brain/`,
-   `.trash/`, `_resources/`, `_templates/`, `.obsidian/` whatever the write paths say;
+   `.trash/`, `_resources/`, `_templates/`, `.obsidian/`, and the root
+   `AGENTS.md` and `README.md` (served to every agent as instructions when there is no
+   `_brain/`), whatever the write paths say;
 2. needs `mcp:write`, a writer role in the workspace, and note ACL `edit` for existing notes;
 3. matches the path and operation against the token's write paths (`**` crosses
    folders, `*`/`?` stay in one segment, `{client}` is the token's client slug);

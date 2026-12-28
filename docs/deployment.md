@@ -204,7 +204,8 @@ can run at the same time, and what happens with big jobs.
   error (MCP). Writes without a precondition are last-writer-wins, and the previous
   version stays in the revision history.
 - MCP is limited per token (`JOTTER_MCP_CALLS_PER_MINUTE=120`, `…_WRITES_PER_MINUTE=30`,
-  `…_WRITES_PER_DAY=500`); `/oauth/register` allows 10 per hour per IP.
+  `…_WRITES_PER_DAY=500`); requests without a valid token are limited per IP
+  (`…_REJECTED_PER_MINUTE=30`); `/oauth/register` allows 10 per hour per IP.
 
 **Large imports**
 
