@@ -10,6 +10,10 @@ All notable changes to Jotter will be documented here. Decision records live in 
 - **`AGENTS.md` and `README.md` at the root** are no longer writable by any token over MCP, whatever its write paths. In a brain without `_brain/` they are served to every agent as instructions, so one agent could change the rules of the others. A new token or consent with such a path is refused; an existing token keeps working and loses only those two files. People still edit them in the app.
 - **Protected folders** are compared without case (`_Brain/` is `_brain/` on a case-insensitive disk). `get_brain_context` lists `protected_files`.
 
+### Security — Composer advisory of 26 Dec 2026 (nette/utils) — 2026-12-28
+
+- **nette/utils** 4.1.6 → 4.1.7: one low advisory (quadratic CPU use in `Strings::toAscii()` and `webalize()`). Comes in through league/commonmark; Jotter does not call it.
+
 ### Fixed — search finds short terms and shows the right passage — 2026-12-28
 
 - **Short terms and versions:** `R2`, `IA` or `v1.9` found nothing, because the FULLTEXT index skips words under three characters. Those terms are now looked up in the text as whole words (up to five per query), in the app's search and in the MCP tools `search_notes`, `search` and the `semantic_search` fallback.
