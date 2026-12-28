@@ -6,9 +6,11 @@ use App\Domain\Vault\VaultStorage;
 use App\Models\MachineToken;
 use App\Models\Membership;
 use App\Models\Note;
+use App\Models\NoteAclEntry;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceGroup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -138,6 +140,14 @@ class McpReadOnlyToolsTest extends TestCase
         $found = $this->callTool('search_notes', ['query' => 'R2', 'limit' => 3]);
         $this->assertCount(3, $found);
         $this->assertNotNull($found[0]['updated_at']);
+
+        // A note granted to someone else stays hidden from the short-term lookup and the listing.
+        $hidden = Note::query()->where('path', '5.md')->firstOrFail();
+        $group = WorkspaceGroup::create(['workspace_id' => $workspace->id, 'name' => 'Others']);
+        $group->members()->attach(User::factory()->create()->id);
+        NoteAclEntry::create(['note_id' => $hidden->id, 'principal_type' => 'group', 'principal_id' => $group->id, 'permission' => 'view']);
+        $this->assertNotContains('5.md', array_column($this->callTool('search_notes', ['query' => 'R2']), 'path'));
+        $this->assertNotContains('5.md', array_column($this->callTool('list_notes', ['after_id' => $hidden->id - 1]), 'path'));
     }
 
     /**

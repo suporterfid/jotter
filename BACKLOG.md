@@ -30,7 +30,7 @@ The roadmap's historical Phase 1 gaps are already delivered in this repository: 
 
 Comparison with the open-source `rahilp/second-brain-cloudflare`. Item 1 was chosen by the owner on 2026-12-28; the others are proposals, in order, not yet approved:
 
-1. **Reliable MCP search.** Short terms, passage snippets, `updated_at`, `limit`, folder and paging. Implemented, see `CHANGELOG.md`.
+1. **Reliable MCP search.** Short terms, passage snippets, `updated_at`, `limit`, folder and paging. Implemented, see `CHANGELOG.md` and `docs/decisions.md`.
 2. Limit failed MCP authentications per IP (each one writes an audit row today); keep root `AGENTS.md` and `README.md`, which act as instructions in adopted brains, out of token write paths.
 3. A fixed set of about 30 Portuguese questions with the expected note, run in `jt ci`, to measure search changes.
 4. Hybrid search: full text and meaning in one ranking, vectors read in batches (20,000 chunks hold about 86 MB; notes past the cap are left out silently).
