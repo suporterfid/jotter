@@ -117,12 +117,14 @@ final class McpToolCatalog
             [
                 'name' => 'list_notes',
                 'title' => 'List notes',
-                'description' => 'List notes (id, path, title, updated_at) in a workspace, ordered by id.',
+                'description' => 'List notes (id, path, title, updated_at) in a workspace or one of its folders, ordered by id. For the next page pass the last id as after_id; a page with fewer notes than limit is the last one.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [
                         'workspace_id' => $workspaceId,
                         'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50],
+                        'folder' => ['type' => 'string', 'description' => 'Only notes in this folder and its subfolders, for example "projetos/x".'],
+                        'after_id' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Only notes after this id: the last id of the previous page.'],
                     ],
                     'additionalProperties' => false,
                 ],
@@ -154,10 +156,14 @@ final class McpToolCatalog
             [
                 'name' => 'search_notes',
                 'title' => 'Search notes',
-                'description' => 'Full-text search over titles and content; returns ranked results with snippets.',
+                'description' => 'Full-text search over titles and content; returns ranked results with the matching passage and updated_at. Finds short names and versions too (R2, IA, v1.9).',
                 'inputSchema' => [
                     'type' => 'object',
-                    'properties' => ['workspace_id' => $workspaceId, 'query' => ['type' => 'string', 'description' => 'Search terms.']],
+                    'properties' => [
+                        'workspace_id' => $workspaceId,
+                        'query' => ['type' => 'string', 'description' => 'Search terms.'],
+                        'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 20],
+                    ],
                     'required' => ['query'],
                     'additionalProperties' => false,
                 ],
@@ -166,7 +172,7 @@ final class McpToolCatalog
             [
                 'name' => 'semantic_search',
                 'title' => 'Semantic search',
-                'description' => 'Search notes by meaning rather than exact words (for questions such as "what did we decide about billing?"). Returns the best matching notes with the matching passage and a score. When semantic search is not available for the workspace it falls back to full-text search and says so in "mode" and "reason".',
+                'description' => 'Search notes by meaning rather than exact words (for questions such as "what did we decide about billing?"). Returns the best matching notes with the matching passage, a score and updated_at. When semantic search is not available for the workspace it falls back to full-text search and says so in "mode" and "reason".',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [

@@ -77,7 +77,7 @@ final class SemanticSearch
         uasort($best, static fn (array $a, array $b): int => $b['score'] <=> $a['score']);
         $top = array_slice($best, 0, $limit, true);
 
-        $notes = Note::query()->whereIn('id', array_keys($top))->get(['id', 'path', 'title'])->keyBy('id');
+        $notes = Note::query()->whereIn('id', array_keys($top))->get(['id', 'path', 'title', 'updated_at'])->keyBy('id');
         $results = [];
         foreach ($top as $noteId => $match) {
             $note = $notes->get($noteId);
@@ -90,6 +90,7 @@ final class SemanticSearch
                 'title' => $note->title,
                 'snippet' => mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', $match['chunk'])), 0, 240, '…'),
                 'score' => round($match['score'], 4),
+                'updated_at' => $note->updated_at?->toIso8601String(),
             ];
         }
 

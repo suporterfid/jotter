@@ -531,3 +531,27 @@ Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful 
 - Behind a TLS-intercepting proxy, `JT_CI_CA_BUNDLE` reaches the runner and, through `JOTTER_EXTRA_CA` and `compose.ca.yaml`, the app and node containers and the release build (as a build secret). Without it, Composer fails with `curl error 60` (seen in the Claude cloud sandbox on 2026-12-20).
 - A fresh inner daemon asks Docker Hub for every base image on each run; where Docker Hub answers 429, `JT_CI_REGISTRY_MIRROR` (for example `https://mirror.gcr.io`) sends those requests to a mirror.
 
+
+---
+
+## Decision — Short search terms are looked up in the text, beside FULLTEXT
+
+**Decided 2026-12-28.** The product owner chose to fix the search agents use after the audit against `rahilp/second-brain-cloudflare`; the technique below was selected during implementation.
+
+### Selected contract
+
+1. `WorkspaceSearch` keeps the FULLTEXT query. Terms with no part of three characters or more (`R2`, `IA`, `v1.9`), which the index skips, are added as an alternative: `LIKE`, then a whole-word `REGEXP`, over title and text. At most five per query; Portuguese and English function words and lone letters are ignored inside longer queries.
+2. Each such term adds a fixed score (4 in the title, 3 in the text), about one uncommon word in FULLTEXT.
+3. The workspace, note access and token checks are unchanged: the new condition is grouped inside them.
+4. MCP `search_notes` returns 20 results by default (`limit`, at most 50); `list_notes` pages with `after_id`, keeping its array result so existing clients still parse it.
+
+### Options considered
+
+- **`innodb_ft_min_token_size=2`:** rejected. It is a server setting that shared hosting does not expose, and it still splits `v1.9`.
+- **An `ngram` index:** rejected. MariaDB has no such parser, and it matches inside words (`IA` in `social`).
+- **`LIKE` alone:** rejected for the same false matches.
+
+### Consequences
+
+- A query with a short term reads the text of the notes in its workspace instead of the index alone. Queries without one cost the same as before.
+- Rollback: revert the commit. There is no migration or setting.
