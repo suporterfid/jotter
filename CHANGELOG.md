@@ -15,6 +15,7 @@ All notable changes to Jotter will be documented here. Decision records live in 
   - Neither route has the `workspace.write` middleware, so a read-only workspace can still be deleted.
   - `POST /api/admin/workspaces/{id}/archive` is removed.
 - Refusal messages of `workspace:delete` are translated (en, pt-BR).
+- **Decided:** S3 and Dropbox move sources are still deleted after the retention; only a GitHub source is kept (`docs/decisions.md`). The GitHub guide says the repository stays after a move away, and that deleting a workspace makes no commit.
 
 ### Added — `workspace:delete`; a GitHub move source is never emptied — 2026-12-28
 

@@ -44,6 +44,8 @@ O App pede só **Contents: leitura e escrita** e **Metadata: leitura**. Cada tok
 
 Com o armazenamento testado, use **Mover um workspace**, na mesma aba (ou `php artisan vault:move <workspace> --to=<id>`). Durante a cópia o workspace fica somente leitura, e no fim o Jotter troca o armazenamento de uma vez. A pasta antiga fica guardada por 7 dias, para desfazer com `vault:move <workspace> --rollback`. Para voltar à pasta do servidor depois, mova de novo e escolha **Pasta local (padrão)**.
 
+Ao mover um workspace **para fora** do GitHub, o repositório fica como está: o Jotter não apaga os arquivos dele, nem depois dos 7 dias. Ele deixa de gravar ali, e quem decide arquivar ou excluir o repositório é você, no GitHub.
+
 ## O que o Jotter ignora no repositório
 
 - Arquivos `.git*`. A exceção é `.gitkeep`, que o Jotter usa para manter pastas vazias.
@@ -56,5 +58,6 @@ O `jotter:doctor` lista esses arquivos.
 ## Desconectar, apagar e cópias de segurança
 
 - **Desinstalar o App ou revogar o token** deixa o workspace **somente leitura** na hora. Nada é apagado. Reconecte e teste a conexão para voltar ao normal.
+- **Apagar o workspace** (Administração › Workspaces › Apagar, ou `php artisan workspace:delete <workspace> --with-store`) tira o workspace e a conexão do Jotter. O repositório não recebe nenhum commit.
 - **Excluir a organização do Jotter** grava um último commit que remove todos os arquivos do repositório. **O histórico do Git continua guardando o conteúdo apagado, e o Jotter nunca reescreve o histórico.** Para apagar de verdade, arquive ou exclua o repositório no GitHub. O Jotter mostra essa orientação e a registra na auditoria.
 - As cópias de segurança do Jotter **não incluem** os arquivos de workspaces no GitHub, porque o próprio repositório é a cópia. O operador pode incluí-los com `jotter:backup --with-remote-vaults`.
