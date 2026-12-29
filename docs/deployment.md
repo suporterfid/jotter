@@ -153,7 +153,7 @@ runs are prevented with cache locks (`CACHE_STORE=database`).
 | `workspace:storage --measure` | hourly at :30 | Re-measures each vault on disk for the storage quotas; between runs, writes keep the running total. |
 | `jotter:backup` | daily 01:30, only when `JOTTER_BACKUP_DAILY=true` | Writes one ZIP with every Jotter table and vault file to `JOTTER_BACKUP_PATH` and keeps the newest `JOTTER_BACKUP_KEEP` (see *Backup and restore*). |
 | `vault:process-moves` | every minute | Copies workspaces being moved between vault stores, in resumable batches (see *Vault stores*). |
-| `vault:finalize-moves` | daily 02:20 | Deletes move sources past `JOTTER_VAULT_MOVE_RETAIN_DAYS`. |
+| `vault:finalize-moves` | daily 02:20 | Deletes move sources past `JOTTER_VAULT_MOVE_RETAIN_DAYS`. A GitHub source is released and keeps its files. |
 | `vault:flush` | every minute | Workspaces on GitHub: commits each store's queued saves in one batch per run, within the write budget. No-op without GitHub stores. |
 | `vault:pull --pending` | every minute | Workspaces on GitHub: finishes pulls that a push webhook started but could not complete after its response. |
 | `vault:pull` | every 5 minutes | Workspaces on GitHub: safety poll for external edits when no webhook arrived (a conditional ref read; `304` costs nothing). |
@@ -312,7 +312,8 @@ JOTTER_VAULT_MOVE_BATCH=200            # files copied per vault:process-moves ru
 ```
 
 - Store credentials are encrypted with `APP_KEY`. **Rotating `APP_KEY` means re-entering every store's credentials**; `jotter:doctor` (`vault_stores`) lists the stores to reconnect.
-- `php artisan vault:move <workspace> --to=<store id>` (or `--local`) starts a move; the workspace is read-only until `vault:process-moves`, run every minute by the scheduler, finishes. `--sync` copies everything at once (CLI only). `vault:move <workspace> --rollback` returns to the kept source; `vault:finalize-moves` (daily) deletes sources past their retention, `--now` immediately.
+- `php artisan vault:move <workspace> --to=<store id>` (or `--local`) starts a move; the workspace is read-only until `vault:process-moves`, run every minute by the scheduler, finishes. `--sync` copies everything at once (CLI only). `vault:move <workspace> --rollback` returns to the kept source; `vault:finalize-moves` (daily) deletes sources past their retention, `--now` immediately. A GitHub repository that was the source is never emptied: the move is released and the files stay.
+- `php artisan workspace:delete <workspace> [--with-store]` removes a workspace from Jotter (notes, history, comments, memberships, audit rows, its local folder) and, with `--with-store`, its store when no other workspace uses it. **The files in the store are not touched.** `--dry-run` shows the plan. Refused for a tenant's only workspace, during a move, and while saves to the store still wait in the journal. It writes no erasure tombstone: restoring an older backup brings the workspace back. Archiving a workspace does not remove it (it only writes an audit row).
 - Implemented drivers: `local` (another folder under `VAULT_BASE_PATH`), `s3` (S3-compatible buckets, below) and `github` (below).
 - Instance backups leave workspaces on GitHub out by default, because the repository is their backup. Workspaces in S3 buckets are copied unless the bucket has versioning on. `jotter:backup --with-remote-vaults` copies every remote workspace, `--without-remote-vaults` none (see *Backup and restore*).
 

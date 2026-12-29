@@ -274,7 +274,8 @@ final class VaultMover
 
     /**
      * Delete the retained source of completed moves whose retention ended
-     * ($now = true: every completed move, regardless of retention).
+     * ($now = true: every completed move, regardless of retention). A GitHub
+     * source is released, never emptied (see finalize()).
      *
      * @return list<VaultMove>
      */
@@ -299,12 +300,20 @@ final class VaultMover
         }
 
         $workspace = $move->workspace()->firstOrFail();
-        $this->sourceView($move, $workspace)->deleteDirectory('');
+        // A GitHub source is the owner's repository: emptying it would commit
+        // the deletion of every file. Its history already keeps the old copy,
+        // so finalizing only releases it (the store can then be deleted).
+        $keepSource = $move->from_store_id !== null
+            && $move->fromStore()->value('driver') === VaultStoreDrivers::GITHUB;
+        if (! $keepSource) {
+            $this->sourceView($move, $workspace)->deleteDirectory('');
+        }
         $move->forceFill(['status' => VaultMove::FINALIZED, 'retain_until' => null])->save();
 
         $this->audit->record(AuditEvent::VAULT_MOVE_FINALIZED, $workspace->tenant_id, $workspace->id, $actorId, [
             'move_id' => $move->id,
             'from_store_id' => $move->from_store_id,
+            'source_kept' => $keepSource,
         ]);
 
         return $move->fresh();

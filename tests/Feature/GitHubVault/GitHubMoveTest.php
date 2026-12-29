@@ -200,4 +200,25 @@ class GitHubMoveTest extends TestCase
         $this->assertSame($this->files, $this->github->files('acme/vault'));
         $this->assertSame((int) $this->store->id, (int) $this->workspace->fresh()->vault_store_id);
     }
+
+    public function test_finalizing_a_move_away_from_github_keeps_every_file_in_the_repository(): void
+    {
+        $mover = app(VaultMover::class);
+        $mover->runToCompletion($mover->start($this->workspace, $this->store, 'admin'), 2);
+        app(GitHubFlusher::class)->flush($this->store);
+        $commits = count($this->github->log('acme/vault'));
+
+        $back = $mover->runToCompletion($mover->start($this->workspace->fresh(), null, 'admin'), 2);
+        $this->artisan('vault:finalize-moves', ['--now' => true])->assertSuccessful();
+        app(GitHubFlusher::class)->flush($this->store);
+
+        // Before: the finalize emptied the repository with one more commit.
+        $this->assertSame(VaultMove::FINALIZED, $back->fresh()->status);
+        $this->assertSame($this->files, $this->github->files('acme/vault'));
+        $this->assertCount($commits, $this->github->log('acme/vault'));
+        $this->assertSame(0, VaultJournalEntry::query()->where('vault_store_id', $this->store->id)->whereNull('flushed_at')->count());
+        $this->assertDatabaseHas('audit_log', ['event' => 'vault.move_finalized']);
+        $meta = json_decode((string) \Illuminate\Support\Facades\DB::table('audit_log')->where('event', 'vault.move_finalized')->orderByDesc('id')->value('metadata'), true);
+        $this->assertTrue($meta['source_kept']);
+    }
 }

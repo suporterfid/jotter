@@ -579,3 +579,34 @@ Should Jotter install the guardrails kit with its `sync.sh`, or copy the useful 
 - The first request of an OAuth client has no token and gets a 401 on purpose, so it counts too; 30 per minute leaves room for it.
 - The limit is per address, like the OAuth ones. A caller with many addresses gets one budget for each.
 - Rollback: revert the commit. There is no migration.
+
+---
+
+## Decision — Delete a workspace without touching its store; a GitHub move source is never emptied
+
+**Decided 2026-12-28.** The product owner asked for a safe way to remove Jotter's copy of a GitHub-backed workspace after uninstalling the GitHub App (second-brain plan v3.1, containment C1). The details below were selected during implementation.
+
+### Question
+
+How does an operator remove a workspace, and its vault store, from Jotter without deleting the files in the store?
+
+### Selected contract
+
+1. `workspace:delete <workspace> [--with-store] [--dry-run] [--force]` deletes the workspace row and, by cascade, its notes, revisions, comments and projections. It also deletes its memberships, its id in token and OAuth grant allowlists, its audit rows and its local vault folder (only inside the vault base path). Access records are kept for the Marco Civil window, detached, as `tenant:delete` does.
+2. The files in the store are never touched: no commit to a GitHub repository, no delete in an S3 bucket or Dropbox folder.
+3. `--with-store` also deletes the store when no other workspace uses it. It is refused while saves wait in the write-behind journal, since they would be lost.
+4. Refused for the tenant's only workspace, and while a move of the workspace is copying or keeps its source for rollback.
+5. `vault:finalize-moves` no longer empties a **GitHub** move source. It marks the move finalized and audits `source_kept: true`. Before, moving a GitHub workspace back to local made the daily finalize commit the deletion of every file in the repository 7 days later. S3, Dropbox and local sources are still deleted.
+
+### Options considered
+
+- **Make archive delete:** rejected. Archive is a reversible word in the UI, and today it only writes an audit row; making it destructive would surprise.
+- **Delete through `vault:move --local` and the finalize:** rejected. It is the path that empties the repository.
+- **Write an erasure tombstone, like `tenant:delete`:** not chosen. This is an operator clean-up, not an LGPD erasure; restoring an older backup brings the workspace back, and the command says so in its docblock.
+- **Also keep S3 and Dropbox sources:** not chosen in this change. Their deletion is the documented move behaviour, and for S3 the bucket's versioning is the backup.
+
+### Consequences
+
+- After a move away from GitHub, the repository keeps the files it had; the owner archives or deletes it on GitHub.
+- No admin UI yet: CLI only.
+- Rollback: revert the commit. There is no migration.

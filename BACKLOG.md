@@ -112,6 +112,7 @@ Plans: `docs/20261113-jotter-pluggable-vault-stores-plan.md` (D1–D10, PRs A–
       - GCS stays unsupported until the same run passes against it with HMAC keys.
    5. Follow-ups (P3): a storage-screen hint for the bucket's versioning and lifecycle (the API already returns `settings.bucket_state`); a shorter reindex interval for S3 workspaces if the hourly `vault:reindex --all` is too slow for edits made directly in the bucket (an S3 event notification is the push equivalent of the GitHub webhook).
 4. **Later — #433 (on hold).** GitLab/Forgejo, monorepo, Git LFS, native GCS, mirror replica, 3-way merge, and the research ideas (backup destination, Drive export, SFTP, "Cofre BR", KMS crypto-shredding, Object Lock, attachment offload). Each needs its own decision record first.
+5. ~~**Remove a GitHub-backed workspace without emptying its repository (P1, found 2026-12-28).**~~ **Delivered 2026-12-28** (see CHANGELOG, `docs/decisions.md`): `workspace:delete [--with-store]` keeps the store's files, and `vault:finalize-moves` no longer empties a GitHub source. Follow-ups (P3): an admin UI for it; make **Archive** do something, or rename it (today it only writes an audit row); decide whether S3 and Dropbox move sources should also be kept.
 
 ## Modals to pages (audit 2026-12-15)
 
