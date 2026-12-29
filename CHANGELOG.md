@@ -4,6 +4,11 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Added — `workspace:delete`; a GitHub move source is never emptied — 2026-12-28
+
+- **`php artisan workspace:delete <workspace> [--with-store] [--dry-run] [--force]`** removes a workspace from Jotter. That covers its notes, history, comments, memberships, audit rows, token allowlist entries and local folder. With `--with-store`, its vault store goes too, when no other workspace uses it. The files in the store (GitHub repository, S3 prefix, Dropbox folder) are not touched. It is refused for a tenant's only workspace, during a move, and while saves still wait in the journal. Before, a GitHub-backed workspace could not be removed: archive only writes an audit row, and a store with a workspace answers 409.
+- **Fixed — `vault:finalize-moves` emptied the GitHub repository a workspace moved away from.** Moving a GitHub workspace to another store made the daily finalize commit the deletion of every file in the repository once the retention ended (7 days by default). A GitHub source is now released with its files kept (`source_kept` in the audit row).
+
 ### Fixed — a backup that misses a remote vault now says so — 2026-12-28
 
 - **Alert:** when `jotter:backup` cannot read a remote workspace, the backup still finishes, but the command prints `INCOMPLETE`, the log gets a warning (the nightly run has no reader) and the `backup` check of `jotter:doctor` warns until a later backup with vault files succeeds.

@@ -14,6 +14,7 @@ enum AuditEvent: string
     case VAULT_SECRET_WRITE_REFUSED = 'vault.secret_write_refused';
     case VAULT_ROOT_REJECTED = 'vault.root_rejected';
     case WORKSPACE_ARCHIVED = 'workspace.archived';
+    case WORKSPACE_DELETED = 'workspace.deleted';
 
     case MEMBERSHIP_GRANTED = 'membership.granted';
     case MEMBERSHIP_UPDATED = 'membership.updated';
