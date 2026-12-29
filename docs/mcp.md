@@ -147,8 +147,9 @@ below answers 404 while off).
 4. `search_notes`: Full-text title and content search with ranked snippets and `updated_at`
    (`query`, `limit?` ≤ 50, default 20). Terms the FULLTEXT index leaves out (under three
    characters, or versions such as `v1.9`) are looked up in the text as whole words.
-   `semantic_search {query, limit?}` searches by meaning in workspaces that opted in
-   (#412). It returns `{mode, reason, results: [{id, path, title, snippet, score, updated_at}]}` and
+   `semantic_search {query, limit?}` searches by meaning and by words, in one ranking, in
+   workspaces that opted in (#412). It returns `{mode: "hybrid", reason, results: [{id, path,
+   title, snippet, score, matched, updated_at}]}`, where `matched` lists `text`, `meaning` or both, and
    falls back to full text (`mode: "fulltext"`) when semantic search is unavailable. See
    *Semantic search* below.
 5. `get_backlinks`: Incoming wikilinks to a `target` note (path or title).
@@ -191,6 +192,10 @@ The scheduler embeds up to 100 changed notes every five minutes, so a large vaul
 a few runs to be fully searchable; `jotter:doctor` shows the progress. Never opt in a
 workspace whose text must not reach the provider, such as `brain-restrito`, unless the
 provider runs on the same machine.
+
+Each query compares at most `JOTTER_SEMANTIC_MAX_CHUNKS` passages by meaning (default 20,000,
+one to two seconds), the most recently indexed first. When a workspace has more, `reason` says
+so, and the older notes are still found by their words.
 
 ### The `brain` vault layout
 

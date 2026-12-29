@@ -75,10 +75,47 @@ final class SemanticSearchTest extends TestCase
 
         // "pagar mensalidade" shares no word with the note, only its meaning.
         $result = $this->semanticSearch('quando pagar a mensalidade?');
-        $this->assertSame('semantic', $result['mode']);
+        $this->assertSame('hybrid', $result['mode']);
         $this->assertSame('decisoes/cobranca.md', $result['results'][0]['path']);
         $this->assertGreaterThan($result['results'][1]['score'], $result['results'][0]['score']);
         $this->assertStringContainsString('assinatura', $result['results'][0]['snippet']);
+        $this->assertStringStartsNotWith('Cobrança recorrente', $result['results'][0]['snippet'], 'the title is a field of its own');
+        $this->assertSame(['meaning'], $result['results'][0]['matched']);
+    }
+
+    public function test_past_the_scan_limit_the_oldest_passages_are_left_out_and_the_answer_says_so(): void
+    {
+        Artisan::call('semantic:index', ['--workspace' => 'brain', '--enable' => true]);
+        config(['jotter.semantic.max_chunks_scanned' => 2]);
+        $this->assertNull($this->semanticSearch('quando pagar a mensalidade?')['reason'], 'exactly at the limit nothing is missing');
+
+        config(['jotter.semantic.max_chunks_scanned' => 1]);
+        $newest = NoteEmbedding::query()->with('note')->orderByDesc('id')->first()->note->path;
+        $result = $this->semanticSearch('quando pagar a mensalidade?');
+        $this->assertSame('hybrid', $result['mode']);
+        $this->assertSame([$newest], array_column($result['results'], 'path'));
+        $this->assertStringContainsString('Only the 1 most recently indexed passages', (string) $result['reason']);
+    }
+
+    public function test_every_batch_of_passages_is_read(): void
+    {
+        Artisan::call('semantic:index', ['--workspace' => 'brain', '--enable' => true]);
+        $billing = NoteEmbedding::query()->whereHas('note', static fn ($q) => $q->where('path', 'decisoes/cobranca.md'))->sole();
+        $holidays = NoteEmbedding::query()->whereHas('note', static fn ($q) => $q->where('path', 'diario/ferias.md'))->sole();
+
+        // The matching passage is the oldest row, behind more than two batches of others.
+        $rows = [];
+        for ($index = 1; $index <= 1100; $index++) {
+            $rows[] = ['chunk_index' => $index] + array_diff_key($holidays->getAttributes(), ['id' => null]);
+        }
+        foreach (array_chunk($rows, 100) as $insert) {
+            NoteEmbedding::query()->insert($insert);
+        }
+        $this->assertGreaterThan(1000, NoteEmbedding::query()->where('id', '>', $billing->id)->count());
+
+        $result = $this->semanticSearch('quando pagar a mensalidade?');
+        $this->assertNull($result['reason']);
+        $this->assertSame('decisoes/cobranca.md', $result['results'][0]['path']);
     }
 
     public function test_only_changed_notes_are_embedded_again(): void
