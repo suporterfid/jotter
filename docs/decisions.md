@@ -240,17 +240,25 @@ Where are embeddings computed and stored, how do they stay current without a wor
 - **Computed by an external, OpenAI-compatible `/embeddings` endpoint** (`JOTTER_EMBEDDINGS_URL`). That can be OpenAI, a local Ollama or LM Studio, or any compatible gateway, TaskConnect included. Jotter runs no model; the provider is a configuration seam (`EmbeddingProvider`).
 - **Stored in MySQL as a projection** (`note_embeddings`: one row per chunk, L2-normalised float32 vector, the note's `content_hash` and the model at embedding time). It is derived from the notes' indexed text like the rest of MySQL (spec §1): `semantic:index --rebuild` deletes and recreates it, and nothing in it is a source of truth.
 - **Indexing never runs in a web request.** The scheduler runs `semantic:index --limit=100` every five minutes, the same cron pattern as `pdf:process-exports`. Each run embeds at most 100 notes whose `content_hash` or model changed, so a large vault converges over several runs within shared-hosting time limits. A provider error stops the run, and the next one retries. The `JobDispatcher` seam is not needed for this; moving the work to TaskConnect later means pointing the provider URL at it, or replacing the command's executor.
-- **A query makes one short embedding call** (5 s timeout) and compares vectors in PHP, with a dot product over at most `JOTTER_SEMANTIC_MAX_CHUNKS` (20,000) chunks, because MySQL 8 has no vector index. The default 512 dimensions keep that well under a second. When semantic search is off, the workspace has not opted in, the index is empty, or the call fails, the tool falls back to FULLTEXT and says so (`mode: "fulltext"`, `reason`).
+- **A query makes one short embedding call** (5 s timeout) and compares vectors in PHP, with a dot product over at most `JOTTER_SEMANTIC_MAX_CHUNKS` (20,000) chunks, because MySQL 8 has no vector index. At the default 512 dimensions, 20,000 chunks take one to two seconds. When semantic search is off, the workspace has not opted in, the index is empty, or the call fails, the tool falls back to FULLTEXT and says so (`mode: "fulltext"`, `reason`).
 - **Privacy: opt-in twice.** `JOTTER_SEMANTIC_ENABLED=false` by default, and each workspace stays off until `semantic:index --workspace=<slug> --enable`. Note text, including query text, is sent to the provider only for opted-in workspaces. Opting out deletes that workspace's rows; turning the feature off globally deletes all of them on the next run. A restricted workspace (for example `brain-restrito`) is simply never opted in, or uses a provider on the same machine.
 - **Access:** results are filtered with `NoteAccess::scopeVisible` before scoring, and the MCP tool goes through the same workspace authorization as `search_notes`, so a token's workspace list and note ACLs both apply.
 
 ### Options considered
 
+- Meaning alone, without the words: replaced on 2026-12-29, see below.
 - MySQL 9 `VECTOR` type or a vector database: rejected for now; shared hosting runs MySQL 8 and cannot host another service.
 - Embedding on save, inside the request: rejected; it adds provider latency and failures to every save.
 - Embedding the vault on disk in a worker or a TaskConnect job: possible later through the provider seam; not needed to ship.
 - Scheduler-driven, bounded indexing with an opt-in per workspace and a FULLTEXT fallback: selected.
 
+### Update 2026-12-29 — hybrid ranking
+
+`semantic_search` now joins the full-text ranking and the ranking by meaning with reciprocal rank fusion (constant 60, 50 notes from each side, equal weights) and answers `mode: "hybrid"`. The two scores have no common scale; positions do. The constant and the weights are the usual ones and were not tuned on the 30 test questions, which are too few for that.
+
+- **Measured** (`SearchQualityTest`): the right note is first in 24 of 30 questions and in the first five in 29, against 21 and 26 for words alone. The vectors are recorded from `multilingual-e5-small`; `bge-m3` gave 22 and 29. The production model (`text-embedding-3-small` by default) was not measured.
+- **Batches:** vectors are read 500 at a time, so 20,000 chunks need about 10 MB instead of 170 MB, in the same time. Past `JOTTER_SEMANTIC_MAX_CHUNKS`, `reason` says that older notes took part by their words only; before, they were left out silently.
+- **Not changed:** `search_notes`, `search` and the app's search stay full text only, so they never call the provider.
 
 ---
 

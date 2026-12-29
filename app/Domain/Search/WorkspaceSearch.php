@@ -120,6 +120,12 @@ final class WorkspaceSearch
             ->orderBy('notes.id');
     }
 
+    /** The part of a text that best shows what the query asks for. */
+    public function snippetFor(string $query, string $title, string $content): string
+    {
+        return $this->snippet($title, $content, SearchTerms::parse($query)->snippet);
+    }
+
     /**
      * The passage holding the most query terms. The title is a separate field of
      * the result, so it is the snippet only when the body matches nothing.
