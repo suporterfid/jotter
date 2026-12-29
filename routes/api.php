@@ -74,7 +74,9 @@ Route::middleware('workspace.authorization')->group(function (): void {
 
     Route::post('/admin/workspaces', [\App\Http\Controllers\AdminWorkspaceController::class, 'store']);
     Route::put('/admin/workspaces/{workspace}', [\App\Http\Controllers\AdminWorkspaceController::class, 'update'])->middleware('workspace.write');
-    Route::post('/admin/workspaces/{workspace}/archive', [\App\Http\Controllers\AdminWorkspaceController::class, 'archive'])->middleware('workspace.write');
+    // No workspace.write middleware: a read-only workspace (store unreachable) must stay deletable.
+    Route::get('/admin/workspaces/{workspace}/deletion', [\App\Http\Controllers\AdminWorkspaceController::class, 'deletionPlan'])->whereNumber('workspace');
+    Route::delete('/admin/workspaces/{workspace}', [\App\Http\Controllers\AdminWorkspaceController::class, 'destroy'])->whereNumber('workspace');
 
     Route::get('/admin/vault-stores/config', [\App\Http\Controllers\AdminVaultStoreController::class, 'config']);
     Route::get('/admin/tenants/{tenant}/vault-stores', [\App\Http\Controllers\AdminVaultStoreController::class, 'index'])->whereNumber('tenant');

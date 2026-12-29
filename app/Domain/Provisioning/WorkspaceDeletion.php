@@ -136,13 +136,13 @@ final class WorkspaceDeletion
     private function refusal(Workspace $workspace, ?TenantVaultStore $store, bool $withStore): ?string
     {
         if (Workspace::query()->where('tenant_id', $workspace->tenant_id)->whereKeyNot($workspace->id)->doesntExist()) {
-            return 'This is the only workspace of its tenant; it is not deleted.';
+            return __('messages.workspace_delete_only_workspace');
         }
         $moving = VaultMove::query()->where('workspace_id', $workspace->id)
             ->whereIn('status', [VaultMove::COPYING, VaultMove::COMPLETED])
             ->exists();
         if ($moving) {
-            return 'A move of this workspace is in progress or keeps its source for rollback; finish or finalize it first (vault:finalize-moves).';
+            return __('messages.workspace_delete_moving');
         }
         if ($withStore && $store !== null) {
             return $this->storeRefusal($store, $workspace);
@@ -154,17 +154,17 @@ final class WorkspaceDeletion
     private function storeRefusal(TenantVaultStore $store, Workspace $workspace): ?string
     {
         if ($store->workspaces()->whereKeyNot($workspace->id)->exists()) {
-            return 'Another workspace uses this store; it is kept.';
+            return __('messages.workspace_delete_store_shared');
         }
         $neededByMove = VaultMove::query()
             ->whereIn('status', [VaultMove::COPYING, VaultMove::COMPLETED])
             ->where(fn ($query) => $query->where('from_store_id', $store->id)->orWhere('to_store_id', $store->id))
             ->exists();
         if ($neededByMove) {
-            return 'A move still needs this store; it is kept.';
+            return __('messages.workspace_delete_store_moving');
         }
         if (VaultJournalEntry::query()->where('vault_store_id', $store->id)->whereNull('flushed_at')->exists()) {
-            return 'Saves to this store are still waiting in the journal (vault:flush); deleting it would lose them.';
+            return __('messages.workspace_delete_store_pending');
         }
 
         return null;

@@ -173,4 +173,51 @@ class WorkspaceDeleteCommandTest extends TestCase
         $this->artisan('workspace:delete', ['workspace' => 'brain', '--tenant' => $this->tenant->id, '--force' => true])->assertSuccessful();
         $this->assertModelMissing($this->brain);
     }
+
+    public function test_an_admin_sees_the_plan_and_deletes_from_the_api_typing_the_slug(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->store->forceFill(['status' => 'error'])->save(); // e.g. the App was uninstalled: read-only, still deletable
+
+        $this->actingAs($admin)->getJson("/api/admin/workspaces/{$this->brain->id}/deletion?with_store=1")
+            ->assertOk()
+            ->assertJsonPath('data.workspace', 'brain')
+            ->assertJsonPath('data.notes', 2)
+            ->assertJsonPath('data.store.id', $this->store->id)
+            ->assertJsonPath('data.store.deleted', true)
+            ->assertJsonPath('data.refused', null);
+
+        $this->actingAs($admin)->deleteJson("/api/admin/workspaces/{$this->brain->id}", ['confirm_slug' => 'Brain', 'with_store' => true])
+            ->assertStatus(422)->assertJsonValidationErrors('confirm_slug');
+        $this->assertModelExists($this->brain);
+
+        $this->actingAs($admin)->deleteJson("/api/admin/workspaces/{$this->brain->id}", ['confirm_slug' => 'brain', 'with_store' => true])
+            ->assertOk()->assertJsonPath('data.store_deleted', $this->store->id);
+
+        $this->assertModelMissing($this->brain);
+        $this->assertModelMissing($this->store);
+        $this->assertSame($this->files, $this->github->files('acme/brain'));
+    }
+
+    public function test_the_api_refuses_non_admins_and_the_only_workspace(): void
+    {
+        $user = User::factory()->create();
+        Membership::create(['tenant_id' => $this->tenant->id, 'workspace_id' => $this->brain->id, 'subject_id' => (string) $user->id, 'role' => 'owner']);
+        $this->actingAs($user)->deleteJson("/api/admin/workspaces/{$this->brain->id}", ['confirm_slug' => 'brain'])->assertForbidden();
+        $this->actingAs($user)->getJson("/api/admin/workspaces/{$this->brain->id}/deletion")->assertForbidden();
+        $this->assertModelExists($this->brain);
+
+        $admin = User::factory()->create(['is_admin' => true]);
+        $this->actingAs($admin)->deleteJson("/api/admin/workspaces/{$this->keep->id}", ['confirm_slug' => 'notes'])->assertOk();
+        $this->actingAs($admin)->deleteJson("/api/admin/workspaces/{$this->brain->id}", ['confirm_slug' => 'brain'])
+            ->assertStatus(409)->assertJsonPath('message', 'This is the only workspace of its tenant; it is not deleted.');
+        $this->assertModelExists($this->brain);
+    }
+
+    public function test_the_old_archive_route_is_gone(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $this->actingAs($admin)->postJson("/api/admin/workspaces/{$this->brain->id}/archive")->assertNotFound();
+    }
 }

@@ -38,7 +38,7 @@
             </div>
             <div class="data-actions-group">
               <button class="btn-secondary btn-small" data-testid="admin-edit-workspace-btn" @click="startEditWorkspace(ws)">{{ t('adminPanel.edit') }}</button>
-              <button class="btn-danger btn-small" :data-testid="`admin-archive-workspace-${ws.id}`" :disabled="loading" @click="archiveWorkspace(ws.id)">{{ t('adminPanel.archive') }}</button>
+              <button class="btn-danger btn-small" :data-testid="`admin-delete-workspace-${ws.id}`" :disabled="loading" @click="openDelete(ws)">{{ t('adminPanel.deleteWorkspace') }}</button>
             </div>
           </template>
         </li>
@@ -72,6 +72,44 @@
         </div>
       </form>
     </section>
+
+    <BaseDialog
+      v-if="deleting"
+      :title="t('adminPanel.deleteWorkspaceTitle', { name: deleting.ws.name })"
+      size="medium"
+      alert
+      :dismissible="false"
+      testid="admin-delete-workspace-dialog"
+      @close="closeDelete"
+    >
+      <p v-if="deleting.error" class="settings-alert settings-alert-error" role="alert" data-testid="admin-delete-workspace-error">{{ deleting.error }}</p>
+      <template v-if="deleting.plan">
+        <p data-testid="admin-delete-workspace-summary">{{ t('adminPanel.deleteWorkspaceSummary', { notes: deleting.plan.notes }) }}</p>
+        <template v-if="deleting.plan.store">
+          <p class="settings-help" data-testid="admin-delete-workspace-store">{{ t('adminPanel.deleteWorkspaceStore', { name: deleting.plan.store.name, driver: deleting.plan.store.driver }) }}</p>
+          <label class="settings-check">
+            <input v-model="deleting.withStore" type="checkbox" data-testid="admin-delete-workspace-with-store" @change="loadPlan" />
+            {{ t('adminPanel.deleteWorkspaceWithStore') }}
+          </label>
+          <p v-if="deleting.withStore && deleting.plan.store.reason" class="settings-help" data-testid="admin-delete-workspace-store-reason">{{ deleting.plan.store.reason }}</p>
+        </template>
+        <p v-if="deleting.plan.refused" class="settings-alert settings-alert-error" data-testid="admin-delete-workspace-refused">{{ deleting.plan.refused }}</p>
+        <div v-else class="settings-field">
+          <label class="settings-label" for="admin-delete-workspace-confirm">{{ t('adminPanel.deleteWorkspaceTypeSlug', { slug: deleting.ws.slug }) }}</label>
+          <input id="admin-delete-workspace-confirm" v-model="deleting.confirm" class="settings-input" autocomplete="off" data-testid="admin-delete-workspace-confirm" />
+        </div>
+      </template>
+      <template #actions>
+        <button type="button" class="btn-secondary" data-testid="admin-delete-workspace-cancel" @click="closeDelete">{{ t('adminPanel.cancel') }}</button>
+        <button
+          type="button"
+          class="btn-danger"
+          data-testid="admin-delete-workspace-submit"
+          :disabled="loading || !deleting.plan || !!deleting.plan.refused || deleting.confirm !== deleting.ws.slug"
+          @click="confirmDelete"
+        >{{ t('adminPanel.deleteWorkspace') }}</button>
+      </template>
+    </BaseDialog>
   </div>
 </template>
 
@@ -83,7 +121,7 @@ import { api, getTenants } from '../../services/api'
 import { formatBytes } from '../../services/formatBytes'
 import type { Tenant } from '../../services/types'
 import { extractErrorMessage, useAdminContext } from './adminContext'
-import { confirmAction } from '../../composables/confirm'
+import BaseDialog from '../../components/BaseDialog.vue'
 
 // Administration › Workspaces, /admin/workspaces (#482).
 interface WorkspaceRow {
@@ -104,6 +142,16 @@ const workspaces = ref<WorkspaceRow[]>([])
 const newWs = ref<{ tenant_id: number | null; name: string; slug: string; vault_path: string }>({ tenant_id: null, name: '', slug: '', vault_path: '' })
 const editingWsId = ref<number | null>(null)
 const wsEditDraft = ref<{ name: string; slug: string; storage_quota_mb: number | string | null }>({ name: '', slug: '', storage_quota_mb: null })
+
+// Deleting a workspace (#564): the server plan says what goes and whether it is
+// refused; the admin types the slug back. The files in the store are kept.
+interface DeletionPlan {
+  workspace: string
+  notes: number
+  store: { id: number; driver: string; name: string; deleted: boolean; reason: string | null } | null
+  refused: string | null
+}
+const deleting = ref<{ ws: WorkspaceRow; plan: DeletionPlan | null; withStore: boolean; confirm: string; error: string } | null>(null)
 
 const creating = computed(() => !!(newWs.value.name || newWs.value.slug || newWs.value.vault_path))
 useLeaveGuard(() => !loading.value && (creating.value || editingWsId.value !== null), () => t('settings.leaveUnsaved'))
@@ -173,15 +221,39 @@ async function saveEditWorkspace(id: number) {
   }
 }
 
-async function archiveWorkspace(id: number) {
-  if (!(await confirmAction(t('adminPanel.confirmArchive'), { danger: true }))) return
-  loading.value = true
+function openDelete(ws: WorkspaceRow) {
+  deleting.value = { ws, plan: null, withStore: true, confirm: '', error: '' }
+  void loadPlan()
+}
+
+function closeDelete() {
+  deleting.value = null
+}
+
+async function loadPlan() {
+  const current = deleting.value
+  if (!current) return
+  current.error = ''
   try {
-    await api.post(`/admin/workspaces/${id}/archive`)
+    const response = await api.get<{ data: DeletionPlan }>(`/admin/workspaces/${current.ws.id}/deletion`, { params: { with_store: current.withStore ? 1 : 0 } })
+    if (deleting.value === current) current.plan = response.data.data
+  } catch (e) {
+    current.error = extractErrorMessage(e, t('adminPanel.failedDeleteWorkspace'))
+  }
+}
+
+async function confirmDelete() {
+  const current = deleting.value
+  if (!current?.plan || current.confirm !== current.ws.slug) return
+  loading.value = true
+  current.error = ''
+  try {
+    await api.delete(`/admin/workspaces/${current.ws.id}`, { data: { confirm_slug: current.confirm, with_store: current.withStore && !!current.plan.store } })
+    deleting.value = null
     await fetchWorkspaces()
     workspacesChanged()
   } catch (e) {
-    error.value = extractErrorMessage(e, t('adminPanel.failedArchiveWorkspace'))
+    current.error = extractErrorMessage(e, t('adminPanel.failedDeleteWorkspace'))
   } finally {
     loading.value = false
   }

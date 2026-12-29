@@ -4,6 +4,18 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — delete a workspace from Administration; Archive removed — 2026-12-29
+
+- **Administration › Workspaces › Delete** replaces **Archive**. Archive only wrote an audit row, and the workspace stayed.
+  - The dialog shows how many notes go and where the files live.
+  - It offers to delete the storage connection too, and says why when the deletion is refused.
+  - The admin types the slug back to confirm.
+  - It runs the same deletion as `workspace:delete` (#564): the files in the store are never touched.
+- **API:** `GET /api/admin/workspaces/{id}/deletion` (the plan) and `DELETE /api/admin/workspaces/{id}` (`confirm_slug`, `with_store`), for administrators only.
+  - Neither route has the `workspace.write` middleware, so a read-only workspace can still be deleted.
+  - `POST /api/admin/workspaces/{id}/archive` is removed.
+- Refusal messages of `workspace:delete` are translated (en, pt-BR).
+
 ### Added — `workspace:delete`; a GitHub move source is never emptied — 2026-12-28
 
 - **`php artisan workspace:delete <workspace> [--with-store] [--dry-run] [--force]`** removes a workspace from Jotter. That covers its notes, history, comments, memberships, audit rows, token allowlist entries and local folder. With `--with-store`, its vault store goes too, when no other workspace uses it. The files in the store (GitHub repository, S3 prefix, Dropbox folder) are not touched. It is refused for a tenant's only workspace, during a move, and while saves still wait in the journal. Before, a GitHub-backed workspace could not be removed: archive only writes an audit row, and a store with a workspace answers 409.
