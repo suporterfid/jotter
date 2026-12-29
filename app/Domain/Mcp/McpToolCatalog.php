@@ -172,7 +172,7 @@ final class McpToolCatalog
             [
                 'name' => 'semantic_search',
                 'title' => 'Semantic search',
-                'description' => 'Search notes by meaning rather than exact words (for questions such as "what did we decide about billing?"). Returns the best matching notes with the matching passage, a score and updated_at. When semantic search is not available for the workspace it falls back to full-text search and says so in "mode" and "reason".',
+                'description' => 'Search notes by meaning and by words in one ranking (the best choice for questions such as "what did we decide about billing?"). Returns the best matching notes with the matching passage, a score, what matched ("text", "meaning") and updated_at. When semantic search is not available for the workspace it falls back to full-text search and says so in "mode" and "reason".',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => [

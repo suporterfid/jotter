@@ -4,6 +4,13 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — `semantic_search` ranks by words and meaning together — 2026-12-29
+
+- **One ranking:** the MCP tool `semantic_search` joins the full-text and the semantic results, so exact terms (`R2`, names) and other wordings are both found. It answers `mode: "hybrid"` (was `"semantic"`), each result has `matched` (`text`, `meaning` or both), and `score` is now the position-based score, 1.0 for a note that is first in both. On the 30 test questions the right note is in the first five in 29 (26 with words alone). Only for workspaces that opted in to semantic search; nothing changes for the others.
+- **Memory:** vectors are read in batches: about 10 MB for 20,000 passages instead of 170 MB.
+- **No silent gap:** when a workspace has more passages than `JOTTER_SEMANTIC_MAX_CHUNKS`, `reason` says so, and the older notes are still searched by their words.
+- **Snippets** show the part of the passage that has the query's words, without repeating the title.
+
 ### Added — `workspace:delete`; a GitHub move source is never emptied — 2026-12-28
 
 - **`php artisan workspace:delete <workspace> [--with-store] [--dry-run] [--force]`** removes a workspace from Jotter. That covers its notes, history, comments, memberships, audit rows, token allowlist entries and local folder. With `--with-store`, its vault store goes too, when no other workspace uses it. The files in the store (GitHub repository, S3 prefix, Dropbox folder) are not touched. It is refused for a tenant's only workspace, during a move, and while saves still wait in the journal. Before, a GitHub-backed workspace could not be removed: archive only writes an audit row, and a store with a workspace answers 409.

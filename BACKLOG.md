@@ -28,12 +28,12 @@ The roadmap's historical Phase 1 gaps are already delivered in this repository: 
 
 ## Agent search and knowledge quality (audit 2026-12-28)
 
-Comparison with the open-source `rahilp/second-brain-cloudflare`. Item 1 was chosen by the owner on 2026-12-28; the others are proposals, in order, not yet approved:
+Comparison with the open-source `rahilp/second-brain-cloudflare`. Items 1 to 4 were chosen by the owner (2026-12-28 and 2026-12-29); the others are proposals, in order, not yet approved:
 
 1. **Reliable MCP search.** Short terms, passage snippets, `updated_at`, `limit`, folder and paging. Implemented, see `CHANGELOG.md` and `docs/decisions.md`.
 2. **Small protections.** Implemented, see `CHANGELOG.md` and `docs/decisions.md`. Limit failed MCP authentications per IP (each one writes an audit row today); keep root `AGENTS.md` and `README.md`, which act as instructions in adopted brains, out of token write paths.
 3. **Search quality set.** Implemented (`tests/Fixtures/search-eval`): 21 of 30 questions find the note first, 26 in the first five; the 4 misses use other words than the note and are the target of item 4. A fixed set of about 30 Portuguese questions with the expected note, run in `jt ci`, to measure search changes.
-4. Hybrid search: full text and meaning in one ranking, vectors read in batches (20,000 chunks hold about 86 MB; notes past the cap are left out silently).
+4. **Hybrid search.** Implemented (`semantic_search`): 24 first and 29 in the first five of the 30 questions. Needs semantic search turned on (off by default). Possible next step: the same ranking in `search_notes` and `search`. Full text and meaning in one ranking, vectors read in batches (20,000 chunks hold about 86 MB; notes past the cap are left out silently).
 5. Validity in front matter (`status`, `substituida_por`, `revisar_em`), shown and ranked down in search.
 6. Read-only `note_history` over MCP.
 7. Claude Code session-start hook calling `get_brain_context`.
