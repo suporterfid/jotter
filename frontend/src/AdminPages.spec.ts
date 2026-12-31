@@ -188,6 +188,51 @@ describe('Administration pages (#482)', () => {
       expect(wrapper.find('[data-testid="admin-edit-workspace-name"]').exists()).toBe(false)
       expect(apiPut).not.toHaveBeenCalled()
     })
+
+    // Archive only wrote an audit row; Delete removes the workspace from Jotter
+    // and never the files in its store (#564).
+    it('deletes a workspace and its store after the slug is typed back', async () => {
+      const plan = { workspace: 'brain', notes: 19, store: { id: 2, driver: 'github', name: 'brain-repo', deleted: true, reason: null }, refused: null }
+      apiGet.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/workspaces' ? [{ id: 3, tenant_id: 1, slug: 'brain', name: 'Brain' }] : url.endsWith('/deletion') ? plan : [] } }))
+      const { wrapper, refreshWorkspaces } = await mountAt('/admin/workspaces')
+
+      expect(wrapper.find('[data-testid^="admin-archive-workspace"]').exists()).toBe(false)
+      await wrapper.find('[data-testid="admin-delete-workspace-3"]').trigger('click')
+      await flushPromises()
+
+      expect(apiGet).toHaveBeenCalledWith('/admin/workspaces/3/deletion', { params: { with_store: 1 } })
+      expect(wrapper.find('[data-testid="admin-delete-workspace-summary"]').text()).toContain('19 note(s)')
+      expect(wrapper.find('[data-testid="admin-delete-workspace-store"]').text()).toContain('The files there are not touched.')
+      const submit = wrapper.find('[data-testid="admin-delete-workspace-submit"]')
+      expect(submit.attributes('disabled')).toBeDefined()
+
+      await wrapper.find('[data-testid="admin-delete-workspace-confirm"]').setValue('Brain')
+      expect(submit.attributes('disabled')).toBeDefined()
+      await wrapper.find('[data-testid="admin-delete-workspace-confirm"]').setValue('brain')
+      expect(submit.attributes('disabled')).toBeUndefined()
+      await submit.trigger('click')
+      await flushPromises()
+
+      expect(apiDelete).toHaveBeenCalledWith('/admin/workspaces/3', { data: { confirm_slug: 'brain', with_store: true } })
+      expect(wrapper.find('[data-testid="admin-delete-workspace-dialog"]').exists()).toBe(false)
+      expect(refreshWorkspaces).toHaveBeenCalled()
+    })
+
+    it('shows why a deletion is refused and does not offer the button', async () => {
+      const plan = { workspace: 'notes', notes: 5, store: null, refused: 'This is the only workspace of its tenant; it is not deleted.' }
+      apiGet.mockImplementation((url: string) => Promise.resolve({ data: { data: url === '/workspaces' ? [{ id: 1, tenant_id: 1, slug: 'notes', name: 'Notes' }] : url.endsWith('/deletion') ? plan : [] } }))
+      const { wrapper } = await mountAt('/admin/workspaces')
+
+      await wrapper.find('[data-testid="admin-delete-workspace-1"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-testid="admin-delete-workspace-refused"]').text()).toContain('only workspace')
+      expect(wrapper.find('[data-testid="admin-delete-workspace-confirm"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="admin-delete-workspace-submit"]').attributes('disabled')).toBeDefined()
+      await wrapper.find('[data-testid="admin-delete-workspace-cancel"]').trigger('click')
+      expect(wrapper.find('[data-testid="admin-delete-workspace-dialog"]').exists()).toBe(false)
+      expect(apiDelete).not.toHaveBeenCalled()
+    })
   })
 
   describe('users', () => {

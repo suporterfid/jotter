@@ -611,10 +611,19 @@ How does an operator remove a workspace, and its vault store, from Jotter withou
 - **Make archive delete:** rejected. Archive is a reversible word in the UI, and today it only writes an audit row; making it destructive would surprise.
 - **Delete through `vault:move --local` and the finalize:** rejected. It is the path that empties the repository.
 - **Write an erasure tombstone, like `tenant:delete`:** not chosen. This is an operator clean-up, not an LGPD erasure; restoring an older backup brings the workspace back, and the command says so in its docblock.
-- **Also keep S3 and Dropbox sources:** not chosen in this change. Their deletion is the documented move behaviour, and for S3 the bucket's versioning is the backup.
+- **Also keep S3 and Dropbox sources:** not chosen. **Confirmed by the product owner on 2026-12-29** (addendum below).
 
 ### Consequences
 
 - After a move away from GitHub, the repository keeps the files it had; the owner archives or deletes it on GitHub.
 - No admin UI yet: CLI only.
 - Rollback: revert the commit. There is no migration.
+
+### Addendum 2026-12-29 — S3 and Dropbox move sources are still deleted
+
+The product owner confirmed the rule: **a move source that only Jotter uses is deleted after the retention; a source that can have other uses is never emptied.**
+
+- **GitHub:** never emptied. A repository can be adopted with existing content (`GitHubAdopter`), other writers and readers use it, and its history already keeps every version.
+- **S3:** deleted after the retention. The workspace prefix is Jotter's own area: the move requires it empty, so it only holds what Jotter wrote. Every file is checked by SHA-256 in the destination before the switch. A leftover copy would cost storage and stay readable in a bucket that ignores Jotter's permissions. With versioning on, old versions remain until the bucket's lifecycle rule expires them.
+- **Dropbox:** deleted after the retention. The *App folder* is created for Jotter, and every file is checked by content hash in the destination. A leftover folder would keep syncing an old copy to the customer's devices. Dropbox keeps deleted files for 30 days or more, depending on the plan.
+- If Jotter ever adopts an existing S3 prefix or Dropbox folder, the same rule keeps that source too, without a new decision.

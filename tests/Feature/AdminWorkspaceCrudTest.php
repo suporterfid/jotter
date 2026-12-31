@@ -27,7 +27,7 @@ class AdminWorkspaceCrudTest extends TestCase
         $res->assertStatus(403);
     }
 
-    public function test_admin_can_create_and_archive_workspace(): void
+    public function test_admin_can_create_and_delete_workspace(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
         $tenant = Tenant::create(['slug' => 'default', 'name' => 'Default']);
@@ -48,12 +48,15 @@ class AdminWorkspaceCrudTest extends TestCase
         $this->assertDirectoryExists($vaultPath);
         file_put_contents("{$vaultPath}/note.md", "# Test Note");
 
-        // 2. Archive workspace
-        $archiveRes = $this->actingAs($admin)->postJson("/api/admin/workspaces/{$wsId}/archive");
-        $archiveRes->assertOk();
+        // 2. Delete it (Archive, which only wrote an audit row, is gone). A
+        // tenant keeps at least one workspace, so make a second one first.
+        $other = Workspace::create(['tenant_id' => $tenant->id, 'slug' => 'other-ws', 'name' => 'Other', 'vault_path' => $vaultPath.'-other']);
+        $this->actingAs($admin)->postJson("/api/admin/workspaces/{$wsId}/archive")->assertNotFound();
+        $this->actingAs($admin)->deleteJson("/api/admin/workspaces/{$wsId}", ['confirm_slug' => 'valid-ws'])->assertOk();
 
-        // Assert files on disk remain completely untouched
-        $this->assertFileExists("{$vaultPath}/note.md");
+        $this->assertDatabaseMissing('workspaces', ['id' => $wsId]);
+        $this->assertModelExists($other);
+        \Illuminate\Support\Facades\File::deleteDirectory($vaultPath);
     }
 
     public function test_vault_path_outside_base_directory_is_rejected_and_audited(): void

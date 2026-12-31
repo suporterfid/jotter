@@ -4,6 +4,19 @@ All notable changes to Jotter will be documented here. Decision records live in 
 
 ## Unreleased
 
+### Changed — delete a workspace from Administration; Archive removed — 2026-12-29
+
+- **Administration › Workspaces › Delete** replaces **Archive**. Archive only wrote an audit row, and the workspace stayed.
+  - The dialog shows how many notes go and where the files live.
+  - It offers to delete the storage connection too, and says why when the deletion is refused.
+  - The admin types the slug back to confirm.
+  - It runs the same deletion as `workspace:delete` (#564): the files in the store are never touched.
+- **API:** `GET /api/admin/workspaces/{id}/deletion` (the plan) and `DELETE /api/admin/workspaces/{id}` (`confirm_slug`, `with_store`), for administrators only.
+  - Neither route has the `workspace.write` middleware, so a read-only workspace can still be deleted.
+  - `POST /api/admin/workspaces/{id}/archive` is removed.
+- Refusal messages of `workspace:delete` are translated (en, pt-BR).
+- **Decided:** S3 and Dropbox move sources are still deleted after the retention; only a GitHub source is kept (`docs/decisions.md`). The GitHub guide says the repository stays after a move away, and that deleting a workspace makes no commit.
+
 ### Changed — `semantic_search` ranks by words and meaning together — 2026-12-29
 
 - **One ranking:** the MCP tool `semantic_search` joins the full-text and the semantic results, so exact terms (`R2`, names) and other wordings are both found. It answers `mode: "hybrid"` (was `"semantic"`), each result has `matched` (`text`, `meaning` or both), and `score` is now the position-based score, 1.0 for a note that is first in both. On the 30 test questions the right note is in the first five in 29 (26 with words alone). Only for workspaces that opted in to semantic search; nothing changes for the others.

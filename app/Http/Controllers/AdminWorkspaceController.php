@@ -2,21 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Audit\AuditEvent;
-use App\Domain\Audit\AuditRecorder;
 use App\Domain\Auth\AuthenticatedSubject;
+use App\Domain\Provisioning\WorkspaceDeletion;
 use App\Domain\Vault\Exceptions\PathTraversalRejected;
 use App\Domain\Vault\VaultRootGuard;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 final class AdminWorkspaceController extends Controller
 {
     public function __construct(
         private readonly VaultRootGuard $rootGuard = new VaultRootGuard,
-        private readonly AuditRecorder $auditRecorder = new AuditRecorder,
     ) {}
 
     public function store(Request $request): JsonResponse
@@ -93,21 +92,40 @@ final class AdminWorkspaceController extends Controller
         ]);
     }
 
-    public function archive(Request $request, Workspace $workspace): JsonResponse
+    /**
+     * What deleting the workspace would remove (Administration › Workspaces):
+     * notes, local folder, store, and the reason it is refused, if any.
+     */
+    public function deletionPlan(Request $request, Workspace $workspace, WorkspaceDeletion $deletion): JsonResponse
     {
         $this->authorizeAdmin($request);
 
-        // Archive leaves .md files on disk completely untouched
-        $this->auditRecorder->record(
-            event: AuditEvent::WORKSPACE_ARCHIVED,
-            tenantId: $workspace->tenant_id,
-            workspaceId: $workspace->id,
-            metadata: ['reason' => "Workspace [{$workspace->name}] archived (files left intact)."],
-        );
+        return response()->json(['data' => $deletion->plan($workspace, $request->boolean('with_store'))]);
+    }
 
-        return response()->json([
-            'message' => __('messages.workspace_archived_successfully'),
+    /**
+     * Deletes the workspace from Jotter (and with `with_store` its vault
+     * store), never the files in the store. The caller types the slug back.
+     */
+    public function destroy(Request $request, Workspace $workspace, WorkspaceDeletion $deletion): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $validated = $request->validate([
+            'confirm_slug' => ['required', 'string', 'max:191'],
+            'with_store' => ['sometimes', 'boolean'],
         ]);
+        if ($validated['confirm_slug'] !== (string) $workspace->slug) {
+            throw ValidationException::withMessages(['confirm_slug' => [__('messages.workspace_delete_confirm_mismatch')]]);
+        }
+
+        try {
+            $counts = $deletion->delete($workspace, (bool) ($validated['with_store'] ?? false), $this->currentSubject($request)?->subjectId);
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 409);
+        }
+
+        return response()->json(['message' => __('messages.workspace_deleted'), 'data' => $counts]);
     }
 
     private function authorizeAdmin(Request $request): void
