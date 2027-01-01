@@ -627,3 +627,20 @@ The product owner confirmed the rule: **a move source that only Jotter uses is d
 - **S3:** deleted after the retention. The workspace prefix is Jotter's own area: the move requires it empty, so it only holds what Jotter wrote. Every file is checked by SHA-256 in the destination before the switch. A leftover copy would cost storage and stay readable in a bucket that ignores Jotter's permissions. With versioning on, old versions remain until the bucket's lifecycle rule expires them.
 - **Dropbox:** deleted after the retention. The *App folder* is created for Jotter, and every file is checked by content hash in the destination. A leftover folder would keep syncing an old copy to the customer's devices. Dropbox keeps deleted files for 30 days or more, depending on the plan.
 - If Jotter ever adopts an existing S3 prefix or Dropbox folder, the same rule keeps that source too, without a new decision.
+
+## Decision — A continuity policy with `HANDOFF.md`
+
+**Decided 2027-01-01 by the owner.** `CLAUDE.md` imports `HANDOFF.md`, a file of at most 60 lines with the state of the current branch and one next step. Each session overwrites it.
+
+### Options considered
+
+- **Keep only `STATUS.md` and `BACKLOG.md`.** Rejected: they describe the whole project and are too long to load in every session.
+- **A short `HANDOFF.md` that points to them (chosen).** A `Stop` hook asks for an update when other files changed, and `/handoff` rewrites it on request.
+
+### Consequences
+
+- Lasting decisions stay in this file, not in the handoff.
+- `HANDOFF.md` and `.claude/` are left out of the release ZIP.
+- `merge=ours` keeps the current branch's handoff in local merges, once the clone runs `git config merge.ours.driver true`. GitHub ignores that driver, so a PR can still conflict on the file.
+- The hook sees only uncommitted changes.
+- Rollback: revert the commit. No data or application code is involved.

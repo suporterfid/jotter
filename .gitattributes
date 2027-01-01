@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Needs `git config merge.ours.driver true` once per clone; GitHub merges ignore it.
+HANDOFF.md merge=ours

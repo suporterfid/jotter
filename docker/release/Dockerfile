@@ -95,8 +95,10 @@ RUN cd /release/app \
         .editorconfig \
         .gitattributes \
         .gitignore \
+        .claude \
         AGENTS.md \
         CLAUDE.md \
+        HANDOFF.md \
         STATUS.md \
         BACKLOG.md \
     && rm -f .env .env.backup .env.production auth.json \
