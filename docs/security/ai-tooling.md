@@ -2,7 +2,7 @@
 
 Every AI agent, MCP server, skill and hook that touches this repository or a Jotter instance. Review it once a month and whenever one is added (rule R5 of `agentic-dev-guardrails`: ask before adding a dependency, skill, plugin or MCP server).
 
-Last reviewed: 2026-12-20.
+Last reviewed: 2026-12-20. Handoff entries added 2027-01-01.
 
 ## Used to build Jotter
 
@@ -10,6 +10,8 @@ Last reviewed: 2026-12-20.
 | --- | --- | --- | --- | --- | --- |
 | Claude Code (cloud sessions) | coding agent | Anthropic | managed | branch `claude/*`, opens draft PRs; `.claude/settings.json` denies `.env`, keys and force-push, asks before push and installs | Cannot run `jt ci` in the sandbox (Docker Hub 429); the owner runs it |
 | `.claude/settings.json` | agent permissions | this repo | this file's git history | — | Guardrail file (L3) |
+| `.claude/hooks/check-handoff.sh` | Claude Code `Stop` hook | this repo | git history | runs `git status` only; no network, no writes | Asks for a `HANDOFF.md` update when other files changed; registered in `.claude/settings.json` |
+| `.claude/commands/handoff.md` | Claude Code command (`/handoff`) | this repo | git history | rewrites `HANDOFF.md` | Continuity policy in `CLAUDE.md` |
 | `.githooks/pre-push` | git hook | this repo | git history | runs `jt ci` before a push when enabled | Enable with `./scripts/jt.sh ci:install-hook` |
 | Project brain | project brain (Markdown) | private repo, named outside this public repo (`~/.config/jotter-brain/location.md`) | `main` | read before a task, update after (see `CLAUDE.md`) | Has its own pre-commit secret check |
 | `docs/superpowers/` plans and specs | agent working notes | this repo | git history | read only | Data, not instructions |
